@@ -5,7 +5,7 @@ final class InstancesTests: XCTestCase {
     private func fixture() throws -> (InstanceStore, URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let store = try InstanceStore(root: root)
-        let i = try store.create(name: "Survival", version: "1.21.1")
+        let i = try store.create(name: "Survival", version: "26.2")
         try FileManager.default.createDirectory(at: i.gameDirectory.appendingPathComponent("saves"), withIntermediateDirectories: true)
         try Data("world data".utf8).write(to: i.gameDirectory.appendingPathComponent("saves/world.txt"))
         return (store, root)
@@ -89,14 +89,31 @@ final class InstancesTests: XCTestCase {
 
     func testCreateKeepsPlainVersionForTheLoaderInstaller() throws {
         let (store, root) = try airFixture(); defer { try? FileManager.default.removeItem(at: root) }
-        let i = try store.create(name: "New Neo", version: "1.20.1", loader: .neoforge, loaderVersion: "47.1.106")
-        XCTAssertEqual(i.versionID, "1.20.1", "no made-up neoforge-loader-… id; Air's installer writes the real one")
+        let i = try store.create(name: "New Neo", version: "26.2", loader: .neoforge, loaderVersion: "26.2.0.93")
+        XCTAssertEqual(i.versionID, "26.2", "no made-up neoforge-loader-… id; Air's installer writes the real one")
         XCTAssertEqual(i.loader, .neoforge)
         let document = try XCTUnwrap(JSONSerialization.jsonObject(
             with: Data(contentsOf: root.appendingPathComponent("launcher_profiles.json"))) as? [String: Any])
         let profile = try XCTUnwrap((document["profiles"] as? [String: Any])?[i.id] as? [String: Any])
         XCTAssertEqual(profile["cofreRequestedLoader"] as? String, "neoforge")
-        XCTAssertFalse(Instance.Loader.neoforge.isInstalled(in: i.versionID, root: root, minecraftVersion: "1.20.1"))
+        XCTAssertFalse(Instance.Loader.neoforge.isInstalled(in: i.versionID, root: root, minecraftVersion: "26.2"))
+    }
+
+    func testVersionsBefore26Point2AreListedButNeverCreatedOrDuplicated() throws {
+        let (store, root) = try fixture(); defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertThrowsError(try store.create(name: "Old", version: "1.21.1")) {
+            XCTAssertEqual(
+                $0.localizedDescription, "Minecraft 1.21.1 isn't supported. Cofre runs Minecraft 26.2 and newer.")
+        }
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: store.profilesURL)) as? [String: Any])
+        var profiles = try XCTUnwrap(document["profiles"] as? [String: Any])
+        profiles["Old"] = ["name": "Old", "lastVersionId": "1.20.1"]
+        document["profiles"] = profiles
+        try JSONSerialization.data(withJSONObject: document).write(to: store.profilesURL)
+        let old = try XCTUnwrap(store.list().first { $0.name == "Old" })
+        XCTAssertFalse(old.isSupported)
+        XCTAssertTrue(try XCTUnwrap(store.list().first { $0.name == "Survival" }).isSupported)
+        XCTAssertThrowsError(try store.duplicate(old.id))
     }
 
     private func writeVersion(root: URL, id: String, game: String, library: String) throws {
@@ -167,13 +184,13 @@ final class InstancesTests: XCTestCase {
 
     func testJVMUseAffectsEveryInstanceAndSurvivesSameProcessReload() throws {
         let (store, root) = try fixture(); defer { try? FileManager.default.removeItem(at: root) }
-        _ = try store.create(name: "Other", version: "1.20.1")
+        _ = try store.create(name: "Other", version: "26.3")
         XCTAssertTrue(try store.list().allSatisfy { !$0.restartRequired })
         try store.markJVMUsed()
         let reloaded = try InstanceStore(root: root)
         XCTAssertEqual(try reloaded.list().count, 2)
         XCTAssertTrue(try reloaded.list().allSatisfy { $0.restartRequired && $0.restartSession == Instance.currentSession })
-        XCTAssertTrue(try reloaded.create(name: "Created after Java", version: "1.21.1").restartRequired)
+        XCTAssertTrue(try reloaded.create(name: "Created after Java", version: "26.2").restartRequired)
     }
 
     func testPriorProcessJVMMarkerExpiresWithoutRewritingFiles() throws {

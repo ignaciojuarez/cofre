@@ -99,21 +99,22 @@ From then on, just tap Play. JIT and the VPN turn on by themselves.
 | **Play with PC friends.** It's real Java Edition, so you join the same servers as PC players. Bedrock players (consoles, phones) can join only if the server runs Geyser. | **Memory.** Phones have less RAM than PCs. Cofre picks a safe amount automatically. If a pack closes while loading, lower Memory or Resolution in **Settings → Game**. |
 | **Modded servers.** Fabric, Quilt, Forge and NeoForge. Install the server's modpack or the same mods from Modrinth or CurseForge. | **PC-only mods.** Mods with desktop native code don't work, such as Simple Voice Chat, Plasmo Voice, Sound Physics Remastered, ReplayMod and Physics Mod. |
 | **Coming: one-tap Join.** Servers will be able to publish a card so Cofre installs the right mods and joins for you. | **iOS updates** can break JIT. Turn off automatic updates and wait for our OK. |
+| | **Minecraft 26.2 and newer.** Older versions need OpenGL translation, which is too slow on a phone. |
 
-## Best versions for mods
+## Versions
 
-Mods run fast only on Apple's native **Metal** graphics. Older versions fall back to OpenGL translation, which runs on the CPU and is much slower.
+Cofre runs **Minecraft 26.2 and newer**: the versions with Apple's native **Metal** graphics. Older versions need
+OpenGL translation, which runs on the CPU and is too slow on a phone, so Cofre doesn't offer them. Older instances
+stay in the list so you can export or delete them.
 
 | | Minecraft | Loader | Graphics | FPS in a world* |
 |---|---|---|---|---|
 | ⭐ | **26.2** | **Fabric** | Metal (MetalUniversal + Sodium) | ~57 |
 | ⭐ | **26.2** | **NeoForge** | Metal (through Sinytra Connector) | ~55 |
-| ⭐ | **1.21.11** | **Fabric** | Metal (Graft, coming soon) | ~51 |
-| ✅ | 26.3, 1.21.11 | Vanilla | Metal | 60 (screen limit) |
-| ⚠️ | 1.21.11 | NeoForge | OpenGL (MobileGlues) | ~11 on iPhone 17 Pro |
-| ⚠️ | 1.21.1, 1.20.1 | any | OpenGL (MobileGlues) | slow |
+| ✅ | 26.2, 26.3 | Vanilla | Metal | 60 (screen limit) |
+| 🧪 | 26.2+ | other loaders and versions | Vulkan (Mojang's renderer through MoltenVK) | not measured yet |
 
-\* iPad mini 6 (60 Hz screen) unless noted. Shaders don't work with Metal yet.
+\* iPad mini 6 (60 Hz screen) unless noted. Shaders don't work with Metal or Vulkan yet.
 
 ## Help
 

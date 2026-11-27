@@ -97,10 +97,10 @@ All additive (2026-10-29). Every new member has a default, so `CofreBackendAdapt
 | `backUpWorld(instanceID:worldID:) -> URL` | Requirements.swift | throws | `.backUpWorld`: zip URL for the share sheet |
 | `addServer(instanceID:name:address:) -> ServerSummary` | Requirements.swift | throws | `.addServer`: Recommended "Add", Paste and links append to servers.dat |
 | `createInstance(name:version:loader:ownFolder:fabricAPI:)` | Requirements.swift | Calls the 3-argument `createInstance` | `.createOptions`: shows the "Own folder" and "Add Fabric API" switches in P04 |
-| `.envVariables`, `.rendererTuning` | Requirements.swift | hidden | Map `GamePreferences.envVariables`, `shaderCacheMB`, `multidraw`, `computeShaders` to Air prefs |
+| `.envVariables` | Requirements.swift | hidden | Map `GamePreferences.envVariables` to Air prefs |
 | `.controllerNavigation` | Requirements.swift | hidden | Turn on once `ControllerFocusBridge` drives the launcher; shows the A/B/Y hint strip |
 | `GamePreferences.autoRAM` now defaults to `true` | Models.swift | — | Pick a safe amount when it's on. The UI says "Cofre picks a safe amount automatically" |
-| `GamePreferences.envVariables`, `shaderCacheMB`, `multidraw`, `computeShaders` | Models.swift | `[:]`, 512, "Auto", `true` | GAP-12 pref keys |
+| `GamePreferences.envVariables` | Models.swift | `[:]` | GAP-12 pref keys |
 | `ProjectSummary.pageURL: URL?` | Models.swift | `nil` → `fallbackPageURL` (Modrinth project, CurseForge search) | The project's web page, used by M02 Share |
 | `CofreStore(services:defaults:)` | CofreStore.swift | `.standard` | UI-only. Saves setup progress under `cofre.setup.completed` and `cofre.setup.step` |
 | `ServerJoinSource` added to `CofreBackend` (GAP-14) | Requirements.swift | `serverJoin(_:)` returns `nil` | Return one live `ServerJoinViewModel` per server (types in `Facade/ServerJoin.swift`) |

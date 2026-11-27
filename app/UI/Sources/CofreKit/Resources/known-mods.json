@@ -75,34 +75,6 @@
       "evidenceRef": "plan/reviews/metal-mods.md"
     },
     {
-      "ids": ["sodium"],
-      "slugs": ["sodium"],
-      "fileNamePrefixes": ["sodium-"],
-      "namePatterns": ["sodium"],
-      "name": "Sodium",
-      "scope": "metal",
-      "loaders": ["unknown"],
-      "gameVersions": ["1.21.11"],
-      "severity": "slow",
-      "reason": "Metal runs this mod only in the validated 26.2 kit for now.",
-      "evidence": "expected",
-      "evidenceRef": "plan/reviews/metal-mods.md"
-    },
-    {
-      "ids": ["sodium"],
-      "slugs": ["sodium"],
-      "fileNamePrefixes": ["sodium-"],
-      "namePatterns": ["sodium"],
-      "name": "Sodium",
-      "scope": "metal",
-      "loaders": ["fabric"],
-      "gameVersions": ["1.21.11"],
-      "severity": "broken",
-      "reason": "Graft on iOS crashes at startup with Sodium: Sodium needs an OpenGL context that Metal doesn't have.",
-      "evidence": "device",
-      "evidenceRef": "plan/reviews/renderer-benchmarks.md"
-    },
-    {
       "ids": ["optifine", "optifabric"],
       "slugs": ["optifine", "optifabric"],
       "fileNamePrefixes": ["optifine-", "optifabric-"],
@@ -251,12 +223,11 @@
       "fileNamePrefixes": ["iris-"],
       "namePatterns": ["iris", "iris shaders"],
       "name": "Iris",
-      "scope": "gl26",
-      "gameVersions": ["26.x"],
+      "scope": "vulkan",
       "severity": "broken",
-      "reason": "On {renderer}, Iris keeps Minecraft {gameVersion} on a black screen.",
-      "evidence": "device",
-      "evidenceRef": "plan/reviews/renderer-benchmarks.md"
+      "reason": "Iris needs OpenGL; it refuses Mojang's Vulkan renderer.",
+      "evidence": "expected",
+      "evidenceRef": "plan/ideal-engine.md"
     }
   ]
 }

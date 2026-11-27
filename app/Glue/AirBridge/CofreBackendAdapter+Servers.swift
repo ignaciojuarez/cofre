@@ -67,8 +67,7 @@ extension CofreBackendAdapter {
             let task = Task { @MainActor in
                 do {
                     guard let parsed = MinecraftServerAddress.parse(address) else { throw MinecraftServerPingError.invalidAddress }
-                    let instance = try storedInstance(instanceID)
-                    let args = await MinecraftLaunchArguments.resolvedServer(parsed, gameVersion: instance.gameVersion)
+                    let args = MinecraftLaunchArguments.server(parsed)
                     NSLog("[Cofre] server quick play instance=%@ args=%@", instanceID, args.joined(separator: " "))
                     for try await progress in launch(instanceID: instanceID, accountID: accountID, gameArguments: args) {
                         continuation.yield(progress)

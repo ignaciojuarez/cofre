@@ -43,6 +43,11 @@ extension MrpackIndex {
             guard let backend else { return }
             do {
                 let result = try await backend.resolveJoin(request)
+                guard VersionManifest.isSupported(result.card.game.version) else {
+                    NSLog("[Cofre] server card rejected: Minecraft %@ unsupported", result.card.game.version)
+                    state = .error(ServerJoinErrorState(code: .unsupportedVersion, recoveryAction: .dismiss))
+                    return
+                }
                 state = .requirements(backend.requirementsState(
                     card: result.card, plan: result.plan, request: request, trust: result.trust))
             } catch {

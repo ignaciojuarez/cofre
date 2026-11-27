@@ -29,7 +29,7 @@ import UIKit
 //   -scrollY 420        Scroll the tallest scroll view down this far (points) after launch, for screenshots
 //   -landscape YES      Turn the app to landscape (the iPhone's game orientation). -portrait YES turns it upright
 //   -rename survival    Open that instance and its Rename alert (⋯ → Rename…)
-//   -metal YES          Renderer Auto, with 1.21.1, 1.21.11, 26.2 and 26.3 as Metal versions, and Iris not installed,
+//   -metal YES          Renderer Auto, with 26.2 and 26.3 as Metal versions, and Iris not installed,
 //                       so Get iris warns that it won't run with Metal
 //   -exitReason metalReload   A Metal crash after Mipmap levels changed in game (-screen gameExit)
 //   -loaderError forge|pairing   New instance open after that loader install error
@@ -46,7 +46,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         CofreUI.bootstrap()
 
         let screen = args.string(forKey: "screen") ?? "play"
-        if args.bool(forKey: "metal") { ModCompatibility.metalVersions = ["1.21.1", "1.21.11", "26.2", "26.3"] }
+        if args.bool(forKey: "metal") { ModCompatibility.metalVersions = ["26.2", "26.3"] }
         let services = CofreServices.mock(setupComplete: screen != "setup")
         let nav = NavModel()
         switch screen {

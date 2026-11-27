@@ -11,14 +11,14 @@ Status: 🎯 approved (2026-11-05, decisions in §8).
 
 | Item | State |
 |---|---|
-| Version picker: 26.2+ first, older under "Not optimized"; new instances default to 26.2 | ✅ `5dd44f5` |
+| Versions: 26.2+ only (picker, new instance, imports, launch); old instances show Unsupported with export/delete | ✅ `5dd44f5`, then older versions removed (2026-11-26) |
 | Phase 0 bench: `scripts/bench.sh` (4 cases, `--only`, `--engine` A/B), `perf-summary.sh` (steady FPS, memory growth, thermals, GC, code cache, A/B), 26.3 scenario worlds | ✅ `eee0e08` `fae69bb` · 🔜 first device run |
 | Engine switches (`EngineOptions`, off by default): code cache size, compact headers, GC (`-XX:-UseG1GC` is required: a second collector next to Air's G1 stops the JVM), GC/code-cache logs, JFR, JIT detach, thread QoS | ✅ `1b6fd4d` (flags checked on a desktop JDK 25) · 🔜 A/B each |
 | JIT detach: `CofreTXM.js` already detaches after the region when Air asks (op 3); the switch flips Air's keep-attached pref for one launch | ✅ · 🔜 A/B, then make it the default |
 | Libraries loaded from outside the bundle are logged (`[Cofre] dylib outside bundle`) — the input for the signed natives overlay (1.1) | ✅ · 🔜 collect the list, then build the overlay |
 | Thread QoS: JVMTI ThreadStart hook, verified against a desktop JDK 25 (`tests/engine/thread-qos.sh`) | ✅ · 🔜 A/B |
 | Crash screen names a full JIT code cache | ✅ `dadaeaf` |
-| Vulkan on 26.2+: Settings lists Auto · Metal · Vulkan · MobileGlues; Vulkan forces `--graphicsBackend vulkan` | ✅ · 🔜 first run (must log `Using graphics backend Vulkan`) |
+| Renderers: Settings lists Auto · Metal · Vulkan only; Auto is Metal where it has a route, otherwise Vulkan (`--graphicsBackend vulkan`). Saved OpenGL renderers read as Auto | ✅ · 🔜 first run (must log `Using graphics backend Vulkan`) |
 | MoltenVK settings: Air's values are MoltenVK's defaults plus quieter logs; nothing to fix blind | 🔜 tune after the first numbers |
 | Cofre Metallum fork: `scripts/metallum.sh` + 3 patches, 26.2 and 26.3, pure FFM (no dylib), reproducible jars; reload use-after-free fixed; per-frame autorelease pool (likely cause of the memory climb, which doesn't reproduce on macOS); upstream never logged per draw (that spam was MetalUniversal/Air's agent) | ✅ `757ad06`, renders on macOS · 🔜 iOS first frame (`bench-fabric-26.x-cofre-metallum`), then replace the MetalUniversal pin |
 | Air's agent stands aside for Cofre Metallum on Fabric 26.3 (`-Dmetallum.route.family=262`) | ✅ `109a44f` · 🔜 log must say "skipping injection" |
@@ -51,8 +51,7 @@ LWJGL 3.4 (signed natives overlay) · SDL3 UIKit · OpenAL Soft
       ▼
 Blaze3D / renderpearl
   ├─ Metal backend  (Cofre Metallum)            0 layers  ← fastest
-  ├─ Vulkan backend (Mojang) ▸ MoltenVK ▸ Metal 1 layer   ← exactly macOS, auto-tracks new versions
-  └─ OpenGL ▸ MobileGlues ▸ ANGLE ▸ Metal        emergency fallback only
+  └─ Vulkan backend (Mojang) ▸ MoltenVK ▸ Metal 1 layer   ← exactly macOS, auto-tracks new versions
 ```
 
 | | macOS | Cofre today | Ideal |
@@ -117,7 +116,7 @@ Blaze3D / renderpearl
 
 **2C · Auto choice**
 - Pick per version, loader and mod set from bench results: Metal when the mod set is Metal-clean, Vulkan otherwise.
-- Keep OpenGL only as the emergency fallback.
+- No OpenGL fallback: Cofre removed ANGLE, MobileGlues, Zink and GL4ES (2026-11-26).
 
 **2D · SDL3** for 26.3+: native UIKit window, touch, keyboard, mouse and pointer lock.
 
@@ -129,8 +128,8 @@ Blaze3D / renderpearl
 - Check popular performance mods (Sodium, Lithium, FerriteCore, ModernFix, ImmediatelyFast; C2ME after a worldgen A/B) on both backends and record verdicts. There's no bundled Performance pack (decided against in the roadmap).
 
 ### Phase 4 — Product
-- Backend picker: **Metal · Vulkan · OpenGL (fallback)**. The other ~10 renderers come out of the UI.
-- Version picker: 26.2+ by default; older versions sit under a **"Not optimized"** disclosure.
+- ✅ Backend picker: **Metal · Vulkan**. Every OpenGL renderer is out of the UI and the launch policy.
+- ✅ Versions: 26.2+ only. Older versions aren't offered, imported or launched (Ignacio, 2026-11-26).
 - Debugger detach becomes the default once the Phase 1 A/B passes.
 - The game's Video Settings own quality and frame rate. Presets, heat-aware lowering and heat banners stay decided against (ROADMAP). Backend features like MetalFX surface as in-game options.
 - Dev-only benchmark scenario with a shareable report.
@@ -150,7 +149,7 @@ Blaze3D / renderpearl
 | Metal refs | EternityQwQ/MetalUniversal (26.2) · korendotcs/Graft 1.1.1 (26.2/26.3, MetalFX) · riccqi/ciderlight (26.3, NeoForge) | MIT · LGPL-3.0 · Apache | reference / fallback |
 | Vulkan | KhronosGroup/MoltenVK | Apache | 🆕 co-primary |
 | Vulkan next | Mesa KosmicKrisp | MIT | 🔬 iOS bet |
-| GL fallback | MobileGL-Dev/MobileGlues · google/angle | LGPL · BSD | emergency only |
+| GL fallback | MobileGL-Dev/MobileGlues · google/angle | LGPL · BSD | ❌ removed from Cofre (Air still ships them) |
 | Shaders | SPIRV-Cross · shaderc · shader-slang/slang | Apache | ✅ + MTLBinaryArchive |
 | Mods | Sodium 0.9 · Distant Horizons 3.1 · Lithium · FerriteCore · ModernFix · ImmediatelyFast · Sinytra Connector + Forgified Fabric API · Iris/Aperture | various | presets |
 | Tooling | JDK Mission Control (JFR) · Metal Performance HUD · Instruments | — | Phase 0 |
@@ -175,7 +174,7 @@ Blaze3D / renderpearl
 |---|---|
 | 1 | ✅ Fork Metallum as **Cofre Metallum** (from kokodio/metallum; MetalUniversal is reference only) |
 | 2 | ✅ Mojang Vulkan → MoltenVK is a **co-primary backend**. Metal stays the default where its mod set is clean; Vulkan covers the rest (NeoForge without the kit, new MC versions before Metallum is ported). Phase 0 numbers decide the Auto rules |
-| 3 | ✅ Versions older than 26.2 are hidden in the picker behind a **"Not optimized"** disclosure |
+| 3 | ✅ Versions older than 26.2 are hidden in the picker behind a **"Not optimized"** disclosure. Superseded 2026-11-26: they're removed |
 | 4 | ✅ Detaching the debugger becomes the default once the same-build A/B passes on the iPhone 17 Pro |
 
 ## Sources

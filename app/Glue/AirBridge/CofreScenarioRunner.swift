@@ -193,8 +193,7 @@ final class CofreScenarioRunner {
                         }
                         try ScenarioWorld.ensure(in: directory, folder: world, seed: scenario.seed,
                                                  gameVersion: targetVersion)
-                        gameArguments = MinecraftLaunchArguments.singleplayer(folder: world, gameVersion: targetVersion)
-                        guard !gameArguments.isEmpty else { throw ScenarioError.worldDirectory }
+                        gameArguments = MinecraftLaunchArguments.singleplayer(folder: world)
                         worldDirectory = directory
                         worldLogBaseline = (try? Data(contentsOf: LogStore().latestLog)) ?? Data()
                     } catch {

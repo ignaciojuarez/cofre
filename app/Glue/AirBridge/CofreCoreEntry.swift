@@ -19,44 +19,27 @@ public final class CofreCoreEntry: NSObject {
         return javaMajor(java?["majorVersion"] ?? java?["version"]) ?? 8
     }
 
-    /// ObjC launch glue uses this without importing CofreKit's Swift types.
-    @objc(javaRuntimeDecisionForProfile:metadata:renderer:availableJavaMajors:)
-    @MainActor public static func javaRuntimeDecision(profile: [String: Any], metadata: [String: Any],
-                                                      renderer: String, availableJavaMajors: [NSNumber]) -> NSDictionary {
-        let required = requiredJava(from: metadata)
-        let selected = javaMajor(profile["javaVersion"])
-        let decision = JavaRuntimePolicy.decision(
-            requiredJava: required, selectedJava: selected,
-            renderer: RendererID(rawValue: renderer), bundledMajors: availableJavaMajors.map(\.intValue))
-        switch decision {
-        case .keep:
-            return ["action": "keep"]
-        case .use(let major):
-            return ["action": "use", "major": major, "required": required, "selected": selected ?? 0]
-        case .unsupportedSelection:
-            return ["action": "unsupportedSelection", "selected": selected ?? 0,
-                    "minimum": JavaRuntimePolicy.metalMinimumMajor]
-        case .unavailable:
-            return ["action": "unavailable", "required": required,
-                    "minimum": JavaRuntimePolicy.metalMinimumMajor]
-        }
-    }
     /// Launch-only additions on top of Air's arguments: engine experiments as JVM flags (Air applies them after its
     /// own) and the game argument that picks Minecraft's graphics backend for this renderer.
     @objc(launchAdditionsForMetadata:renderer:gameDirectory:)
     @MainActor public static func launchAdditions(metadata: [String: Any], renderer: String,
                                                   gameDirectory: URL?) -> NSDictionary {
-        let base = metadata["inheritsFrom"] as? String ?? metadata["id"] as? String ?? ""
         let options = EngineOptions.load()
         let jvm = options.jvmFlags(javaMajor: requiredJava(from: metadata), gameDirectory: gameDirectory)
             + MetalMod.agentJVMFlags(metadata: metadata, gameDirectory: gameDirectory)
-        let game = GraphicsBackendArguments.arguments(renderer: RendererID(rawValue: renderer), gameVersion: base)
+        let game = GraphicsBackendArguments.arguments(renderer: RendererID(rawValue: renderer))
         return ["jvm": jvm, "game": game, "threadQoS": options.threadQoS]
     }
-    /// The ObjC engine applies this value; all renderer decisions stay in Swift.
+    /// The ObjC engine applies this value; all renderer decisions stay in Swift. Empty for a Minecraft version Cofre
+    /// doesn't run (before 26.2), so the launch stops.
     @objc(rendererForProfile:metadata:globalSetting:)
     @MainActor public static func renderer(forProfile profile: [String: Any], metadata: [String: Any],
                                           globalSetting: String) -> String {
+        let game = metadata["inheritsFrom"] as? String ?? metadata["id"] as? String ?? ""
+        guard VersionManifest.isSupported(game) else {
+            NSLog("[Cofre] launch refused: Minecraft %@ is older than %@", game, VersionManifest.minimumSupported)
+            return ""
+        }
         let directory = bridge.flatMap { $0.gameDirectory(forProfile: $0.selectedProfileName()) }
         let fallback = directory.flatMap { directory in
             (try? Data(contentsOf: directory.appendingPathComponent("cofre.json")))

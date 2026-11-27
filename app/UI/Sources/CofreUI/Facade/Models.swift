@@ -92,6 +92,11 @@
         static func stableHash(_ s: String) -> UInt32 { s.unicodeScalars.reduce(UInt32(7)) { $0 &* 31 &+ $1.value } }
     }
 
+    extension InstanceSummary {
+        /// Minecraft 26.2+. Older instances stay listed to export or delete, but don't play.
+        public var isSupported: Bool { VersionManifest.isSupported(gameVersion) }
+    }
+
     public struct InstanceSummary: Identifiable, Hashable, Sendable {
         public let id: String
         public var name: String
@@ -345,9 +350,8 @@
             buttonScale = 1.0
         public var controllerLayout = "Default", touchLayout = "Default"
         public var downloadSource = DownloadSource.official, verifyFiles = true
-        /// Shown only with `BackendCapabilities.envVariables` / `.rendererTuning` (GAP-13).
+        /// Shown only with `BackendCapabilities.envVariables` (GAP-13).
         public var envVariables: [String: String] = [:]
-        public var shaderCacheMB = 512, multidraw = "Auto", computeShaders = true
         public init() {}
 
         public enum DownloadSource: String, CaseIterable, Sendable { case official, mirror }

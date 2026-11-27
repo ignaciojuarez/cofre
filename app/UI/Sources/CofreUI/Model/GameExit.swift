@@ -159,9 +159,7 @@ public struct GameExitReport: Hashable, Sendable {
         ("libmetallum", "Metal"),
         ("metaluniversal", "Metal"),
         ("libspvc", "Metal"),
-        ("libmobileglues", "MobileGlues"),
-        ("libtinygl4angle", "ANGLE"),
-        ("angle", "ANGLE"),
+        ("libmoltenvk", "Vulkan"),
     ]
 
     private static func nativeRenderer(in lines: [String]) -> String? {

@@ -361,6 +361,7 @@
             case signatureRejected = "ERR_SIGNATURE_REJECTED"
             case pathTraversalDetected = "ERR_SECURITY_PATH_TRAVERSAL"
             case curseForgeRestricted = "ERR_CURSEFORGE_RESTRICTED"
+            case unsupportedVersion = "ERR_UNSUPPORTED_VERSION"
         }
 
         public let code: ErrorCode

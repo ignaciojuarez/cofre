@@ -36,7 +36,7 @@
                         UpdateBanner(update: update, dismiss: { dismissedUpdate = update.version })
                     }
                     if let instance = store.activeInstance, store.showsSlowModsNotice(for: instance) {
-                        Banner("This setup can't use Metal and will be slow", icon: .cross, tone: .warn) {
+                        Banner("This setup can't use Metal: it runs on Vulkan (experimental)", icon: .cross, tone: .warn) {
                             BlockButton("Dismiss", size: .small) {
                                 store.dismissSlowModsNotice(for: instance.id)
                             }
@@ -121,6 +121,7 @@
                                 Badge(loader: inst.loader, version: inst.gameVersion)
                                 if let n = inst.modCount { Badge("\(n) mods") }
                                 if inst.restartRequired { Badge("Reopen Cofre", tone: .warn) }
+                                if !inst.isSupported { Badge("Unsupported", tone: .danger) }
                                 Badge(
                                     store.isJITReady ? "Ready" : "JIT off", tone: store.isJITReady ? .success : .danger)
                             }
@@ -150,6 +151,12 @@
                 startLaunch(store, nav)
             }
             .keyboardShortcut(.return, modifiers: .command)
+            .disabled(!inst.isSupported)
+            if !inst.isSupported {
+                Banner(
+                    "Minecraft \(inst.gameVersion) isn't supported. Cofre runs \(VersionManifest.minimumSupported) and newer. Export or delete it in Instances.",
+                    icon: .cross, tone: .warn)
+            }
             if width == .compact {
                 VStack(spacing: 8) {
                     picker

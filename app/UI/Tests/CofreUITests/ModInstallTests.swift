@@ -345,7 +345,7 @@
             await until { s.modInstalls["continuity"]?.isFinished == true }
             XCTAssertEqual(
                 s.modInstalls["continuity"]?.phase,
-                .failed("Continuity needs Indium. Indium has no Fabric 1.21.1 version yet."))
+                .failed("Continuity needs Indium. Indium has no Fabric 26.2 version yet."))
             XCTAssertEqual(s.modInstalls["continuity"]?.canRetry, false)
             XCTAssertEqual(s.modInstallSheet, "continuity")
             s.get("canvas")

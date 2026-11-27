@@ -34,28 +34,10 @@ public struct MinecraftServerAddress: Equatable, Sendable {
 }
 
 public enum MinecraftLaunchArguments {
-    /// Quick play arrived in 1.20.
-    static func quickPlay(_ gameVersion: String) -> Bool {
-        let numbers = gameVersion.split(separator: ".").compactMap { Int($0) }
-        return numbers.count >= 2 && (numbers[0] > 1 || (numbers[0] == 1 && numbers[1] >= 20))
-    }
+    public static func singleplayer(folder: String) -> [String] { ["--quickPlaySingleplayer", folder] }
 
-    public static func singleplayer(folder: String, gameVersion: String) -> [String] {
-        quickPlay(gameVersion) ? ["--quickPlaySingleplayer", folder] : []
-    }
-
-    public static func server(_ address: MinecraftServerAddress, gameVersion: String) -> [String] {
-        if quickPlay(gameVersion) { return ["--quickPlayMultiplayer", address.display] }
-        return ["--server", address.host, "--port", String(address.effectivePort)]
-    }
-
-    /// Quick play looks up the SRV record in game; `--server`/`--port` connects as given, so look it up first.
-    public static func resolvedServer(
-        _ address: MinecraftServerAddress, gameVersion: String,
-        resolve: (MinecraftServerAddress) async -> MinecraftServerAddress = MinecraftSRV.resolve
-    ) async -> [String] {
-        server(quickPlay(gameVersion) ? address : await resolve(address), gameVersion: gameVersion)
-    }
+    /// Quick play looks up the SRV record in game.
+    public static func server(_ address: MinecraftServerAddress) -> [String] { ["--quickPlayMultiplayer", address.display] }
 }
 
 public enum MinecraftMOTD {

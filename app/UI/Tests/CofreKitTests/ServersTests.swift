@@ -12,8 +12,7 @@ final class CofreServerEngineTests: XCTestCase {
     func testAddressAndArguments() {
         XCTAssertEqual(MinecraftServerAddress.parse("[::1]:25570"), .init(host: "::1", port: 25570))
         XCTAssertEqual(MinecraftServerAddress.parse("example.org")?.effectivePort, 25565)
-        XCTAssertEqual(MinecraftLaunchArguments.server(.init(host: "x", port: 2), gameVersion: "1.20.1"), ["--quickPlayMultiplayer", "x:2"])
-        XCTAssertEqual(MinecraftLaunchArguments.server(.init(host: "x", port: 2), gameVersion: "1.19.4"), ["--server", "x", "--port", "2"])
+        XCTAssertEqual(MinecraftLaunchArguments.server(.init(host: "x", port: 2)), ["--quickPlayMultiplayer", "x:2"])
     }
 }
 
@@ -77,9 +76,9 @@ extension CofreServerEngineTests {
         XCTAssertThrowsError(try MinecraftServerPinger.statusObject(Data([0, 255, 255, 255, 255, 255])))
     }
     func testJoinArgsPreserveSRVNameIPv6AndWorldSpaces() {
-        XCTAssertEqual(MinecraftLaunchArguments.server(.init(host: "srv.example.org"), gameVersion: "26.3"), ["--quickPlayMultiplayer", "srv.example.org"])
-        XCTAssertEqual(MinecraftLaunchArguments.server(.init(host: "::1", port: 25566), gameVersion: "1.20"), ["--quickPlayMultiplayer", "[::1]:25566"])
-        XCTAssertEqual(MinecraftLaunchArguments.singleplayer(folder: "My World", gameVersion: "26.3"), ["--quickPlaySingleplayer", "My World"])
+        XCTAssertEqual(MinecraftLaunchArguments.server(.init(host: "srv.example.org")), ["--quickPlayMultiplayer", "srv.example.org"])
+        XCTAssertEqual(MinecraftLaunchArguments.server(.init(host: "::1", port: 25566)), ["--quickPlayMultiplayer", "[::1]:25566"])
+        XCTAssertEqual(MinecraftLaunchArguments.singleplayer(folder: "My World"), ["--quickPlaySingleplayer", "My World"])
         for value in ["host:0", "host:65536", "host:bad", "[::1]junk", "[::1", "a b", ":25565"] { XCTAssertNil(MinecraftServerAddress.parse(value)) }
     }
     func testDirectoryFiltersVersionLoaderAndSaved() throws {
@@ -100,13 +99,7 @@ extension CofreServerEngineTests {
         let data = Data(#"{"hits":[{"project_id":"a","name":"A","summary":"","game_versions":["1.21.1"],"minecraft_java_server":{"address":"play.example.org:25565"}}]}"#.utf8)
         XCTAssertTrue(try ServerDirectory.decode(data, version: "1.21.1", loader: "fabric", saved: ["PLAY.example.org"]).isEmpty)
     }
-    func testOldVersionsJoinTheSRVTargetAndQuickPlayLeavesItToTheGame() async {
-        let srv = { (_: MinecraftServerAddress) async in MinecraftServerAddress(host: "node.example.org", port: 25570) }
-        let host = MinecraftServerAddress(host: "example.org")
-        let legacy = await MinecraftLaunchArguments.resolvedServer(host, gameVersion: "1.19.4", resolve: srv)
-        XCTAssertEqual(legacy, ["--server", "node.example.org", "--port", "25570"])
-        let modern = await MinecraftLaunchArguments.resolvedServer(host, gameVersion: "1.21.1", resolve: srv)
-        XCTAssertEqual(modern, ["--quickPlayMultiplayer", "example.org"])
+    func testDefaultPortKeyMatchesBareAddress() {
         XCTAssertEqual(MinecraftServerAddress.key("[::1]"), MinecraftServerAddress.key("[::1]:25565"))
     }
 }

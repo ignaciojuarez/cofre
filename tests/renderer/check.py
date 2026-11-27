@@ -19,8 +19,7 @@ HANDOFF
 int main(void) { @autoreleasepool {
   for (NSArray *pair in @[
       @[@"metallum", @"libmetallum.dylib"],
-      @[@"mobileglues", @"libmobileglues.dylib"],
-      @[@"zink", @"libOSMesa.8.dylib"]]) {
+      @[@"vulkan", @"libMoltenVK.dylib"]]) {
     NSDictionary *before = @{@"renderer": pair[0], @"javaVersion": @"25"};
     NSDictionary *after = apply(before, pair[1]);
     NSCAssert([after[@"renderer"] isEqual:pair[1]], @"Alias reached Air: %@", after);
@@ -30,8 +29,8 @@ int main(void) { @autoreleasepool {
   }
   NSDictionary *automatic = apply(@{}, @"libmetallum.dylib");
   NSCAssert([automatic[@"cofreRendererPicked"] boolValue], @"Auto provenance lost");
-  NSDictionary *fallback = apply(@{@"renderer": @"metallum"}, @"libmobileglues.dylib");
-  NSCAssert([fallback[@"renderer"] isEqual:@"libmobileglues.dylib"], @"Resolved fallback ignored");
+  NSDictionary *fallback = apply(@{@"renderer": @"metallum"}, @"libMoltenVK.dylib");
+  NSCAssert([fallback[@"renderer"] isEqual:@"libMoltenVK.dylib"], @"Resolved fallback ignored");
 } }
 '''.replace("HANDOFF", handoff)
 with tempfile.TemporaryDirectory(prefix="cofre-renderer-") as directory:

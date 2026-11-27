@@ -53,13 +53,9 @@ final class EngineOptionsTests: XCTestCase {
 
     func testGraphicsBackendArguments() {
         XCTAssertEqual(
-            GraphicsBackendArguments.arguments(renderer: "libmetallum.dylib", gameVersion: "26.2"),
-            ["--graphicsBackend", "default"])
-        XCTAssertEqual(GraphicsBackendArguments.arguments(renderer: .metallum, gameVersion: "1.21.11"), [])
+            GraphicsBackendArguments.arguments(renderer: "libmetallum.dylib"), ["--graphicsBackend", "default"])
         XCTAssertEqual(
-            GraphicsBackendArguments.arguments(renderer: "libMoltenVK.dylib", gameVersion: "26.3"),
-            ["--graphicsBackend", "vulkan"])
-        XCTAssertEqual(GraphicsBackendArguments.arguments(renderer: .vulkan, gameVersion: "26.1"), [])
-        XCTAssertEqual(GraphicsBackendArguments.arguments(renderer: .mobileglues, gameVersion: "26.3"), [])
+            GraphicsBackendArguments.arguments(renderer: "libMoltenVK.dylib"), ["--graphicsBackend", "vulkan"])
+        XCTAssertEqual(GraphicsBackendArguments.arguments(renderer: "libmobileglues.dylib"), [])
     }
 }

@@ -11,21 +11,16 @@ public struct RendererManifest: Codable, Sendable, Hashable {
     public init(renderer: String = "Metal", engineRevision: String = "", artifactSHA256: String = "", gameVersions: Set<String> = [], integrations: [String: Set<String>] = [:], features: Set<String> = [], limits: [String: Int] = [:]) { self.renderer = renderer; self.engineRevision = engineRevision; self.artifactSHA256 = artifactSHA256; self.gameVersions = gameVersions; self.integrations = integrations; self.features = features; self.limits = limits }
     public static func load(from url: URL) throws -> RendererManifest { try JSONDecoder().decode(Self.self, from: Data(contentsOf: url)) }
 }
-/// One decision for engine launch, compatibility checks, and renderer display.
+/// One decision for engine launch, compatibility checks, and renderer display. Cofre runs Minecraft 26.2+ on two
+/// renderers: Metal (the default) and Mojang's Vulkan backend through MoltenVK. Any other saved renderer (Air's
+/// OpenGL paths) counts as Auto.
 public enum RendererPolicy {
 #if DEBUG
     /// Device scenarios may exercise Metal on a loader instance without changing normal policy.
     public static var allowMetalForModdedScenario = false
 #endif
 
-    /// The production picker. Other IDs remain valid for old profiles, but are
-    /// only shown when one of them is already selected.
-    public static let normalPickerRenderers: [RendererID] = [
-        .auto, .metallum, .vulkan, .mobileglues, .zink, .gl4es, .simpleFPEWrapper, .angle,
-    ]
-    /// Minecraft 26.2+ (Cofre's performance scope): Metal, Mojang's Vulkan through MoltenVK (the macOS route), and
-    /// OpenGL as the fallback.
-    public static let optimizedPickerRenderers: [RendererID] = [.auto, .metallum, .vulkan, .mobileglues]
+    public static let pickerRenderers: [RendererID] = [.auto, .metallum, .vulkan]
 
     /// `gameDirectory` lets a validated Fabric or NeoForge kit run Metal.
     public static func resolve(profile: [String: Any], metadata: [String: Any], globalSetting: String,
@@ -45,41 +40,22 @@ public enum RendererPolicy {
             metalVersions: metalVersions, metalMod: metalMod))
     }
 
-    /// `metalMod`: the instance has MetalUniversal enabled in its mods folder.
+    /// Metal where it has a route, otherwise Vulkan. `metalMod`: the instance has MetalUniversal enabled in its mods
+    /// folder.
     public static func resolve(setting: RendererID, globalSetting: RendererID = .auto, gameVersion: String,
                                loader: Instance.Loader, metalVersions: Set<String>, metalMod: Bool = false) -> RendererID {
-        let fallback = automatic(gameVersion: gameVersion, loader: loader)
-        // Air attaches its Metallum agent only for a vanilla version id. A loader
-        // runs Metal only through MetalUniversal, on the versions it was validated on.
-        let modMetal = metalMod && MetalMod.supports(gameVersion: gameVersion, loader: loader)
-        func allowed(_ choice: RendererID) -> RendererID {
+        let metal = metalAvailable(gameVersion: gameVersion, loader: loader, metalVersions: metalVersions,
+                                   metalMod: metalMod)
+        let choice = [normalized(setting), normalized(globalSetting)].first { $0 != .auto } ?? .auto
 #if DEBUG
-            if allowMetalForModdedScenario && isMetal(choice) && loader != .vanilla { return choice }
+        if allowMetalForModdedScenario && choice == .metallum { return .metallum }
 #endif
-            return isMetal(choice) && loader != .vanilla && !modMetal ? fallback : choice
-        }
-        if setting != .auto { return allowed(setting) }
-        if globalSetting != .auto { return allowed(globalSetting) }
-        if metalAvailable(gameVersion: gameVersion, loader: loader, metalVersions: metalVersions, metalMod: metalMod) {
-            return .metallum
-        }
-        return fallback
+        return choice == .vulkan || !metal ? .vulkan : .metallum
     }
 
-    /// The GL renderer Cofre uses when Metal is unavailable or Auto has no
-    /// manifest-backed vanilla Metal choice.
-    private static func automatic(gameVersion: String, loader: Instance.Loader) -> RendererID {
-        // Air's `auto` path is ANGLE. That is a poor default for current
-        // Minecraft on iOS: it is the path that produced
-        // GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT on the iPhone 17 Pro. Use the
-        // explicit MobileGlues path for modern 1.20.5+ releases (and for
-        // Forge/NeoForge), so Auto actually selects the renderer Cofre tests.
-        let numbers = gameVersion.split(separator: ".").compactMap { Int($0) }
-        if isLegacy(gameVersion) { return .gl4es }
-        let modern = (numbers.first ?? 0) >= 26 ||
-            (numbers.count >= 3 && numbers[0] == 1 &&
-                (numbers[1] > 20 || (numbers[1] == 20 && numbers[2] >= 5)))
-        return modern || loader == .forge || loader == .neoforge ? .mobileglues : .air
+    /// `.metallum`, `.vulkan`, or `.auto` for anything else (an old OpenGL renderer, Air's library names).
+    public static func normalized(_ renderer: RendererID) -> RendererID {
+        isMetal(renderer) ? .metallum : sameRenderer(renderer, .vulkan) ? .vulkan : .auto
     }
 
     /// Renderer ids from old profiles may be Air library names rather than
@@ -92,48 +68,29 @@ public enum RendererPolicy {
         }
     }
 
-    /// Vanilla: Air's agent on manifest versions. Fabric: MetalUniversal on its validated versions.
+    /// Vanilla: Metallum on manifest versions. A loader: its validated Metal kit.
     public static func metalAvailable(gameVersion: String, loader: Instance.Loader,
                                       metalVersions: Set<String>, metalMod: Bool = false) -> Bool {
         loader == .vanilla ? metalVersions.contains(gameVersion)
             : metalMod && MetalMod.supports(gameVersion: gameVersion, loader: loader)
     }
 
-    public static func isLegacy(_ gameVersion: String) -> Bool {
-        let numbers = gameVersion.split(separator: ".").compactMap { Int($0) }
-        guard numbers.count >= 2, numbers[0] == 1 else { return false }
-        let patch = numbers.count > 2 ? numbers[2] : 0
-        return numbers[1] < 16 || (numbers[1] == 16 && patch <= 5)
-    }
-
-    /// IDs to render in Settings for this instance. `current` is retained so
-    /// a saved debug/legacy choice is visible instead of being changed.
+    /// IDs to render in Settings for this instance: Metal only where it has a route (or is the saved choice, shown
+    /// disabled with the reason).
     public static func pickerRenderers(gameVersion: String? = nil, loader: Instance.Loader? = nil,
                                        metalVersions: Set<String> = [], metalMod: Bool = false,
                                        current: RendererID? = nil) -> [RendererID] {
-        var ids = normalPickerRenderers
-        if let gameVersion {
-            // Mojang's Vulkan backend exists from 26.2.
-            ids = VersionManifest.isOptimized(gameVersion) ? optimizedPickerRenderers : ids.filter { $0 != .vulkan }
-            if !isLegacy(gameVersion) { ids.removeAll { $0 == .gl4es || $0 == .simpleFPEWrapper } }
-            if let loader, !metalAvailable(gameVersion: gameVersion, loader: loader, metalVersions: metalVersions,
-                                           metalMod: metalMod) {
-                ids.removeAll { $0 == .metallum }
-            } else if loader == .vanilla {
-                // Air attaches its Metal agent to every manifest vanilla version whatever the choice,
-                // so only MobileGlues stays as the fallback for a Metal driver crash.
-                ids.removeAll { $0 == .zink || $0 == .angle }
-            }
-        }
-        if let current, !ids.contains(where: { sameRenderer($0, current) }) { ids.append(current) }
-        return ids
+        guard let gameVersion, let loader,
+            !metalAvailable(gameVersion: gameVersion, loader: loader, metalVersions: metalVersions, metalMod: metalMod),
+            current.map(isMetal) != true
+        else { return pickerRenderers }
+        return [.auto, .vulkan]
     }
 
     public static func recommendedRenderer(gameVersion: String, loader: Instance.Loader,
                                            metalVersions: Set<String>, metalMod: Bool = false) -> RendererID {
-        let resolved = resolve(setting: .auto, gameVersion: gameVersion, loader: loader, metalVersions: metalVersions,
-                               metalMod: metalMod)
-        return resolved == .air ? .angle : canonical(resolved)
+        resolve(setting: .auto, gameVersion: gameVersion, loader: loader, metalVersions: metalVersions,
+                metalMod: metalMod)
     }
 
     /// Compare canonical IDs so old profiles containing dylib names still
@@ -142,71 +99,32 @@ public enum RendererPolicy {
         key(lhs) == key(rhs)
     }
 
-    public static func canonical(_ renderer: RendererID) -> RendererID {
-        RendererID(rawValue: key(renderer))
-    }
-
     public static func displayName(_ renderer: RendererID) -> String {
-        switch key(renderer) {
-        case "auto": "Auto"
-        case "metallum": "Metal"
-        case "mobileglues": "MobileGlues"
-        case "zink": "Zink"
-        case "gl4es": "GL4ES"
-        case "simplefpewrapper": "SimpleFPEWrapper"
-        case "angle": "ANGLE (fallback)"
-        case "ltw": "LTW"
-        case "mobilegl": "MobileGL"
-        case "mobilegles": "MobileGL GLES"
-        case "krypton": "Krypton"
-        case "vulkan": "Vulkan"
-        case "vgpu": "VGPU"
-        case "virgl": "VirGL"
-        case "nggl4es": "NG-GL4ES"
-        default: renderer.rawValue
+        switch normalized(renderer) {
+        case .metallum: "Metal"
+        case .vulkan: "Vulkan"
+        default: "Auto"
         }
     }
 
     public static func detail(_ renderer: RendererID) -> String {
-        switch key(renderer) {
-        case "auto": "Chooses a tested renderer for this version and loader."
-        case "metallum": "Native Metal; fastest. Vanilla, or the validated 26.2 Metal kit."
-        case "mobileglues": "OpenGL translated on the CPU; slow for mods."
-        case "zink": "Slower: OpenGL is translated through Vulkan; for advanced compatibility."
-        case "gl4es": "Legacy OpenGL path for Minecraft 1.16.5 and older."
-        case "simplefpewrapper": "Fixed-function compatibility for very old clients."
-        case "angle": "Fallback OpenGL translated on the CPU; use for debugging."
-        case "ltw": "Debug OpenGL wrapper; hidden until an iOS result is validated."
-        case "mobilegl": "Direct Vulkan OpenGL path; hidden until an iOS result is validated."
-        case "mobilegles": "Direct GLES OpenGL path; hidden until an iOS result is validated."
-        case "krypton": "Legacy shader translation; hidden until an iOS result is validated."
-        case "vulkan": "Mojang's Vulkan renderer through MoltenVK, as on a Mac. Minecraft 26.2 and newer; experimental."
-        case "vgpu": "Legacy shader path; hidden until an iOS result is validated."
-        case "virgl": "Mesa compatibility path; hidden until an iOS result is validated."
-        case "nggl4es": "Shader translation path; hidden until an iOS result is validated."
-        default: "Saved renderer; hidden from the normal picker."
+        switch normalized(renderer) {
+        case .metallum: "Native Metal; fastest. Vanilla, or the validated 26.2 Metal kit."
+        case .vulkan: "Mojang's Vulkan renderer through MoltenVK, as on a Mac. Experimental."
+        default: "Metal where this version and loader support it, otherwise Vulkan."
         }
     }
 
     /// Whether a version and loader have a validated Metal route for modded play.
-    /// Vanilla routes come from Air's shipped manifest; the modded routes are the
+    /// Vanilla routes come from the shipped manifest; the modded routes are the
     /// Cofre-supported kits documented in `plan/recommended-versions.md`.
     public static func isRecommendedForMods(gameVersion: String, loader: Instance.Loader,
                                             metalVersions: Set<String>) -> Bool {
         switch loader {
-        case .vanilla:
-            metalVersions.contains(gameVersion)
-        case .fabric:
-            gameVersion == "26.2" || gameVersion == "1.21.11"
-        case .neoforge:
-            gameVersion == "26.2"
-        case .forge, .quilt, .unknown:
-            false
+        case .vanilla: metalVersions.contains(gameVersion)
+        case .fabric, .neoforge: MetalMod.supports(gameVersion: gameVersion, loader: loader)
+        case .forge, .quilt, .unknown: false
         }
-    }
-
-    public static func isHidden(_ renderer: RendererID) -> Bool {
-        !normalPickerRenderers.contains(where: { sameRenderer($0, renderer) })
     }
 
     private static func key(_ renderer: RendererID) -> String {
@@ -214,20 +132,7 @@ public enum RendererPolicy {
         switch raw {
         case "", "auto": return "auto"
         case "metal", "metallum", "libmetallum.dylib": return "metallum"
-        case "mobileglues", "libmobileglues.dylib": return "mobileglues"
-        case "zink", "libosmesa.8.dylib": return "zink"
-        case "ltw", "libltw.dylib": return "ltw"
-        case "krypton", "libgl4eszl2.dylib": return "krypton"
-        case "angle", "libtinygl4angle.dylib": return "angle"
-        case "gl4es", "libgl4es_114.dylib": return "gl4es"
-        case "simplefpewrapper", "libsimplefpewrapper.dylib": return "simplefpewrapper"
-        case "mobilegl", "libmobilegl.dylib": return "mobilegl"
-        case "mobilegles", "libmobilegl-gles.dylib": return "mobilegles"
         case "vulkan", "moltenvk", "libmoltenvk.dylib": return "vulkan"
-        case "vgpu", "libvgpu.dylib": return "vgpu"
-        case "virgl", "libosmesavirgl.dylib": return "virgl"
-        case "nggl4es", "libnggl4es.dylib": return "nggl4es"
-        case "air": return "air"
         default: return raw
         }
     }
@@ -238,24 +143,12 @@ public enum RendererPolicy {
                  gameVersion: gameVersion, loader: loader, metalVersions: metalVersions, metalMod: metalMod).rawValue
     }
 
+    /// The library Air loads for a resolved renderer.
     public static func airIdentifier(_ renderer: RendererID) -> RendererID {
-        switch key(renderer) {
-        case "auto", "air": .auto
-        case "metallum": .custom("libmetallum.dylib")
-        case "mobileglues": .custom("libmobileglues.dylib")
-        case "zink": .custom("libOSMesa.8.dylib")
-        case "ltw": .custom("libltw.dylib")
-        case "krypton": .custom("libgl4eszl2.dylib")
-        case "angle": .custom("libtinygl4angle.dylib")
-        case "gl4es": .custom("libgl4es_114.dylib")
-        case "simplefpewrapper": .custom("libSimpleFPEWrapper.dylib")
-        case "mobilegl": .custom("libMobileGL.dylib")
-        case "mobilegles": .custom("libMobileGL-gles.dylib")
-        case "vulkan": .custom("libMoltenVK.dylib")
-        case "vgpu": .custom("libvgpu.dylib")
-        case "virgl": .custom("libOSMesaVirgl.dylib")
-        case "nggl4es": .custom("libnggl4es.dylib")
-        default: renderer
+        switch normalized(renderer) {
+        case .metallum: .custom("libmetallum.dylib")
+        case .vulkan: .custom("libMoltenVK.dylib")
+        default: .auto
         }
     }
 
@@ -269,7 +162,7 @@ public struct CompatibilityIssue: Hashable, Sendable {
     public let severity: KnownMod.Severity
     public let modID: String, modName: String, gameVersion: String, reason: String
     public var kind: ContentKind
-    /// The renderer as people know it: "Metal" or "MobileGlues".
+    /// The renderer as people know it: "Metal" or "Vulkan".
     public var renderer: String
     /// The file to turn off, when the issue came from the instance's folder.
     public var file: String?
@@ -287,13 +180,14 @@ public struct CompatibilityIssue: Hashable, Sendable {
 /// Which mods and shader packs can't run with an instance's renderer. Metal
 /// runs mods only through the validated MetalUniversal 26.2 kits, with Sodium
 /// only on Fabric; NeoForge's OpenGL renderer mods stay flagged. Shader packs
-/// on MobileGlues fail at pipeline
-/// creation (ES 3.0 via ANGLE: "Draw buffers … Status: 36054"), though
-/// MobileGlues reports OpenGL 4.0 so Iris's own check passes.
+/// need Iris, which needs OpenGL: neither Metal nor Vulkan runs them.
 public enum ContentCompatibility {
     public static func rendererName(_ renderer: String) -> String? {
-        let r = renderer.lowercased()
-        return r.contains("metal") ? "Metal" : r.contains("mobileglues") ? "MobileGlues" : r.contains("angle") ? "ANGLE" : nil
+        switch RendererPolicy.normalized(RendererID(rawValue: renderer)) {
+        case .metallum: "Metal"
+        case .vulkan: "Vulkan"
+        default: nil
+        }
     }
 
     /// The Metallum integration a mod needs (`iris`, `sodium`) and the versions it ships for. `mixin` is
@@ -323,8 +217,8 @@ public enum ContentCompatibility {
         switch (kind, shown) {
         case (.shaders, "Metal"):
             return make(irisOnMetal)
-        case (.shaders, "MobileGlues"):
-            return make("On MobileGlues, shader packs fail to start and Iris turns them off.")
+        case (.shaders, "Vulkan"):
+            return make(reason(for: "Iris", scope: .vulkan))
         default: return nil
         }
     }

@@ -29,9 +29,6 @@ public struct CofrePreferenceStore {
         case downloadSource = "general.download_source"
         case verifyFiles = "general.check_sha"
         case envVariables = "java.env_variables"
-        case shaderCacheMB = "mobileglues.max_glsl_cache_size"
-        case multidraw = "mobileglues.multidraw_mode"
-        case computeShaders = "mobileglues.enable_ext_compute_shader"
 
         /// PLProfiles only isolates these fields. All other fields are global
         /// Air preferences, even when the settings screen is opened per instance.
@@ -67,7 +64,8 @@ public struct CofrePreferenceStore {
         // With Auto on, the backend fills in the launch-time size (CofreBackendAdapter.javaHeap).
         p.ramMB = integer(.ramAllocation, instanceID, default: p.ramMB)
         p.deviceRAMMB = Int(ProcessInfo.processInfo.physicalMemory / 1_048_576)
-        p.renderer = RendererID(rawValue: string(.renderer, instanceID, default: p.renderer.rawValue))
+        // A renderer Cofre no longer offers (Air's OpenGL paths) reads as Auto.
+        p.renderer = RendererPolicy.normalized(RendererID(rawValue: string(.renderer, instanceID, default: p.renderer.rawValue)))
         // Cofre keeps the picked size; the launch writes it to Air (AirBridgeAdapter applyResolution).
         p.resolution = UserDefaults.standard.object(forKey: Self.scaleKey) as? Double
             ?? double(.resolution, instanceID, default: p.resolution * 100) / 100
@@ -86,10 +84,6 @@ public struct CofrePreferenceStore {
         p.downloadSource = string(.downloadSource, instanceID, default: "official") == "bmclapi" ? .mirror : .official
         p.verifyFiles = bool(.verifyFiles, instanceID, default: p.verifyFiles)
         p.envVariables = Self.parseEnv(string(.envVariables, instanceID, default: ""))
-        p.shaderCacheMB = integer(.shaderCacheMB, instanceID, default: 128)
-        let multidraw = integer(.multidraw, instanceID, default: 0)
-        p.multidraw = multidraw == 0 ? "Auto" : String(multidraw)
-        p.computeShaders = bool(.computeShaders, instanceID, default: false)
         return p
     }
 
@@ -114,9 +108,6 @@ public struct CofrePreferenceStore {
         put(.downloadSource, p.downloadSource == .official ? "official" : "bmclapi", instanceID)
         put(.verifyFiles, p.verifyFiles, instanceID)
         put(.envVariables, p.envVariables.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " "), nil)
-        put(.shaderCacheMB, p.shaderCacheMB, nil)
-        put(.multidraw, p.multidraw == "Auto" ? 0 : (Int(p.multidraw) ?? 0), nil)
-        put(.computeShaders, p.computeShaders, nil)
     }
 
     public func stringValue(_ key: Key, profile: String?) -> String? { object(key, profile) as? String }

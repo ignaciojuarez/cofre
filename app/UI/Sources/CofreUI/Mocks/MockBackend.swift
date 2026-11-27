@@ -59,30 +59,31 @@
             // No icons: each gets `InstanceIcon.automatic` (its loader's, or a block for vanilla).
             instanceList = [
                 InstanceSummary(
-                    id: "survival", name: "Survival+", loader: .fabric, gameVersion: "1.21.1", loaderVersion: "0.16.14",
+                    id: "survival", name: "Survival+", loader: .fabric, gameVersion: "26.2", loaderVersion: "0.19.5",
                     modCount: 142,
                     sizeBytes: 4_402_000_000, lastPlayed: now.addingTimeInterval(-7200), updatesAvailable: 3,
-                    javaVersion: "21"),
+                    javaVersion: "25"),
+                // Older than 26.2: listed as Unsupported, export or delete only.
                 InstanceSummary(
                     id: "create", name: "Create: Above & Beyond", loader: .forge, gameVersion: "1.20.1",
                     loaderVersion: "47.3.0", modCount: 189,
                     sizeBytes: 6_228_000_000, lastPlayed: now.addingTimeInterval(-86400), javaVersion: "17"),
                 InstanceSummary(
-                    id: "cobblemon", name: "Cobblemon", loader: .neoforge, gameVersion: "1.21.11",
-                    loaderVersion: "21.11.48", modCount: 64,
-                    sizeBytes: 2_362_000_000, lastPlayed: now.addingTimeInterval(-3 * 86400), javaVersion: "21"),
+                    id: "cobblemon", name: "Cobblemon", loader: .neoforge, gameVersion: "26.2",
+                    loaderVersion: "26.2.0.93", modCount: 64,
+                    sizeBytes: 2_362_000_000, lastPlayed: now.addingTimeInterval(-3 * 86400), javaVersion: "25"),
                 InstanceSummary(
-                    id: "skyblock", name: "Skyblock", loader: .quilt, gameVersion: "1.20.4", loaderVersion: "0.26.4",
+                    id: "skyblock", name: "Skyblock", loader: .quilt, gameVersion: "26.3", loaderVersion: "0.30.0",
                     modCount: 23,
-                    sizeBytes: 966_000_000, lastPlayed: now.addingTimeInterval(-8 * 86400), javaVersion: "17"),
+                    sizeBytes: 966_000_000, lastPlayed: now.addingTimeInterval(-8 * 86400), javaVersion: "25"),
                 InstanceSummary(
                     id: "vanilla", name: "Vanilla", loader: .vanilla, gameVersion: "26.3", sizeBytes: 644_000_000,
-                    javaVersion: "21"),
+                    javaVersion: "25"),
             ]
             mods = [
                 InstalledItem(
-                    id: "sodium", name: "Sodium", version: "0.6.13+mc1.21.1", enabled: true, projectID: "sodium",
-                    versionID: "sodium-0613",
+                    id: "sodium", name: "Sodium", version: "0.9.0+mc26.2", enabled: true, projectID: "sodium",
+                    versionID: "sodium-090",
                     iconURL: URL(string: "https://cdn.modrinth.com/data/AANobbMI/295862f4724dc3f78df3447ad6072b2dcd3ef0c9_96.webp"),
                     projectSource: .modrinth, loader: "Fabric", modID: "sodium"),
                 InstalledItem(id: "iris", name: "Iris Shaders", version: "1.8.8", enabled: true),
@@ -118,7 +119,7 @@
             ]
             prefs.ramMB = 6144
             prefs.resolution = 0.7
-            prefs.renderer = "mobileglues"
+            prefs.renderer = .auto
             prefs.jvmArgs = "-XX:+UseG1GC -Xss2m"
         }
 
@@ -230,7 +231,7 @@
         // MARK: GAP-01 LaunchControl
         private var launchTask: Task<Void, Never>?
         public static let launchStages = [
-            "JIT", "Game files", "Renderer · MobileGlues", "Java 21", "Starting Minecraft", "Loading", "In game",
+            "JIT", "Game files", "Renderer · Metal", "Java 25", "Starting Minecraft", "Loading", "In game",
         ]
         public func launch(instanceID: String, accountID: String?) -> AsyncThrowingStream<LaunchProgress, Error> {
             run(Self.launchStages)
@@ -276,7 +277,7 @@
             LogLine(id: 4, time: "18:02:14", tag: "Assets", text: "2,431/3,904"),
             LogLine(id: 5, time: "18:02:14", tag: "WARN", text: "Shader cache cold", level: .warning),
             LogLine(id: 6, time: "18:02:19", tag: "Fabric", text: "Loading 142 mods", level: .success),
-            LogLine(id: 7, time: "18:02:41", tag: "Render", text: "MobileGlues · GL 4.6"),
+            LogLine(id: 7, time: "18:02:41", tag: "Render", text: "Using graphics backend Metal"),
             LogLine(id: 8, time: "18:03:02", tag: "Client", text: "Joined world", level: .success),
         ]
         public func logLines(_ kind: LogKind) -> AsyncStream<LogLine> {
@@ -320,10 +321,8 @@
         public func gameVersions(_ kind: VersionKind) async throws -> [GameVersion] {
             switch kind {
             case .release:
-                ["26.3", "26.2", "1.21.11", "1.21.4", "1.21.1", "1.20.4", "1.20.1", "1.19.2", "1.18.2", "1.16.5", "1.12.2"].map {
-                    GameVersion(id: $0)
-                }
-            case .snapshot: ["26w44a", "26w43b"].map { GameVersion(id: $0, kind: .snapshot) }
+                ["26.3", "26.2"].map { GameVersion(id: $0) }
+            case .snapshot: ["26.4-snapshot-2", "26.4-snapshot-1"].map { GameVersion(id: $0, kind: .snapshot) }
             case .old: ["b1.7.3", "a1.2.6"].map { GameVersion(id: $0, kind: .old) }
             }
         }
@@ -331,10 +330,10 @@
             switch loader {
             case .vanilla: []
             case .unknown: []
-            case .fabric: ["0.16.14", "0.16.10", "0.15.11"]
-            case .quilt: ["0.26.4", "0.26.3"]
-            case .forge: ["52.0.31", "47.3.0"]
-            case .neoforge: game == "1.21.11" ? ["21.11.48", "21.11.40"] : ["21.1.77", "21.1.65"]
+            case .fabric: ["0.19.5", "0.19.2"]
+            case .quilt: ["0.30.0", "0.29.2"]
+            case .forge: game == "26.3" ? ["26.3-65.0.2", "26.3-65.0.0"] : ["26.2-64.0.5", "26.2-64.0.1"]
+            case .neoforge: game == "26.3" ? ["26.3.0.12", "26.3.0.4"] : ["26.2.0.93", "26.2.0.80"]
             }
         }
 
@@ -451,9 +450,9 @@
             return try await resolver.plan(projectID: projectID, versionID: versionID)
         }
 
-        /// Sample dependency graph. On Survival+ (Fabric 1.21.1): Iris needs Sodium (already on), so Get just
+        /// Sample dependency graph. On Survival+ (Fabric 26.2): Iris needs Sodium (already on), so Get just
         /// installs; Entity Culling adds Fabric API and turns Cloth Config back on; Sodium Extra offers Reese's
-        /// Sodium Options; Continuity needs Indium, which has no 1.21.1 build; Canvas can't run with Sodium.
+        /// Sodium Options; Continuity needs Indium, which has no 26.2 build; Canvas can't run with Sodium.
         static let graph: [String: [ModCandidate.Dependency]] = [
             "iris": [.init(projectID: "sodium", relation: .required)],
             "culling": [
@@ -495,10 +494,10 @@
                 ?? (id == "flywheel" ? [.forge, .neoforge] : [.fabric, .quilt])
             if id == "sodium", kind == .mods { return sodiumBuilds }
             let builds: [(String, String, String)] = [
-                ("188", "1.8.8", "1.21.1"), ("187", "1.8.7", "1.21.1"), ("181", "1.8.1", "1.21"),
-                ("174", "1.7.4", "1.20.4"), ("162", "1.6.2", "1.20.1"),
+                ("188", "1.8.8", "26.2"), ("187", "1.8.7", "26.2"), ("181", "1.8.1", "26.1"),
+                ("174", "1.7.4", "1.21.11"), ("162", "1.6.2", "1.21.1"),
             ]
-            return builds.filter { id != "indium" || $0.2 < "1.21" }.map { b in
+            return builds.filter { id != "indium" || !$0.2.hasPrefix("26.") }.map { b in
                 ModCandidate(
                     projectID: id, versionID: "\(id)-\(b.0)", title: title(id), version: b.1, gameVersions: [b.2],
                     loaders: loaders, sizeBytes: sizes[id] ?? 1_180_000, dependencies: graph[id] ?? [])
@@ -512,8 +511,9 @@
             ("092", "mc26.3-0.9.2-fabric", ["26.3"], ["fabric", "quilt"], "release"),
             ("092n", "mc26.3-0.9.2-neoforge", ["26.3"], ["neoforge"], "release"),
             ("090a3", "mc26.3-0.9.0-alpha.3-fabric", ["26.3"], ["fabric", "quilt"], "alpha"),
+            ("090", "mc26.2-0.9.0-fabric", ["26.2"], ["fabric", "quilt"], "release"),
+            ("090n", "mc26.2-0.9.0-neoforge", ["26.2"], ["neoforge"], "release"),
             ("0613", "mc1.21.1-0.6.13-fabric", ["1.21.1"], ["fabric", "quilt"], "release"),
-            ("0613n", "mc1.21.1-0.6.13-neoforge", ["1.21.1"], ["neoforge"], "release"),
             ("060b4", "mc1.21-0.6.0-beta.4-fabric", ["1.21", "1.21.1"], ["fabric", "quilt"], "beta"),
             ("058", "mc1.20.4-0.5.8-fabric", ["1.20.4"], ["fabric", "quilt"], "release"),
             ("0511", "mc1.20.1-0.5.11-fabric", ["1.20.1"], ["fabric", "quilt"], "release"),
@@ -568,7 +568,7 @@
                     if plan.makesInstance {
                         instanceList.append(
                             InstanceSummary(
-                                id: plan.target.id, name: plan.target.name, loader: .fabric, gameVersion: "1.21.1",
+                                id: plan.target.id, name: plan.target.name, loader: .fabric, gameVersion: "26.2",
                                 icon: .init(glyph: .chest)))
                     } else {
                         for f in files {
@@ -651,12 +651,12 @@
 
         // MARK: GAP-09 SystemCatalog
         public func renderers() async -> [RendererOption] {
-            RendererPolicy.normalPickerRenderers.map {
+            RendererPolicy.pickerRenderers.map {
                 RendererOption(id: $0, name: RendererPolicy.displayName($0), detail: RendererPolicy.detail($0))
             }
         }
         public func javaRuntimes() async -> [JavaRuntime] {
-            [8, 17, 21, 25].map { JavaRuntime(id: "\($0)", major: $0, installed: true) }
+            [JavaRuntime(id: "25", major: 25, installed: true)]
         }
         public func storage() async -> StorageUsage {
             StorageUsage(gameBytes: 4_400_000_000, javaBytes: 900_000_000, cacheBytes: 850_000_000)

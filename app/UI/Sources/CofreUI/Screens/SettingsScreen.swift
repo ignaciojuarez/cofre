@@ -150,10 +150,9 @@
             let visibleIDs = RendererPolicy.pickerRenderers(
                 gameVersion: context?.gameVersion, loader: context?.loader,
                 metalVersions: ModCompatibility.metalVersions, metalMod: metalMod, current: current.wrappedValue)
-            let options = visibleIDs.compactMap { id -> RendererOption? in
-                if let found = store.renderers.first(where: { RendererPolicy.sameRenderer($0.id, id) }) { return found }
-                guard RendererPolicy.sameRenderer(current.wrappedValue, id) else { return nil }
-                return RendererOption(id: id, name: RendererPolicy.displayName(id), detail: RendererPolicy.detail(id))
+            let options = visibleIDs.map { id in
+                store.renderers.first { RendererPolicy.sameRenderer($0.id, id) }
+                    ?? RendererOption(id: id, name: RendererPolicy.displayName(id), detail: RendererPolicy.detail(id))
             }
             let recommended = context.map {
                 RendererPolicy.recommendedRenderer(
@@ -171,8 +170,8 @@
                     } label: {
                         Row(installingMetal ? String(localized: "Installing Metal…") : String(localized: "Use Metal (faster)"),
                             subtitle: instance.loader == .neoforge
-                                ? String(localized: "Adds the validated MetalUniversal, Connector, Forgified Fabric API and Launchpad kit. OpenGL renderer mods and shaders stay off.")
-                                : String(localized: "Adds MetalUniversal \(MetalMod.pin.version) to this instance's mods. Sodium works; Iris and shader packs need OpenGL."),
+                                ? String(localized: "Adds the validated MetalUniversal, Connector, Forgified Fabric API and Launchpad kit. OpenGL-only mods and shaders stay off.")
+                                : String(localized: "Adds MetalUniversal \(MetalMod.pin.version) to this instance's mods. Sodium works; Iris and shader packs don't."),
                             trailing: { Badge("Recommended", tone: .success) })
                     }
                     .buttonStyle(RowButtonStyle())
@@ -186,63 +185,28 @@
                             gameVersion: $0.gameVersion, loader: $0.loader, metalVersions: ModCompatibility.metalVersions,
                             metalMod: metalMod)
                     } ?? false
-                    let legacyUnavailable = context.map {
-                        (RendererPolicy.sameRenderer(r.id, .gl4es)
-                            || RendererPolicy.sameRenderer(r.id, .simpleFPEWrapper))
-                            && !RendererPolicy.isLegacy($0.gameVersion)
-                    } ?? false
-                    let unavailable = metalUnavailable || legacyUnavailable
-                    // Choosing any GL renderer is a no-Metal route for modded play, even when a validated kit is available.
-                    let slowForMods = context.map {
-                        $0.loader != .vanilla && !RendererPolicy.isMetal(r.id)
-                            && !RendererPolicy.sameRenderer(r.id, .auto)
-                    } ?? false
                     let unavailableDetail: String? = metalUnavailable
                         ? (context?.loader == .vanilla
                             ? "Metal is available only for vanilla versions in the shipped manifest."
                             : MetalMod.supports(gameVersion: context?.gameVersion ?? "", loader: context?.loader ?? .unknown)
                                 ? "Metal needs the validated 26.2 kit: use Metal above."
-                                : "Metal runs modded 26.2 only with its validated kit.")
-                        : legacyUnavailable ? "This legacy renderer is only for Minecraft 1.16.5 and older." : nil
-                    let detail = slowForMods ? "Slow for mods: OpenGL is translated on the CPU." : unavailableDetail ?? r.detail
+                                : "Metal runs modded 26.2 only with its validated kit. This instance uses Vulkan.")
+                        : nil
                     Button {
                         current.wrappedValue = r.id
                     } label: {
                         Row(r.name,
-                            subtitle: detail,
+                            subtitle: unavailableDetail ?? r.detail,
                             isSelected: RendererPolicy.sameRenderer(current.wrappedValue, r.id)) {
                             Radio(isOn: RendererPolicy.sameRenderer(current.wrappedValue, r.id))
                         } trailing: {
-                            if slowForMods {
-                                Badge("Not recommended", tone: .warn)
-                            } else if recommended.map({ RendererPolicy.sameRenderer($0, r.id) }) == true {
+                            if recommended.map({ RendererPolicy.sameRenderer($0, r.id) }) == true {
                                 Badge("Recommended", tone: .success)
                             }
                         }
                     }
                     .buttonStyle(RowButtonStyle())
-                    .disabled(unavailable)
-                }
-            }
-            if store.can(.rendererTuning) {
-                ListSection("MobileGlues", spacing: 4) {
-                    HStack {
-                        Text("Shader cache").cofreFont(.rowTitle).foregroundStyle(Color.cofre.ink)
-                        Spacer()
-                        SelectButton(
-                            "Shader cache", selection: prefBinding(store, nil, \.shaderCacheMB),
-                            options: [256, 512, 1024].map { ($0, "\($0) MB") }
-                        ).compactStyle()
-                    }.padding(.horizontal, 11).frame(minHeight: 44).block(.panel)
-                    HStack {
-                        Text("Multidraw").cofreFont(.rowTitle).foregroundStyle(Color.cofre.ink)
-                        Spacer()
-                        SelectButton(
-                            "Multidraw", selection: prefBinding(store, nil, \.multidraw),
-                            options: ["Auto", "Indirect", "Off"].map { ($0, $0) }
-                        ).compactStyle()
-                    }.padding(.horizontal, 11).frame(minHeight: 44).block(.panel)
-                    ToggleRow("Compute shaders", isOn: prefBinding(store, nil, \.computeShaders))
+                    .disabled(metalUnavailable)
                 }
             }
         }

@@ -4,18 +4,16 @@
   scripts/repair-metallum-agent.py <jar>            repair in place (idempotent), then verify
   scripts/repair-metallum-agent.py --check <jar>    verify only; exit 1 on a dangling reference
 
-Air's agent picks one class set per Minecraft version (classes12111_1_21_11/, classes262/ or
-classes262iris/, classes263/, ...) and defines its com/metallum/client/, com/metallum/shims/, com/metallum/Metallum
-and Fabric API stubs into the game's class loader. Everything else, including com/metallum/agent/,
-comes from the jar root through the app class loader, which has no Minecraft libraries.
-Three gaps crash vanilla Metal (plan/reviews/metal-mods.md):
-  * 1.21.11 and 26.2: their Metallum implements the Fabric API interfaces, but only classes261/263/264
-    bundle those stubs. Metallum then falls back to the root copy, whose static init needs slf4j:
+Air's agent picks one class set per Minecraft version (classes262/ or classes262iris/, classes263/, ...)
+and defines its com/metallum/client/, com/metallum/shims/, com/metallum/Metallum and Fabric API stubs into
+the game's class loader. Everything else, including com/metallum/agent/, comes from the jar root through
+the app class loader, which has no Minecraft libraries. Cofre runs Minecraft 26.2+, so the older sets Air
+still ships (OLD_SETS) are neither repaired nor checked. Gaps that crash vanilla Metal
+(plan/reviews/metal-mods.md):
+  * 26.2 with Iris: its Metallum implements the Fabric API interfaces, but the set doesn't bundle those
+    stubs. Metallum then falls back to the root copy, whose static init needs slf4j:
     NoClassDefFoundError org/slf4j/LoggerFactory. Stubs are copied from classes263/.
-  * 1.21.11: MetalDevice calls com/metallum/agent/ShaderVersionBump, which no Air jar has ever had.
-    Cofre compiles its own (app/Glue/MetallumAgent) into the jar root.
-  * 1.21.11: Metallum calls `new NopLogger()`, but the root NopLogger has a private constructor.
-    Root members a class set uses that are private are made public.
+  * Root members a class set uses that are private are made public.
   * vanilla 26.2: Air registers its Spv access transformer from premain, after its own startup can
     load the package-private Spv records. The executable entry points are routed through a Cofre
     premain shim that registers first, before delegating to Air. The shim also disables Air's
@@ -24,13 +22,12 @@ Three gaps crash vanilla Metal (plan/reviews/metal-mods.md):
 import os, struct, subprocess, sys, tempfile, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUMP_SOURCE = os.path.join(ROOT, 'app/Glue/MetallumAgent/com/metallum/agent/ShaderVersionBump.java')
-BUMP_CLASS = 'com/metallum/agent/ShaderVersionBump.class'
 SHIM_SOURCE = os.path.join(ROOT, 'app/Glue/MetallumAgent/com/metallum/agent/CofreMetallumAgent.java')
 SHIM_CLASS = 'com/metallum/agent/CofreMetallumAgent.class'
 SHIM_INNER_CLASS = 'com/metallum/agent/CofreMetallumAgent$AccessTransformer.class'
 MANIFEST = 'META-INF/MANIFEST.MF'
 STUB_SOURCE = 'classes263/'
+OLD_SETS = ('classes12111_1_21_11/', 'classes261/')  # Minecraft 1.21.11 and 26.1: not run by Cofre
 STUB_PREFIX = 'net/fabricmc/'
 OWN = 'com/metallum/'
 ROOT_ONLY = 'com/metallum/agent/'  # never defined from a class set
@@ -88,7 +85,8 @@ def widen(data, wanted):
 class Jar:
     def __init__(self, z):
         self.z, self.entries, self.cache = z, set(z.namelist()), {}
-        self.sets = sorted({n.split('/', 1)[0] + '/' for n in self.entries if n.startswith('classes') and '/' in n})
+        self.sets = sorted({n.split('/', 1)[0] + '/' for n in self.entries if n.startswith('classes') and '/' in n}
+                           - set(OLD_SETS))
 
     def own(self, prefix):
         """The set's classes the agent defines into the game loader."""
@@ -145,8 +143,7 @@ def compile_owned(out_dir, jar_path):
         pass
     for javac in [os.path.join(h, 'bin', 'javac') for h in homes if h] + ['javac']:
         try:
-            command = [javac, '--release', '21', '-nowarn', '-cp', jar_path, '-d', out_dir,
-                       BUMP_SOURCE, SHIM_SOURCE]
+            command = [javac, '--release', '21', '-nowarn', '-cp', jar_path, '-d', out_dir, SHIM_SOURCE]
             if subprocess.run(command).returncode == 0:
                 compiled = {}
                 for directory, _, names in os.walk(out_dir):
@@ -197,7 +194,7 @@ def repair(path):
                 widened.setdefault(entry, set()).update(members)
         for entry, members in widened.items():
             replaced[entry] = widen(z.read(entry), members)
-        missing_owned = [name for name in (BUMP_CLASS, SHIM_CLASS, SHIM_INNER_CLASS)
+        missing_owned = [name for name in (SHIM_CLASS, SHIM_INNER_CLASS)
                          if name not in jar.entries]
         if missing_owned:
             with tempfile.TemporaryDirectory(prefix='cofre-metallum-') as tmp:

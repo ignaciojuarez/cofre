@@ -5,7 +5,8 @@ import Foundation
 public enum RendererID: Hashable, Codable, RawRepresentable, Sendable, Identifiable, CustomStringConvertible,
     ExpressibleByStringLiteral
 {
-    case auto, metallum, mobileglues, zink, ltw, krypton, angle, gl4es, simpleFPEWrapper, air
+    case auto, metallum
+    /// Any other saved value, e.g. Air's library names or a renderer Cofre no longer offers.
     case custom(String)
 
     public init(stringLiteral value: String) { self.init(rawValue: value) }
@@ -13,14 +14,6 @@ public enum RendererID: Hashable, Codable, RawRepresentable, Sendable, Identifia
         switch rawValue.lowercased() {
         case "", "auto": self = .auto
         case "metallum", "metal": self = .metallum
-        case "mobileglues": self = .mobileglues
-        case "zink": self = .zink
-        case "ltw": self = .ltw
-        case "krypton": self = .krypton
-        case "angle": self = .angle
-        case "gl4es": self = .gl4es
-        case "simplefpewrapper": self = .simpleFPEWrapper
-        case "air": self = .air
         default: self = .custom(rawValue)
         }
     }
@@ -28,14 +21,6 @@ public enum RendererID: Hashable, Codable, RawRepresentable, Sendable, Identifia
         switch self {
         case .auto: "auto"
         case .metallum: "metallum"
-        case .mobileglues: "mobileglues"
-        case .zink: "zink"
-        case .ltw: "ltw"
-        case .krypton: "krypton"
-        case .angle: "angle"
-        case .gl4es: "gl4es"
-        case .simpleFPEWrapper: "simplefpewrapper"
-        case .air: "air"
         case .custom(let value): value
         }
     }
@@ -43,9 +28,6 @@ public enum RendererID: Hashable, Codable, RawRepresentable, Sendable, Identifia
     public var description: String { rawValue }
     /// Mojang's Vulkan backend through MoltenVK (Air's `libMoltenVK.dylib`).
     public static let vulkan = Self.custom("vulkan")
-    public static var allCases: [Self] {
-        [.auto, .metallum, .mobileglues, .zink, .ltw, .krypton, .angle, .gl4es, .simpleFPEWrapper, .air]
-    }
     public init(from decoder: Decoder) throws {
         self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
     }

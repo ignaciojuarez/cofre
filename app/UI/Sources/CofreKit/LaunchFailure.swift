@@ -5,6 +5,8 @@ public enum LaunchFailure: Error, Equatable, Sendable, LocalizedError {
     case loaderMissing, modsNeedLoader, unknownLoader, profileMissing, restartRequired, rendererUnsupported,
         jitUnavailable
     case downloadFailed(String)
+    /// The instance's Minecraft is older than 26.2.
+    case unsupportedVersion(String)
     case jvmExit(Int)
     case unknown(String)
 
@@ -36,6 +38,8 @@ public enum LaunchFailure: Error, Equatable, Sendable, LocalizedError {
         case .rendererUnsupported: "This instance needs a renderer that is not available in this build."
         case .jitUnavailable: "JIT could not be enabled on this device."
         case .downloadFailed(let message): "Game files could not be downloaded: \(message)"
+        case .unsupportedVersion(let version):
+            "Minecraft \(version) isn't supported. Cofre runs Minecraft \(VersionManifest.minimumSupported) and newer. Export or delete this instance."
         case .jvmExit(let code): "Minecraft exited before it reached the game (code \(code))."
         case .unknown(let message): message.isEmpty ? "Minecraft couldn't start. Check the launcher log." : message
         }
@@ -43,7 +47,7 @@ public enum LaunchFailure: Error, Equatable, Sendable, LocalizedError {
 
     public var recovery: Recovery {
         switch self {
-        case .loaderMissing, .modsNeedLoader, .unknownLoader, .profileMissing: .repairInstance
+        case .loaderMissing, .modsNeedLoader, .unknownLoader, .profileMissing, .unsupportedVersion: .repairInstance
         case .restartRequired: .reopen
         case .rendererUnsupported: .renderer
         case .jitUnavailable: .jit

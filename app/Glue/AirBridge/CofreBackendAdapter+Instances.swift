@@ -44,7 +44,7 @@
             case .snapshot: entries = manifest.versions(.snapshot)
             case .old: entries = manifest.versions(.old)
             }
-            return entries.map { GameVersion(id: $0.id, kind: kind) }
+            return entries.filter { VersionManifest.isSupported($0.id) }.map { GameVersion(id: $0.id, kind: kind) }
         }
 
         public func loaderVersions(loader: Loader, game: String) async throws -> [String] {

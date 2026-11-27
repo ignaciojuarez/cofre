@@ -91,16 +91,12 @@ public struct EngineOptions: Codable, Equatable, Sendable {
 
 /// Game arguments that pick Minecraft's graphics backend for Cofre's renderer.
 public enum GraphicsBackendArguments {
-    /// Metal (Air's agent or MetalUniversal) plugs in as the `default` backend; after a startup crash 26.x saves
-    /// OpenGL as its choice, and the argument overrides that. Vulkan runs Mojang's own backend through MoltenVK,
-    /// the route macOS uses, available from 26.2.
-    public static func arguments(renderer: RendererID, gameVersion: String) -> [String] {
-        if RendererPolicy.isMetal(renderer) {
-            return (Int(gameVersion.prefix(while: \.isNumber)) ?? 0) >= 26 ? ["--graphicsBackend", "default"] : []
-        }
-        if RendererPolicy.sameRenderer(renderer, .vulkan), VersionManifest.isOptimized(gameVersion) {
-            return ["--graphicsBackend", "vulkan"]
-        }
+    /// Metal (Cofre Metallum, Air's agent or MetalUniversal) plugs in as the `default` backend; after a startup crash
+    /// the game saves OpenGL as its choice, and the argument overrides that. Vulkan runs Mojang's own backend through
+    /// MoltenVK, the route macOS uses.
+    public static func arguments(renderer: RendererID) -> [String] {
+        if RendererPolicy.isMetal(renderer) { return ["--graphicsBackend", "default"] }
+        if RendererPolicy.sameRenderer(renderer, .vulkan) { return ["--graphicsBackend", "vulkan"] }
         return []
     }
 }

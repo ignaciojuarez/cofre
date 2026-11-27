@@ -102,16 +102,16 @@ final class GameExitTests: XCTestCase {
         XCTAssertTrue(named.nextStep.hasPrefix("Your change to Mipmap levels is saved for next time."))
     }
 
-    func testNativeMobileGluesCrashIsNamed() {
+    func testNativeVulkanCrashIsNamed() {
         let fatal = """
             # A fatal error has been detected by the Java Runtime Environment:
             #  SIGBUS (0x7)
             # Problematic frame:
-            # C  [libmobileglues.dylib+0x1234]  glDrawElements+0x10
+            # C  [libMoltenVK.dylib+0x1234]  vkQueueSubmit+0x10
             """
         let r = diagnose(134, log: fatal)
         XCTAssertEqual(r.reason, .renderer)
-        XCTAssertEqual(r.explanation, "The MobileGlues renderer crashed.")
+        XCTAssertEqual(r.explanation, "The Vulkan renderer crashed.")
     }
 
     func testNativeRendererMarkersCoverShippedBackends() {
@@ -119,8 +119,7 @@ final class GameExitTests: XCTestCase {
             ("libmetallum.dylib", "The Metal renderer crashed."),
             ("MetalUniversal-1.0.4.jar", "The Metal renderer crashed."),
             ("libspvc.dylib", "The Metal renderer crashed."),
-            ("ANGLE", "The ANGLE renderer crashed."),
-            ("libtinygl4angle.dylib", "The ANGLE renderer crashed."),
+            ("libMoltenVK.dylib", "The Vulkan renderer crashed."),
         ]
         for (marker, explanation) in cases {
             let r = diagnose(log: "# SIGSEGV (0xb)\n#08 \(marker)")

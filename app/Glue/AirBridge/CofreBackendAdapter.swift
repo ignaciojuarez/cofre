@@ -26,7 +26,7 @@
     @MainActor
     public final class CofreBackendAdapter: NSObject, CofreBackend {
         public var capabilities: BackendCapabilities {
-            [.addServer, .serverFiles, .pingServers, .quickPlay, .discoverServers, .envVariables, .rendererTuning, .serverJoin]
+            [.addServer, .serverFiles, .pingServers, .quickPlay, .discoverServers, .envVariables, .serverJoin]
         }
         let air: any CofreAirBridging
         var instances: InstanceStore?
@@ -258,7 +258,7 @@
         }
         public func setPreferences(_ preferences: GamePreferences, instanceID: String?) async throws {
             preferenceStore.save(preferences, instanceID: instanceID)
-            NSLog("[Cofre] preferences saved instance=%@ keys=%@", instanceID ?? "global", "renderer,javaArgs,graphicsApi,video,controls,java,mobileglues")
+            NSLog("[Cofre] preferences saved instance=%@ keys=%@", instanceID ?? "global", "renderer,javaArgs,graphicsApi,video,controls,java")
         }
 
         // Installed content (list, on/off, delete, updates) lives in CofreBackendAdapter+Mods.swift.
@@ -300,7 +300,12 @@
                 UserDefaults.standard.set(options, forKey: PreferenceKey.optionsBefore(instanceID).rawValue)
             }
             CofreBreadcrumb.log("play", details: "instance=\(instanceID)")
+            let unsupported = (try? storedInstance(instanceID)).flatMap { $0.isSupported ? nil : $0.gameVersion }
             return AsyncThrowingStream { continuation in
+                if let unsupported {
+                    NSLog("[Cofre] launch refused: Minecraft %@ is older than %@", unsupported, VersionManifest.minimumSupported)
+                    continuation.finish(throwing: LaunchFailure.unsupportedVersion(unsupported)); return
+                }
                 guard self.launchingGameDirectory == nil, !self.loaderInstallInProgress else {
                     continuation.finish(throwing: CofreServersStore.Failure.gameRunning); return
                 }
@@ -458,9 +463,8 @@
 
         public func rejoin(instanceID: String, kind: RejoinIntent.Kind, target: String, accountID: String?) -> AsyncThrowingStream<LaunchProgress, Error> {
             if kind == .server { return joinServer(instanceID: instanceID, address: target, accountID: accountID) }
-            let version = (try? storedInstance(instanceID).gameVersion) ?? ""
             return launch(instanceID: instanceID, accountID: accountID,
-                          gameArguments: MinecraftLaunchArguments.singleplayer(folder: target, gameVersion: version))
+                          gameArguments: MinecraftLaunchArguments.singleplayer(folder: target))
         }
         public func cancelLaunch() async {
             launchTask?.cancel()
@@ -570,31 +574,8 @@
                 airVersion: info["CFBundleShortVersionString"] as? String ?? "", sourceURL: CofreLinks.source)
         }
         public func renderers() async -> [RendererOption] {
-            let candidates: [(RendererID, String?)] = [
-                (.auto, nil),
-                (.metallum, "libmetallum.dylib"),
-                (.mobileglues, "libmobileglues.dylib"),
-                (.zink, "libOSMesa.8.dylib"),
-                (.gl4es, "libgl4es_114.dylib"),
-                (.simpleFPEWrapper, "libSimpleFPEWrapper.dylib"),
-                (.angle, "libtinygl4angle.dylib"),
-                (.ltw, "libltw.dylib"),
-                (RendererID(rawValue: "mobilegl"), "libMobileGL.dylib"),
-                (RendererID(rawValue: "mobilegles"), "libMobileGL-gles.dylib"),
-                (.krypton, "libgl4eszl2.dylib"),
-                (RendererID(rawValue: "vulkan"), "libMoltenVK.dylib"),
-                (RendererID(rawValue: "vgpu"), "libvgpu.dylib"),
-                (RendererID(rawValue: "virgl"), "libOSMesaVirgl.dylib"),
-                (RendererID(rawValue: "nggl4es"), "libnggl4es.dylib"),
-            ]
-            let current = preferenceStore.stringValue(.renderer, profile: nil).map(RendererID.init(rawValue:))
-            let allowed = RendererPolicy.pickerRenderers(current: current)
-            return candidates.compactMap { id, file in
-                guard allowed.contains(where: { RendererPolicy.sameRenderer($0, id) }) else { return nil }
-                let path = file.map { Bundle.main.bundleURL.appendingPathComponent("Frameworks").appendingPathComponent($0).path }
-                guard file == nil || (path.map { FileManager.default.fileExists(atPath: $0) } ?? false)
-                    || current.map({ RendererPolicy.sameRenderer($0, id) }) == true else { return nil }
-                return RendererOption(id: id, name: RendererPolicy.displayName(id), detail: RendererPolicy.detail(id))
+            RendererPolicy.pickerRenderers.map {
+                RendererOption(id: $0, name: RendererPolicy.displayName($0), detail: RendererPolicy.detail($0))
             }
         }
         public func javaRuntimes() async -> [JavaRuntime] { [] }

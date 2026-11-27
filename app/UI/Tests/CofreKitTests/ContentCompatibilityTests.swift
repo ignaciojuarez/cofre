@@ -4,8 +4,8 @@ import XCTest
 
 final class ContentCompatibilityTests: XCTestCase {
     private let manifest = RendererManifest(
-        gameVersions: ["1.21.11", "26.2", "26.3"],
-        integrations: ["iris": ["26.2"], "sodium": ["1.21.11", "26.2"], "mixin": ["26.2"]])
+        gameVersions: ["26.2", "26.3"],
+        integrations: ["iris": ["26.2"], "sodium": ["26.2"], "mixin": ["26.2"]])
     private var root: URL!
     override func setUpWithError() throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -34,9 +34,6 @@ final class ContentCompatibilityTests: XCTestCase {
         XCTAssertEqual(iris.title, "Iris doesn't run here")
         XCTAssertEqual(iris.reason, "Iris needs OpenGL; Metal runs without shaders for now.")
         XCTAssertNotNil(issue("Iris Shaders", .mods, "26.2", "metallum"))
-        XCTAssertEqual(
-            issue("Sodium", .mods, "1.21.11", "libmetallum.dylib")?.reason,
-            "Metal runs this mod only in the validated 26.2 kit for now.")
         // MetalUniversal on Fabric 26.2 renders with Sodium (iPad mini, 57 FPS in world).
         XCTAssertNil(issue("sodium-fabric-0.9.0+mc26.2", .mods, "26.2", "libmetallum.dylib"))
         XCTAssertNil(issue("metallum-1.0.4", .mods, "26.2", "libmetallum.dylib"))
@@ -44,27 +41,27 @@ final class ContentCompatibilityTests: XCTestCase {
         XCTAssertNil(issue("MixinExtras", .mods, "26.3", "metallum"))
         XCTAssertNil(issue("JEI", .mods, "26.3", "metallum"))
         // Off Metal the manifest says nothing about mods.
-        XCTAssertNil(issue("Sodium", .mods, "26.3", "mobileglues"))
-        XCTAssertNil(issue("Iris", .mods, "1.21.1", "mobileglues"))
+        XCTAssertNil(issue("Sodium", .mods, "26.3", "vulkan"))
+        // A renderer Cofre no longer offers has no verdict.
+        XCTAssertNil(issue("Iris", .mods, "26.3", "mobileglues"))
     }
 
-    func testIrisOn26xGLPathsIsFlaggedAsBlackScreen() throws {
-        let mg = try XCTUnwrap(issue("iris-fabric-1.10.0+mc26.2", .mods, "26.2", "libmobileglues.dylib"))
-        XCTAssertEqual(mg.title, "Iris doesn't run here")
-        XCTAssertEqual(mg.badge, "Not on MobileGlues · 26.2")
-        XCTAssertNotNil(issue("Iris Shaders", .mods, "26.3", "libtinygl4angle.dylib"))
-        XCTAssertNil(issue("Iris", .mods, "26.2", "zink"))
+    func testIrisOnVulkanIsFlagged() throws {
+        let vk = try XCTUnwrap(issue("iris-fabric-1.10.0+mc26.2", .mods, "26.2", "libMoltenVK.dylib"))
+        XCTAssertEqual(vk.title, "Iris doesn't run here")
+        XCTAssertEqual(vk.badge, "Not on Vulkan · 26.2")
+        XCTAssertEqual(vk.reason, "Iris needs OpenGL; it refuses Mojang's Vulkan renderer.")
     }
 
-    func testShaderPacksWarnOnMobileGluesAndOnMetalWithoutIris() throws {
-        let mg = try XCTUnwrap(issue("Complementary", .shaders, "1.21.1", "mobileglues"))
-        XCTAssertEqual(mg.badge, "Not on MobileGlues · 1.21.1")
-        XCTAssertEqual(mg.title, "Shaders don't run here")
+    func testShaderPacksWarnOnVulkanAndOnMetalWithoutIris() throws {
+        let vk = try XCTUnwrap(issue("Complementary", .shaders, "26.3", "vulkan"))
+        XCTAssertEqual(vk.badge, "Not on Vulkan · 26.3")
+        XCTAssertEqual(vk.title, "Shaders don't run here")
         XCTAssertNotNil(issue("BSL", .shaders, "26.3", "metallum"))
         XCTAssertEqual(
             issue("BSL", .shaders, "26.2", "metallum")?.reason, "Iris needs OpenGL; Metal runs without shaders for now."
         )
-        XCTAssertNil(issue("BSL", .shaders, "1.21.1", "air"))
+        XCTAssertNil(issue("BSL", .shaders, "26.3", "air"))
         XCTAssertNil(issue("Faithful", .resourcePacks, "26.3", "metallum"))
         // Shader packs are not a Metal path even without a manifest.
         XCTAssertNotNil(
@@ -74,13 +71,13 @@ final class ContentCompatibilityTests: XCTestCase {
     }
 
     func testPlayCheckCoversEnabledModsAndTheActiveShaderPack() throws {
-        try write("mods/iris-neoforge-1.8.14+mc1.21.1.jar")
+        try write("mods/oculus-neoforge-1.8.0+mc26.2.jar")
         try write("mods/sodium-old.jar.disabled")
         try write("shaderpacks/ComplementaryReimagined_r5.9.3.zip")
-        try write("config/iris.properties", "enableShaders=true\nshaderPack=ComplementaryReimagined_r5.9.3.zip\n")
-        // MobileGlues: Iris itself loads, the pack doesn't.
+        try write("config/oculus.properties", "enableShaders=true\nshaderPack=ComplementaryReimagined_r5.9.3.zip\n")
+        // Vulkan: Oculus itself loads, the pack doesn't.
         let mg = ContentCompatibility.playIssues(
-            gameDirectory: root, gameVersion: "1.21.1", renderer: "mobileglues", manifest: manifest)
+            gameDirectory: root, gameVersion: "26.2", renderer: "vulkan", manifest: manifest)
         XCTAssertEqual(mg.map(\.kind), [.shaders])
         XCTAssertEqual(mg.first?.file, "ComplementaryReimagined_r5.9.3.zip")
         // Turn off and play: the game's own switch goes off, so the next check is clean.
@@ -88,7 +85,7 @@ final class ContentCompatibilityTests: XCTestCase {
         XCTAssertFalse(ShaderSwitch.isOn(in: root))
         XCTAssertTrue(
             ContentCompatibility.playIssues(
-                gameDirectory: root, gameVersion: "1.21.1", renderer: "mobileglues", manifest: manifest
+                gameDirectory: root, gameVersion: "26.2", renderer: "vulkan", manifest: manifest
             ).isEmpty)
     }
 
@@ -196,14 +193,11 @@ final class ContentCompatibilityTests: XCTestCase {
                 id: "sodium", name: "Sodium", kind: .mods, gameVersion: "26.2", renderer: "metallum",
                 manifest: manifest, loader: .fabric),
             "validated Fabric 26.2 Sodium stays allowed on Metal")
-        let graft = try XCTUnwrap(issue("sodium-fabric-0.9.0+mc1.21.11.jar", .mods, "1.21.11", "metallum", .fabric))
-        XCTAssertEqual(graft.severity, .broken)
-        XCTAssertTrue(graft.reason.contains("Graft"))
         let neo = try XCTUnwrap(issue("sodium-neoforge-0.9.2.jar", .mods, "26.2", "metallum", .neoforge))
         XCTAssertEqual(neo.severity, .broken)
         let slug = try XCTUnwrap(
             KnownModsCatalog.match(
-                id: "sodium", name: "Sodium", gameVersion: "1.21.11", renderer: "metallum", loader: .fabric))
+                id: "sodium", name: "Sodium", gameVersion: "26.2", renderer: "metallum", loader: .neoforge))
         XCTAssertEqual(slug.name, "Sodium")
         let file = try XCTUnwrap(
             issue("DistantHorizons-3.3.3-26.2-fabric-neoforge.jar", .mods, "26.2", "metallum", .neoforge))
@@ -214,9 +208,8 @@ final class ContentCompatibilityTests: XCTestCase {
     func testKnownModRendererAndLoaderConditions() throws {
         let neo = try XCTUnwrap(issue("sodium", .mods, "26.2", "metallum", .neoforge))
         XCTAssertEqual(neo.severity, .broken)
-        let black = try XCTUnwrap(issue("iris", .mods, "26.3", "libtinygl4angle.dylib", .fabric))
-        XCTAssertEqual(black.reason, "On ANGLE, Iris keeps Minecraft 26.3 on a black screen.")
-        let pc = try XCTUnwrap(issue("replaymod", .mods, "1.21.1", "mobileglues", .fabric))
+        XCTAssertNotNil(issue("iris", .mods, "26.3", "vulkan", .fabric))
+        let pc = try XCTUnwrap(issue("replaymod", .mods, "26.3", "vulkan", .fabric))
         XCTAssertEqual(pc.badge, "PC-only")
     }
 }
