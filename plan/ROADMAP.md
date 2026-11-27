@@ -107,12 +107,15 @@ Z's variations, recommended picks taken (all approved):
   - keyboard only when needed, with ⌨ toggling it;
   - Cofre owns the hotbar;
   - the old controls editor and Air's two-finger keyboard gesture are gone.
-- 🧪 Built, device check pending: Bedrock world tap on Fabric 26.2/26.3 and NeoForge + Connector. A tap attacks the mob under the crosshair, otherwise it uses or places (`TouchMod`, `tools/cofre-touch`). Vanilla keeps right click.
+- 🧪 Built, the gestures still need a hands-on check: Bedrock touch on Fabric 26.2/26.3 and NeoForge + Connector (`plan/touch-bedrock.md`).
+  - Cofre sends raw tap, hold and button gestures; the Cofre Touch mod applies Bedrock's rules: tap hits mobs and uses blocks; hold breaks, eats, draws or interacts; sneak raises a shield; held attack repeats on mobs.
+  - The action buttons show live context icons and an interact chip (Trade, Ride, Feed…) over UDP. Vanilla keeps right click / left hold.
+  - 💤 Later: Bedrock's 2 s hotbar press to drop a stack.
 - 💤 Later:
   - edit the layout in place;
   - two-finger pick block;
   - Minimal's swipe-up hotbar;
-  - flying, swimming and riding icons (needs game state);
+  - flying, swimming and riding icons (Cofre Touch's state channel can now carry them);
   - let the TouchController mod take over;
   - controller navigation in menus.
 
