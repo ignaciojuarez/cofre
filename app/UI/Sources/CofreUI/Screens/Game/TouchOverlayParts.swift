@@ -5,6 +5,8 @@ import SwiftUI
 enum OverlayGlyph {
     case jump, sneak, attack, use, flyUp, flyDown, swimUp, swimDown, chat, pause, dots, moreVertical, menu, close, keyboard, dismount, eye,
         players, drop, swap, hide, edit
+    /// A context icon on Attack or Use (Cofre Touch).
+    case icon(TouchIcon)
 
     init(_ g: TouchGlyph) {
         switch g {
@@ -43,6 +45,7 @@ enum OverlayGlyph {
         case .swap: ["..W....", ".WWWWWW", "..W...W", ".......", "W...W..", "WWWWWW.", "....W.."]
         case .hide: ["W.....W", ".WWWWW.", "W.W.W.W", "W.WWW.W", "W.W.W.W", ".WWWWW.", "W.....W"]
         case .edit: [".......", "....WW.", "...WWW.", "..WWW..", ".WWW...", "WW.....", "W......"]
+        case .icon(let icon): icon.rows
         }
     }
 }

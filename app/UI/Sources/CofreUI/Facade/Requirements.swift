@@ -23,8 +23,13 @@ import Foundation
         case r = "R", u = "U", v = "V", x = "X", y = "Y", z = "Z", key0 = "0"
         case f4 = "F4", f6 = "F6", f7 = "F7", f8 = "F8", f9 = "F9", f10 = "F10", f11 = "F11", f12 = "F12"
         case alt = "ALT", enter = "ENTER", backspace = "BACKSPACE", up = "UP", down = "DOWN", left = "LEFT", right = "RIGHT"
-        /// Pause/Break: Cofre Touch's world tap (`TouchMod`), which the game turns into attack or use.
-        case worldTap = "PAUSE"
+        /// Cofre Touch's raw gestures (`TouchMod`, plan/touch-bedrock.md): keys nobody binds that reach the game
+        /// the same way on 26.2 (GLFW) and 26.3 (SDL). The game turns each into the player's own attack or use.
+        /// Tap on the world (Pause), finger resting on the world (Scroll Lock), Attack and Use buttons held.
+        case worldTap = "PAUSE", worldHold = "SCROLL_LOCK", attackButton = "INSERT", useButton = "PRINT_SCREEN"
+
+        /// Keys only Cofre Touch reads; not offered for quick-tray actions.
+        public static let gestures: Set<Self> = [.worldTap, .worldHold, .attackButton, .useButton]
     }
 
     public enum CofreMouseButton: Int, Sendable { case left = 0, right = 1, middle = 2 }
@@ -81,8 +86,10 @@ import Foundation
         func noteTouchInput()
         /// Mouse wheel, in notches (positive = up).
         func scroll(steps: Int)
-        /// The running instance has Cofre Touch: a world tap sends `.worldTap` and the game picks attack or use.
+        /// The running instance has Cofre Touch: gestures go out as `CofreInputKey.gestures` and the game decides.
         var hasWorldTapMod: Bool { get }
+        /// Cofre Touch's latest report while it's alive; nil when there's none (vanilla) or it went quiet.
+        func touchStateUpdates() -> AsyncStream<TouchState?>
     }
 
     extension GameInputService {
@@ -105,6 +112,7 @@ import Foundation
         public func noteTouchInput() {}
         public func scroll(steps: Int) {}
         public var hasWorldTapMod: Bool { false }
+        public func touchStateUpdates() -> AsyncStream<TouchState?> { AsyncStream { $0.finish() } }
     }
 
 

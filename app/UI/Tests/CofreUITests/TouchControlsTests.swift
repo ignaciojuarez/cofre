@@ -1,4 +1,5 @@
 import XCTest
+import CofreKit
 
 @testable import CofreUI
 
@@ -302,7 +303,7 @@ final class TouchControlsTests: XCTestCase {
     }
 
     @MainActor
-    func testWorldTapSendsTheTapKeyOnlyWithTheModAndHoldStillBreaks() async {
+    func testWithTheModGesturesAreRawKeysAndVanillaKeepsTheMouse() async {
         var settings = TouchControlSettings()
         settings.holdToBreak = 0.1
         let spy = SpyInput()
@@ -323,22 +324,107 @@ final class TouchControlsTests: XCTestCase {
         XCTAssertEqual(spy.mouseEvents, [])
         XCTAssertEqual(spy.events.filter { $0.hasSuffix("PAUSE") }, ["+PAUSE", "-PAUSE"])
 
-        // Holding still still breaks with the left button, and a drag still looks.
+        // Holding still is the hold key for as long as the finger rests; the game picks break, eat, draw or ride.
         m.worldBegan(at: p, size: phone)
         try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(spy.events.last, "+SCROLL_LOCK")
+        XCTAssertEqual(m.hapticTick, 1, "the hold still buzzes when it starts")
         m.worldEnded()
-        XCTAssertEqual(spy.mouseEvents, ["left+", "left-"])
+        XCTAssertEqual(spy.events.last, "-SCROLL_LOCK")
+        XCTAssertEqual(spy.mouseEvents, [])
         m.worldBegan(at: p, size: phone)
         m.worldMoved(to: CGPoint(x: 520, y: 100))
         m.worldEnded()
         XCTAssertEqual(spy.lookEvents.count, 1)
-        XCTAssertEqual(spy.events.filter { $0.hasSuffix("PAUSE") }.count, 2)
+        XCTAssertEqual(spy.events.filter { $0.hasSuffix("PAUSE") }.count, 2, "a drag sends no gesture")
 
-        // Action buttons keep their mouse buttons.
+        // Action buttons hold their key exactly as long as the finger; the game tells a tap from a hold.
         m.settings.actionButtons = true
+        spy.events = []
+        m.buttonDown(.attack)
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }, ["+INSERT"])
+        try? await Task.sleep(for: .milliseconds(200))
+        m.buttonUp(.attack)
         m.buttonDown(.use)
         m.buttonUp(.use)
-        XCTAssertEqual(spy.mouseEvents, ["left+", "left-", "right+", "right-"])
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }, ["+INSERT", "-INSERT", "+PRINT_SCREEN", "-PRINT_SCREEN"])
+        XCTAssertEqual(spy.mouseEvents, [])
+
+        // Vanilla (no mod): buttons keep their mouse buttons and a world hold is the left button.
+        spy.hasWorldTapMod = false
+        m.buttonDown(.use)
+        m.buttonUp(.use)
+        XCTAssertEqual(spy.mouseEvents, ["right+", "right-"])
+        m.settings.actionButtons = false
+        m.worldBegan(at: p, size: phone)
+        try? await Task.sleep(for: .milliseconds(200))
+        m.worldEnded()
+        XCTAssertEqual(spy.mouseEvents, ["right+", "right-", "left+", "left-"])
+    }
+
+    @MainActor
+    func testLeavingTheWorldMidHoldReleasesTheHoldKey() async {
+        var settings = TouchControlSettings()
+        settings.holdToBreak = 0.1
+        let spy = SpyInput()
+        spy.hasWorldTapMod = true
+        let m = TouchOverlayModel(input: spy, settings: settings)
+        m.worldBegan(at: CGPoint(x: 500, y: 100), size: phone)
+        try? await Task.sleep(for: .milliseconds(200))
+        m.setScreen(GameScreenState(inWorld: false))
+        XCTAssertEqual(spy.events.filter { $0.hasSuffix("SCROLL_LOCK") }, ["+SCROLL_LOCK", "-SCROLL_LOCK"])
+        XCTAssertEqual(spy.mouseEvents, [], "no stray mouse release with the mod")
+    }
+
+    @MainActor
+    func testInteractChipShowsTheEntityActionOnlyWithTheModInTheWorld() throws {
+        let spy = SpyInput()
+        let m = TouchOverlayModel(input: spy, settings: TouchControlSettings())
+        m.touchState = TouchState(datagram: "v=1 t=entity i=1 m=empty g=survival a=sword u=trade h=trade")
+        XCTAssertNil(m.hint, "vanilla can't act on it")
+        spy.hasWorldTapMod = true
+        XCTAssertEqual(m.hint, "trade")
+        XCTAssertEqual(TouchHint.label("trade"), "Trade")
+        XCTAssertEqual(TouchHint.label("something-new"), "Interact")
+        m.interact()
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }, ["+PRINT_SCREEN", "-PRINT_SCREEN"])
+        m.setScreen(GameScreenState(inWorld: false))
+        XCTAssertNil(m.hint, "no chip over a game screen")
+        m.setScreen(.world)
+        m.touchState = TouchState(datagram: "v=1 t=entity m=sword g=survival a=sword u=use h=-")
+        XCTAssertNil(m.hint, "a zombie has no extra action")
+        m.touchState = nil
+        XCTAssertNil(m.hint)
+    }
+
+    func testActionButtonIconsFollowTheStateAndFallBackToGeneric() throws {
+        XCTAssertNil(TouchIcon.attack(nil), "no state (vanilla): generic Attack")
+        XCTAssertNil(TouchIcon.use(nil), "no state: generic Use")
+        let mining = try XCTUnwrap(TouchState(datagram: "v=1 t=block m=pickaxe g=survival a=pickaxe u=use"))
+        XCTAssertEqual(TouchIcon.attack(mining), .pickaxe)
+        XCTAssertNil(TouchIcon.use(mining), "nothing to use: generic")
+        let eating = try XCTUnwrap(TouchState(datagram: "v=1 t=none m=food e=1 g=survival a=sword u=eat"))
+        XCTAssertEqual(TouchIcon.use(eating), .eat)
+        XCTAssertEqual(TouchIcon.use(eating)?.title, "Eat")
+        let future = try XCTUnwrap(TouchState(datagram: "v=1 a=laser u=teleport"))
+        XCTAssertNil(TouchIcon.attack(future), "an icon this build doesn't know is generic")
+        XCTAssertNil(TouchIcon.use(future))
+    }
+
+    func testEveryContextIconIsANineByNineDrawing() {
+        for icon in TouchIcon.allCases {
+            XCTAssertEqual(icon.rows.count, 9, "\(icon)")
+            XCTAssertTrue(icon.rows.allSatisfy { $0.count == 9 && $0.allSatisfy { $0 == "W" || $0 == "." } }, "\(icon)")
+        }
+        XCTAssertEqual(Set(TouchIcon.allCases.map(\.rows)).count, TouchIcon.allCases.count, "every icon is distinct")
+    }
+
+    func testEveryIconTheModCanNameExists() {
+        // Must match TouchRules in tools/cofre-touch ("none" and "use" mean the generic glyph).
+        let mod = ["sword", "pickaxe", "axe", "shovel", "hoe", "shears", "hand", "open", "place", "sleep", "eat", "drink",
+                   "bow", "crossbow", "trident", "shield", "spyglass", "horn", "brush", "spear", "bucket", "bonemeal",
+                   "fire", "egg", "throw", "fish", "lead", "tag", "trade", "ride", "feed"]
+        XCTAssertEqual(Set(mod), Set(TouchIcon.allCases.map(\.rawValue)))
     }
 
     @MainActor

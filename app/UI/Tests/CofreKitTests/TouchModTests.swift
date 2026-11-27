@@ -59,3 +59,47 @@ final class TouchModTests: XCTestCase {
         XCTAssertEqual(Instance.Loader.launched(["id": "26.3"]), .vanilla)
     }
 }
+
+final class TouchStateTests: XCTestCase {
+    func testDecodesTheModsDatagram() throws {
+        let s = try XCTUnwrap(
+            TouchState(
+                datagram:
+                    "v=1 t=entity i=1 m=food o=shield e=1 g=survival a=sword u=trade h=trade s=0"))
+        XCTAssertEqual(s.target, .entity)
+        XCTAssertTrue(s.interactable)
+        XCTAssertEqual(s.mainHand, "food")
+        XCTAssertEqual(s.offHand, "shield")
+        XCTAssertTrue(s.canEat)
+        XCTAssertEqual(s.gameMode, "survival")
+        XCTAssertEqual(s.attackIcon, "sword")
+        XCTAssertEqual(s.useIcon, "trade")
+        XCTAssertEqual(s.hint, "trade")
+        XCTAssertFalse(s.screenOpen)
+        XCTAssertTrue(s.inGame)
+    }
+
+    func testTitleScreenAndDefaults() throws {
+        let s = try XCTUnwrap(TouchState(datagram: "v=1 g=none"))
+        XCTAssertFalse(s.inGame)
+        XCTAssertEqual(s.target, .none)
+        XCTAssertNil(s.hint)
+        XCTAssertEqual(s.attackIcon, "sword")
+        XCTAssertEqual(s.useIcon, "use")
+    }
+
+    func testNoHintDashUnknownKeysAndBadTargets() throws {
+        let s = try XCTUnwrap(TouchState(datagram: "v=1 t=lava h=- future=7 junk a= u=place"))
+        XCTAssertNil(s.hint)
+        XCTAssertEqual(s.target, .none, "an unknown target is none")
+        XCTAssertEqual(s.attackIcon, "sword", "an empty value keeps the default")
+        XCTAssertEqual(s.useIcon, "place")
+    }
+
+    func testRefusesOtherVersionsAndNoise() {
+        XCTAssertNil(TouchState(datagram: "v=2 t=block"))
+        XCTAssertNil(TouchState(datagram: "t=block"))
+        XCTAssertNil(TouchState(datagram: ""))
+        XCTAssertNil(TouchState(datagram: "hello"))
+    }
+}

@@ -158,6 +158,93 @@ public final class CofreGameInput: NSObject, GameInputService {
     /// Set at each launch from `TouchMod.install`.
     public var hasWorldTapMod = false
 
+    // MARK: Cofre Touch state (plan/touch-bedrock.md, "State channel")
+
+    private var stateSource: DispatchSourceRead?
+    private var stateContinuations: [UUID: AsyncStream<TouchState?>.Continuation] = [:]
+    private var touchState: TouchState?
+    private var touchStateAt = Date.distantPast
+    private var stateConnected = false
+
+    /// The mod's reports, nil when there are none. Starts the loopback listener on first use; a stream checks once a
+    /// second whether the mod went quiet (vanilla, game closed) so the buttons fall back to generic icons.
+    public func touchStateUpdates() -> AsyncStream<TouchState?> {
+        listenForTouchState()
+        return AsyncStream { continuation in
+            let id = UUID()
+            stateContinuations[id] = continuation
+            continuation.yield(currentTouchState)
+            let stale = Task { @MainActor [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    self?.dropStaleTouchState()
+                }
+            }
+            continuation.onTermination = { [weak self] _ in
+                stale.cancel()
+                DispatchQueue.main.async { self?.stateContinuations.removeValue(forKey: id) }
+            }
+        }
+    }
+
+    private var currentTouchState: TouchState? {
+        Date().timeIntervalSince(touchStateAt) < TouchState.staleAfter ? touchState : nil
+    }
+
+    private func dropStaleTouchState() {
+        guard touchState != nil, currentTouchState == nil else { return }
+        touchState = nil
+        stateContinuations.values.forEach { $0.yield(nil) }
+    }
+
+    /// A plain UDP socket on 127.0.0.1 read on the main queue: the JVM runs in this process, the mod sends at most
+    /// once a tick, and loopback needs no network permission.
+    private func listenForTouchState() {
+        guard stateSource == nil else { return }
+        let fd = socket(AF_INET, SOCK_DGRAM, 0)
+        guard fd >= 0 else { return NSLog("[Cofre] touch state unavailable errno=%d", errno) }
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_port = TouchState.port.bigEndian
+        addr.sin_addr.s_addr = inet_addr("127.0.0.1")
+        var yes: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+        let bound = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        guard bound == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else {
+            NSLog("[Cofre] touch state unavailable errno=%d", errno)
+            close(fd)
+            return
+        }
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
+        source.setEventHandler { [weak self] in
+            var buffer = [UInt8](repeating: 0, count: 512)
+            while true {
+                let n = recv(fd, &buffer, buffer.count, 0)
+                guard n > 0 else { break }
+                self?.received(String(decoding: buffer[..<n], as: UTF8.self))
+            }
+        }
+        source.setCancelHandler { close(fd) }
+        source.resume()
+        stateSource = source
+        NSLog("[Cofre] touch state listening port=%d", Int(TouchState.port))
+    }
+
+    private func received(_ datagram: String) {
+        guard let state = TouchState(datagram: datagram) else { return }
+        if !stateConnected {
+            stateConnected = true
+            NSLog("[Cofre] touch state connected first=%@", datagram)
+        }
+        touchStateAt = Date()
+        guard state != touchState else { return }
+        touchState = state
+        stateContinuations.values.forEach { $0.yield(state) }
+    }
+
     public func press(_ key: CofreInputKey) { keyCall(key, down: true) }
     public func release(_ key: CofreInputKey) { keyCall(key, down: false) }
 

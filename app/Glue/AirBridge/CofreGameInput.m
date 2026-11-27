@@ -46,7 +46,11 @@ static int CofreKeyCode(const char *name) {
     if (strcmp(name, "DOWN") == 0) return GLFW_KEY_DPAD_DOWN;
     if (strcmp(name, "LEFT") == 0) return GLFW_KEY_DPAD_LEFT;
     if (strcmp(name, "RIGHT") == 0) return GLFW_KEY_DPAD_RIGHT;
+    // Cofre Touch's gesture keys (CofreInputKey.gestures). Air maps all four to the right SDL scancodes on 26.3.
     if (strcmp(name, "PAUSE") == 0) return GLFW_KEY_PAUSE;
+    if (strcmp(name, "SCROLL_LOCK") == 0) return GLFW_KEY_SCROLL_LOCK;
+    if (strcmp(name, "INSERT") == 0) return GLFW_KEY_INSERT;
+    if (strcmp(name, "PRINT_SCREEN") == 0) return GLFW_KEY_PRINT_SCREEN;
     if (name[0] >= '0' && name[0] <= '9' && name[1] == '\0') return GLFW_KEY_0 + name[0] - '0';
     if (name[0] >= 'A' && name[0] <= 'Z' && name[1] == '\0') return GLFW_KEY_A + name[0] - 'A';
     // F1–F12 are contiguous in GLFW.

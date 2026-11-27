@@ -1,8 +1,11 @@
+import CofreKit
 import SwiftUI
 
-// The in-game touch overlay (plan/touch-controls.md). In the world it owns every touch except the game's hotbar:
-// stick, buttons, and the rest of the screen for look (drag), use (tap) and attack (hold). On a game screen it
-// only shows keyboard and close, and the game handles the touches. Hardware input modes hide it.
+// The in-game touch overlay (plan/touch-controls.md, plan/touch-bedrock.md). In the world it owns every touch except
+// the game's hotbar: stick, buttons, and the rest of the screen for look (drag), tap and hold. With Cofre Touch the
+// overlay only sends raw gestures and the game applies Bedrock's rules; without it a tap is a right click and a hold
+// a left one. On a game screen it only shows keyboard and close, and the game handles the touches. Hardware input
+// modes hide it.
 
 @MainActor @Observable
 public final class TouchOverlayModel {
@@ -12,6 +15,8 @@ public final class TouchOverlayModel {
     public var mode = CofreInputMode.touch
     /// Glyph context; stays `.walking` until a player-state source exists.
     public var context = PlayerContext.walking
+    /// Cofre Touch's report (held item, target, icons); nil without the mod.
+    public var touchState: TouchState?
     /// Safe area of the game window (the host updates it).
     public var insets = EdgeInsetsValue()
     public internal(set) var idle = false
@@ -62,6 +67,9 @@ public final class TouchOverlayModel {
         })
         tasks.append(Task { [weak self] in
             for await screen in input.screenUpdates() { self?.setScreen(screen) }
+        })
+        tasks.append(Task { [weak self] in
+            for await state in input.touchStateUpdates() { self?.touchState = state }
         })
         settingsObserver = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
@@ -115,6 +123,24 @@ public final class TouchOverlayModel {
     }
 
     var holding: Bool { !pressed.isEmpty || stickCenter != nil || world != nil }
+
+    /// Cofre Touch runs in this game: gestures go out as raw keys and the game decides.
+    var gestureMod: Bool { input?.hasWorldTapMod == true }
+
+    /// Bedrock's interact chip above the hotbar: the action for the entity under the crosshair (Trade, Ride…).
+    public var hint: String? {
+        guard gestureMod, screen.inWorld, !hudHidden, !controls.isEmpty, touchState?.screenOpen != true else {
+            return nil
+        }
+        return touchState?.hint
+    }
+
+    /// The chip does what Use does on that entity.
+    func interact() {
+        touched()
+        buzz()
+        tap(.useButton)
+    }
 
     public var opacity: Double {
         if hudHidden { return 0.3 }
@@ -221,8 +247,9 @@ public final class TouchOverlayModel {
         releaseLatchedTrayActions()
         down.forEach { input?.release($0) }
         down = []
-        if world?.attacking == true { input?.mouseButton(.left, down: false) }
-        for (control, touch) in actionTouches where touch.attacking {
+        // With Cofre Touch the gesture keys were in `down`; without it the mouse buttons need lifting.
+        if world?.attacking == true, !gestureMod { input?.mouseButton(.left, down: false) }
+        for (control, touch) in actionTouches where touch.attacking && !gestureMod {
             input?.mouseButton(control == .attack ? .left : .right, down: false)
         }
         actionHoldTasks.values.forEach { $0.cancel() }
@@ -253,7 +280,8 @@ public final class TouchOverlayModel {
             sneakPressedAt = now
             if sneak.press(time: now) { press(.sneak) }
         case .attack, .use:
-            let mouse: CofreMouseButton = c == .attack ? .left : .right
+            // With Cofre Touch the key stays down as long as the finger; the game tells a tap from a hold.
+            if gestureMod { press(c == .attack ? .attackButton : .useButton) }
             let hold = min(max(settings.holdToBreak, 0.1), 0.5)
             actionTouches[c] = WorldTouch(at: .zero, time: now, holdAfter: hold)
             actionHoldTasks[c]?.cancel()
@@ -262,7 +290,7 @@ public final class TouchOverlayModel {
                 guard !Task.isCancelled, let self, var touch = self.actionTouches[c] else { return }
                 let actions = touch.tick(time: ProcessInfo.processInfo.systemUptime)
                 self.actionTouches[c] = touch
-                self.perform(actions, mouseButton: mouse)
+                self.perform(actions, button: c)
                 self.actionHoldTasks[c] = nil
             }
         default: break
@@ -293,10 +321,11 @@ public final class TouchOverlayModel {
         case .attack, .use:
             actionHoldTasks[c]?.cancel()
             actionHoldTasks[c] = nil
+            if gestureMod { release(c == .attack ? .attackButton : .useButton) }
             guard var touch = actionTouches.removeValue(forKey: c) else { return }
             // If release races the hold task at the threshold, classify it from the final timestamp first.
             let hold = touch.tick(time: now)
-            perform(hold + touch.end(time: now), mouseButton: c == .attack ? .left : .right)
+            perform(hold + touch.end(time: now), button: c)
         case .stick: break
         }
     }
@@ -419,24 +448,29 @@ public final class TouchOverlayModel {
         scheduleIdle()
     }
 
-    private func perform(_ actions: [WorldTouch.Action], mouseButton: CofreMouseButton? = nil) {
+    /// `button`: the action button these came from; nil for the world. With Cofre Touch, world taps and holds become
+    /// the tap and hold keys (the game picks attack, use, eat, break or interact) and the buttons already hold their
+    /// key, so their actions only buzz. Without it: tap = right click, hold = left button, buttons = their mouse button.
+    private func perform(_ actions: [WorldTouch.Action], button: TouchControl? = nil) {
+        let mouse: CofreMouseButton? = button.map { $0 == .attack ? .left : .right }
         for a in actions {
             switch a {
             case .look(let dx, let dy):
                 let d = settings.lookDelta(dx: dx, dy: dy, pixelsPerPoint: pixelsPerPoint)
                 input?.look(deltaX: d.x, deltaY: d.y)
-            case .use where mouseButton == nil && input?.hasWorldTapMod == true:
-                // Bedrock: the game attacks a mob under the crosshair, else uses or places (TouchMod).
-                input?.press(.worldTap)
-                input?.release(.worldTap)
+            case .use where gestureMod:
+                if button == nil { tap(.worldTap) }
             case .use:
-                let button = mouseButton ?? .right
-                input?.mouseButton(button, down: true)
-                input?.mouseButton(button, down: false)
+                let m = mouse ?? .right
+                input?.mouseButton(m, down: true)
+                input?.mouseButton(m, down: false)
             case .attackDown:
                 buzz()
-                input?.mouseButton(mouseButton ?? .left, down: true)
-            case .attackUp: input?.mouseButton(mouseButton ?? .left, down: false)
+                if !gestureMod { input?.mouseButton(mouse ?? .left, down: true) }
+                else if button == nil { press(.worldHold) }
+            case .attackUp where gestureMod:
+                if button == nil { release(.worldHold) }
+            case .attackUp: input?.mouseButton(mouse ?? .left, down: false)
             }
         }
     }
@@ -464,6 +498,7 @@ public struct TouchOverlayView: View {
                 ForEach(shown.filter { $0 != .stick }, id: \.self) { c in
                     if let r = f[c] { button(c, frame: r) }
                 }
+                if let hint = model.hint { interactChip(hint, hotbar: model.hotbar(in: size)) }
                 if model.trayOpen, let anchor = f[model.settings.style == .minimal ? .menu : .pause] {
                     tray(anchor: anchor, size: size, k: k)
                 }
@@ -555,8 +590,8 @@ public struct TouchOverlayView: View {
         switch c {
         case .jump: OverlayGlyph(TouchLayout.jumpGlyph(model.context))
         case .sneak: OverlayGlyph(TouchLayout.sneakGlyph(model.context))
-        case .attack: .attack
-        case .use: .use
+        case .attack: TouchIcon.attack(model.touchState).map(OverlayGlyph.icon) ?? .attack
+        case .use: TouchIcon.use(model.touchState).map(OverlayGlyph.icon) ?? .use
         case .pause: .moreVertical
         case .chat: .chat
         case .inventory: .dots
@@ -564,6 +599,15 @@ public struct TouchOverlayView: View {
         case .keyboard: .keyboard
         case .close: .close
         case .stick: .jump
+        }
+    }
+
+    /// What Attack or Use would do now, from Cofre Touch's icon.
+    private func actionTitle(_ c: TouchControl) -> String? {
+        switch c {
+        case .attack: TouchIcon.attack(model.touchState)?.title
+        case .use: TouchIcon.use(model.touchState)?.title
+        default: nil
         }
     }
 
@@ -581,6 +625,21 @@ public struct TouchOverlayView: View {
         case .close: Text("Close")
         case .stick: Text("Move")
         }
+    }
+
+    /// Bedrock's contextual button: a word above the hotbar (clear of hearts and hunger) while aiming at an entity
+    /// with an extra action. Tapping it uses the entity, as a long press on it does.
+    private func interactChip(_ hint: String, hotbar: CGRect) -> some View {
+        Button { model.interact() } label: {
+            Text(verbatim: TouchHint.label(hint)).font(.cofre(.chip)).foregroundStyle(Color.cofre.ink)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Color.black.opacity(0.55))
+                .overlay { Rectangle().strokeBorder(Color.white.opacity(0.5), lineWidth: 2) }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .position(x: hotbar.midX, y: hotbar.minY - hotbar.height * 2.4)
     }
 
     private func button(_ c: TouchControl, frame r: CGRect) -> some View {
@@ -611,6 +670,7 @@ public struct TouchOverlayView: View {
         )
         .accessibilityElement()
         .accessibilityLabel(label(c))
+        .accessibilityValue(actionTitle(c).map(Text.init) ?? Text(verbatim: ""))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction {
             model.buttonDown(c)

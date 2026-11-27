@@ -165,7 +165,7 @@ private struct QuickTrayActionEditor: View {
                         selection: Binding(
                             get: { action.keys[index] }, set: { action.keys[index] = $0 })
                     ) {
-                        ForEach(CofreInputKey.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        ForEach(CofreInputKey.allCases.filter { !CofreInputKey.gestures.contains($0) }, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.menu)
                     if action.keys.count > 1 {
