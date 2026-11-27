@@ -96,6 +96,19 @@ final class TouchStateTests: XCTestCase {
         XCTAssertEqual(s.useIcon, "place")
     }
 
+    func testDecodesTheOpenScreen() throws {
+        let s = try XCTUnwrap(TouchState(datagram: "v=1 g=survival s=1 k=container gs=5 p=120,40,176,166 tf=1"))
+        XCTAssertEqual(s.screenKind, "container")
+        XCTAssertEqual(s.guiScale, 5)
+        XCTAssertEqual(s.panel, TouchState.Panel(left: 120, top: 40, width: 176, height: 166))
+        XCTAssertTrue(s.typing)
+        let bad = try XCTUnwrap(TouchState(datagram: "v=1 k=other gs=0 p=1,2,3"))
+        XCTAssertNil(bad.panel, "a short panel is ignored")
+        XCTAssertNil(bad.guiScale)
+        XCTAssertFalse(bad.typing)
+        XCTAssertNil(TouchState(datagram: "v=1 p=1,2,0,5")?.panel, "an empty panel is ignored")
+    }
+
     func testRefusesOtherVersionsAndNoise() {
         XCTAssertNil(TouchState(datagram: "v=2 t=block"))
         XCTAssertNil(TouchState(datagram: "t=block"))

@@ -114,6 +114,11 @@ Format version 1 is one line of `key=value` pairs. Unknown keys are ignored, and
 | `a`, `u` | suggested Attack and Use icons (`none` means generic) |
 | `h` | chip action or `-` |
 | `s` | `1` while a game screen is open |
+| `k` | open screen: `none container chat sign book other` |
+| `gs` | GUI scale (with a screen open) |
+| `p` | container panel `left,top,width,height` in GUI pixels; creative inventory includes its tabs |
+| `tf` | `1` while chat, a sign, or a focused text field takes typing |
+| `xs` | `1` on container screens when JEI, EMI or REI is installed (their search box focus isn't visible) |
 
 Log markers: `[CofreTouch] state channel udp 127.0.0.1:47821 first=…` from the mod, and `[Cofre] touch state listening port=47821` then `[Cofre] touch state connected first=…` from Cofre. Each gesture decision logs `[CofreTouch] tap -> ATTACK target=ENTITY main=sword`, the first 200 per session.
 
@@ -130,9 +135,22 @@ Without state (vanilla, or the mod silent for 3 s), Attack shows a **sword** (Be
 
 **Placement:** Bedrock's wiki and changelogs don't document where the default action buttons sit, and Bedrock lets players move every control. The only published reference is the button art: a sword for Attack and a crosshair for Interact. Cofre keeps both action buttons in the thumb's jump/sneak cluster at bottom right, with the same 52 pt size as before. Dock: Attack left of Sneak, Use under Sneak beside Jump. Classic and Minimal: a row above Sneak or Jump. In-place layout editing (ROADMAP "Later") is how a player gets Bedrock's freedom to move them.
 
-## 6. Limits
+## 6. Game screens: close and keyboard
+
+Owner feedback (2026-11-26, NeoForge 26.2 + JEI): the top-right ⌨ and ✕ covered JEI's page arrows and item list. Bedrock attaches its close button to the panel, not the screen corner. Our research found no Bedrock close gesture, so none was added. A tap outside the panel keeps Java's meaning: it goes to the game.
+
+| Situation | ✕ | ⌨ |
+|---|---|---|
+| Container (mod state has `p`) | Above the panel, right edge aligned with the panel's. It never sticks out past the panel, so it never sits over a list beside it. | Left of ✕, only while `tf=1`, with `xs=1`, or while the keyboard is up |
+| No room above (tall chest) | Left of the panel, at its top | Under ✕ |
+| No room anywhere, no panel (chat, menus), or no mod (vanilla) | Screen top-left corner (empty on vanilla screens) | Right of ✕; vanilla always shows it, since Cofre can't tell |
+
+The buttons are 32 pt (× scale) with a 6 pt gap, so their 44 pt hit targets end at the panel edge. Placement is `TouchLayout.screenButtons`, and GUI px → points is `TouchLayout.panelPoints` (GUI px × GUI scale ÷ pixels per point).
+
+## 7. Limits
 
 - Java and Bedrock differ in places. Cofre follows Java's own interaction order, because it never does what Java can't: for example, holding food at a chest opens the chest.
 - Item frames and armor stands are entities in Java. Frames act like Bedrock blocks (tap uses, hold knocks out). Armor stands are hit on tap, and Equip is a long press or the chip.
 - The hold drop for hotbar stacks (Bedrock's 2 s press) isn't implemented.
 - Mods that add items fall back to their use animation (eat, bow…) or `other`.
+- A side panel's own search box (JEI, EMI, REI) isn't the screen's focused child, so `tf` can't see it. Instead, `xs=1` keeps ⌨ on container screens when one of those mods is installed. It now sits on the panel, clear of their lists.

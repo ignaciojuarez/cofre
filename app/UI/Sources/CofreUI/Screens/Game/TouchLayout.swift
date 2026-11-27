@@ -102,10 +102,11 @@ public enum TouchLayout {
     /// Rule U1: what's on screen for this style, screen and input mode. Hardware modes hide everything.
     public static func controls(
         style: TouchLayoutStyle, screen: GameScreenState, mode: CofreInputMode, hudHidden: Bool = false,
-        actionButtons: Bool = false
+        actionButtons: Bool = false, keyboard: Bool = true
     ) -> [TouchControl] {
         guard mode == .touch || mode == .auto else { return [] }
-        guard screen.inWorld else { return [.keyboard, .close] }
+        // On a game screen: close, and ⌨ only while typing (see `screenButtons`).
+        guard screen.inWorld else { return keyboard ? [.keyboard, .close] : [.close] }
         if hudHidden { return [style == .minimal ? .menu : .pause] }
         switch style {
         case .dock, .classic:
@@ -206,9 +207,6 @@ public enum TouchLayout {
                 f[.use] = CGRect(x: jump.minX, y: y, width: action, height: action)
             }
         }
-        let kb = 40 * k
-        f[.close] = CGRect(x: right - kb, y: top, width: kb, height: kb)
-        f[.keyboard] = CGRect(x: right - 2 * kb - 8, y: top, width: kb, height: kb)
         if leftHanded {
             for (id, r) in f { f[id] = CGRect(x: size.width - r.maxX, y: r.minY, width: r.width, height: r.height) }
         }
@@ -222,6 +220,43 @@ public enum TouchLayout {
             f[.inventory] = CGRect(x: hotbar.maxX + 2, y: y, width: side, height: side)
         }
         return f
+    }
+
+    /// Game-screen buttons (close, ⌨). Bedrock attaches the close button to the panel, not the screen corner, so it
+    /// never covers side panels like JEI's item list and page arrows. `panel` is the container panel in points, nil
+    /// for screens without one or without Cofre Touch. Tries, in order: above the panel, right-aligned with its right
+    /// edge (never wider than the panel, so never over a list beside it); left of the panel at its top; the screen's
+    /// top-left corner (empty on vanilla screens). ⌨ sits beside the close button, toward the panel's middle.
+    public static func screenButtons(
+        panel: CGRect?, size: CGSize, insets: EdgeInsetsValue, scale k: CGFloat
+    ) -> [TouchControl: CGRect] {
+        let side = 32 * k, gap: CGFloat = 6
+        let safe = CGRect(
+            x: insets.left + 8, y: insets.top + 8, width: size.width - insets.left - insets.right - 16,
+            height: size.height - insets.top - insets.bottom - 16)
+        func box(_ x: CGFloat, _ y: CGFloat) -> CGRect { CGRect(x: x, y: y, width: side, height: side) }
+        if let p = panel, p.width >= 2 * side + gap {
+            let above = box(p.maxX - side, p.minY - gap - side)
+            if safe.contains(above) {
+                return [.close: above, .keyboard: box(above.minX - gap - side, above.minY)]
+            }
+            let left = box(p.minX - gap - side, p.minY)
+            if safe.contains(left) {
+                let below = box(left.minX, left.maxY + gap)
+                return [.close: left, .keyboard: safe.contains(below) ? below : box(left.minX - gap - side, left.minY)]
+            }
+        }
+        let corner = box(safe.minX, safe.minY)
+        return [.close: corner, .keyboard: box(corner.maxX + gap, corner.minY)]
+    }
+
+    /// A panel in GUI pixels → points: GUI pixels × GUI scale = framebuffer pixels, ÷ pixels per point.
+    public static func panelPoints(_ gui: TouchState.Panel?, guiScale: Int?, pixelsPerPoint: CGFloat) -> CGRect? {
+        guard let gui, let guiScale, guiScale > 0, pixelsPerPoint > 0 else { return nil }
+        let k = CGFloat(guiScale) / pixelsPerPoint
+        return CGRect(
+            x: CGFloat(gui.left) * k, y: CGFloat(gui.top) * k, width: CGFloat(gui.width) * k,
+            height: CGFloat(gui.height) * k)
     }
 
     /// The stick's strip of the screen, full height: a touch that starts there always moves (the stick appears

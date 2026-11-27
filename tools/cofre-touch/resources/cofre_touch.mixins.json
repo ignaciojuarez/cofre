@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "cofre.touch.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["KeyMappingAccess", "MinecraftMixin", "OptionsMixin"],
+  "client": ["ContainerScreenAccess", "KeyMappingAccess", "MinecraftMixin", "OptionsMixin"],
   "injectors": { "defaultRequire": 1 }
 }

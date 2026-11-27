@@ -119,7 +119,20 @@ public final class TouchOverlayModel {
     public var controls: [TouchControl] {
         TouchLayout.controls(
             style: settings.style, screen: screen, mode: mode, hudHidden: hudHidden,
-            actionButtons: settings.actionButtons)
+            actionButtons: settings.actionButtons, keyboard: screenKeyboard)
+    }
+
+    /// ⌨ on a game screen: with Cofre Touch only while a text field or chat has focus, to put the keyboard away, or
+    /// beside a JEI/EMI/REI search whose focus the game can't report. Without the mod (vanilla) Cofre can't tell, so
+    /// it stays.
+    var screenKeyboard: Bool { keyboardUp || touchState.map { $0.typing || $0.sideSearch } ?? true }
+
+    /// The open container's panel in points, from Cofre Touch.
+    func panel() -> CGRect? {
+        guard let state = touchState, state.screenOpen else { return nil }
+        return TouchLayout.panelPoints(
+            state.panel, guiScale: state.guiScale ?? screen.guiScale,
+            pixelsPerPoint: CGFloat(screen.pixelsPerPoint ?? Double(pixelsPerPoint)))
     }
 
     var holding: Bool { !pressed.isEmpty || stickCenter != nil || world != nil }
@@ -148,10 +161,12 @@ public final class TouchOverlayModel {
     }
 
     func frames(in size: CGSize) -> [TouchControl: CGRect] {
-        TouchLayout.frames(
-            style: settings.style, size: size, insets: insets,
-            scale: TouchLayout.scale(for: size, buttonScale: settings.buttonScale), leftHanded: settings.leftHanded,
+        let k = TouchLayout.scale(for: size, buttonScale: settings.buttonScale)
+        var f = TouchLayout.frames(
+            style: settings.style, size: size, insets: insets, scale: k, leftHanded: settings.leftHanded,
             hotbar: hotbar(in: size), actionButtons: settings.actionButtons)
+        f.merge(TouchLayout.screenButtons(panel: panel(), size: size, insets: insets, scale: k)) { $1 }
+        return f
     }
 
     func hotbar(in size: CGSize) -> CGRect {

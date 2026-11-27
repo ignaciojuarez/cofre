@@ -64,6 +64,22 @@ public struct TouchState: Equatable, Sendable {
     public var hint: String?
     /// A game screen is open.
     public var screenOpen = false
+    /// The open screen: none, container, chat, sign, book or other.
+    public var screenKind = "none"
+    /// A container screen's panel in GUI pixels, for the close button.
+    public var panel: Panel?
+    public struct Panel: Equatable, Sendable {
+        public var left, top, width, height: Int
+        public init(left: Int, top: Int, width: Int, height: Int) {
+            (self.left, self.top, self.width, self.height) = (left, top, width, height)
+        }
+    }
+    /// The game's GUI scale (GUI pixel → framebuffer pixels) while a screen is open.
+    public var guiScale: Int?
+    /// A text field or chat has focus: the keyboard button is useful.
+    public var typing = false
+    /// A container screen with a side-panel search (JEI, EMI, REI) whose focus the mod can't see.
+    public var sideSearch = false
 
     public init() {}
 
@@ -87,6 +103,13 @@ public struct TouchState: Equatable, Sendable {
         useIcon = text("u") ?? useIcon
         hint = text("h").flatMap { $0 == "-" ? nil : $0 }
         screenOpen = fields["s"] == "1"
+        screenKind = text("k") ?? screenKind
+        guiScale = text("gs").flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil }
+        typing = fields["tf"] == "1"
+        sideSearch = fields["xs"] == "1"
+        if let p = text("p")?.split(separator: ",").compactMap({ Int($0) }), p.count == 4, p[2] > 0, p[3] > 0 {
+            panel = Panel(left: p[0], top: p[1], width: p[2], height: p[3])
+        }
     }
 
     /// In a world (the mod has a player).

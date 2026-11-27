@@ -413,6 +413,85 @@ final class TouchControlsTests: XCTestCase {
         XCTAssertEqual(TouchIcon.use(future), .hand)
     }
 
+    // MARK: Game-screen buttons on the panel (Bedrock)
+
+    func testPanelGuiPixelsBecomePoints() {
+        let p = TouchLayout.panelPoints(
+            TouchState.Panel(left: 30, top: 12, width: 176, height: 166), guiScale: 3, pixelsPerPoint: 3)
+        XCTAssertEqual(p, CGRect(x: 30, y: 12, width: 176, height: 166))
+        XCTAssertEqual(
+            TouchLayout.panelPoints(TouchState.Panel(left: 0, top: 0, width: 6, height: 3), guiScale: 4, pixelsPerPoint: 2),
+            CGRect(x: 0, y: 0, width: 12, height: 6))
+        XCTAssertNil(TouchLayout.panelPoints(nil, guiScale: 3, pixelsPerPoint: 3))
+        XCTAssertNil(TouchLayout.panelPoints(TouchState.Panel(left: 0, top: 0, width: 1, height: 1), guiScale: nil, pixelsPerPoint: 3))
+    }
+
+    func testCloseSitsAboveThePanelsTopRightAndNeverPastItsRightEdge() {
+        // The owner's inventory: 176×166 GUI px at GUI scale 5 on a 3× iPhone, JEI's list to the right of the panel.
+        let panel = TouchLayout.panelPoints(
+            TouchState.Panel(left: 174, top: 37, width: 176, height: 166), guiScale: 5, pixelsPerPoint: 3)!
+        let f = TouchLayout.screenButtons(panel: panel, size: phone, insets: phoneInsets, scale: 1)
+        let close = f[.close]!
+        XCTAssertEqual(close.maxX, panel.maxX, accuracy: 0.01, "right-aligned with the panel, not over JEI")
+        XCTAssertEqual(close.maxY + 6, panel.minY, accuracy: 0.01)
+        XCTAssertEqual(close.width, 32)
+        XCTAssertLessThanOrEqual(TouchLayout.hitRect(close).maxY, panel.minY + 0.01, "its 44 pt target stays off the panel")
+        let kb = f[.keyboard]!
+        XCTAssertEqual(kb.minY, close.minY)
+        XCTAssertLessThan(kb.maxX, close.minX, "⌨ sits toward the panel's middle")
+        XCTAssertGreaterThanOrEqual(kb.minX, panel.minX)
+    }
+
+    func testTallPanelPutsCloseOnItsLeftAndFullPanelsUseTheCorner() {
+        // A double chest reaches the top: no room above, so the close button goes left of the panel's top.
+        let chest = CGRect(x: 290, y: 10, width: 293, height: 370)
+        let f = TouchLayout.screenButtons(panel: chest, size: phone, insets: phoneInsets, scale: 1)
+        XCTAssertEqual(f[.close], CGRect(x: chest.minX - 6 - 32, y: chest.minY, width: 32, height: 32))
+        XCTAssertEqual(f[.keyboard], CGRect(x: chest.minX - 38, y: chest.minY + 38, width: 32, height: 32), "⌨ below it")
+
+        // A panel filling the safe area has no outside spot: the screen's top-left corner.
+        let full = CGRect(x: 70, y: 10, width: 734, height: 380)
+        let corner = CGRect(x: phoneInsets.left + 8, y: 8, width: 32, height: 32)
+        XCTAssertEqual(TouchLayout.screenButtons(panel: full, size: phone, insets: phoneInsets, scale: 1)[.close], corner)
+        // No panel (chat, menus) or no mod: same corner, ⌨ to its right.
+        let none = TouchLayout.screenButtons(panel: nil, size: phone, insets: phoneInsets, scale: 1)
+        XCTAssertEqual(none[.close], corner)
+        XCTAssertEqual(none[.keyboard], corner.offsetBy(dx: 38, dy: 0))
+        // A sliver of a panel too narrow for both buttons is treated as none.
+        let thin = CGRect(x: 400, y: 200, width: 40, height: 100)
+        XCTAssertEqual(TouchLayout.screenButtons(panel: thin, size: phone, insets: phoneInsets, scale: 1)[.close], corner)
+    }
+
+    func testScreenButtonsStayInsideTheSafeAreaEverywhere() {
+        let safe = CGRect(x: phoneInsets.left + 8, y: 8, width: phone.width - 140, height: phone.height - 21 - 16)
+        for x in stride(from: 0.0, through: 700, by: 50) {
+            for y in stride(from: 0.0, through: 300, by: 25) {
+                let panel = CGRect(x: x, y: y, width: 176, height: 120)
+                let f = TouchLayout.screenButtons(panel: panel, size: phone, insets: phoneInsets, scale: 1)
+                XCTAssertTrue(safe.contains(f[.close]!), "close at \(panel)")
+                XCTAssertTrue(safe.contains(f[.keyboard]!), "keyboard at \(panel)")
+            }
+        }
+    }
+
+    @MainActor
+    func testKeyboardButtonOnlyWhileTypingWithTheMod() {
+        let m = TouchOverlayModel(input: nil, settings: TouchControlSettings())
+        m.screen = GameScreenState(inWorld: false, guiScale: 3, pixelsPerPoint: 3)
+        XCTAssertEqual(m.controls, [.keyboard, .close], "vanilla can't tell, so ⌨ stays")
+        m.touchState = TouchState(datagram: "v=1 g=survival s=1 k=container gs=3 p=349,118,176,166 tf=0")
+        XCTAssertEqual(m.controls, [.close], "an inventory with nothing to type in")
+        let close = m.frames(in: phone)[.close]!
+        XCTAssertEqual(close.maxX, 525, accuracy: 0.01, "on the panel (GUI scale 3 on 3× = 1 pt per GUI px)")
+        m.touchState = TouchState(datagram: "v=1 g=survival s=1 k=container gs=3 p=349,118,176,166 tf=0 xs=1")
+        XCTAssertEqual(m.controls, [.keyboard, .close], "JEI's search box: focus unknown, so ⌨ stays (on the panel)")
+        m.touchState = TouchState(datagram: "v=1 g=survival s=1 k=chat tf=1")
+        XCTAssertEqual(m.controls, [.keyboard, .close])
+        m.touchState = TouchState(datagram: "v=1 g=survival s=1 k=other tf=0")
+        m.keyboardUp = true
+        XCTAssertEqual(m.controls, [.keyboard, .close], "⌨ can always put the keyboard away")
+    }
+
     func testEveryContextIconIsANineByNineDrawing() {
         for icon in TouchIcon.allCases {
             XCTAssertEqual(icon.rows.count, 9, "\(icon)")

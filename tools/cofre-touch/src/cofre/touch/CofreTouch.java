@@ -3,6 +3,7 @@ package cofre.touch;
 import cofre.touch.TouchRules.Act;
 import cofre.touch.TouchRules.Facts;
 import cofre.touch.TouchRules.Target;
+import cofre.touch.mixin.ContainerScreenAccess;
 import cofre.touch.mixin.KeyMappingAccess;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.net.DatagramPacket;
@@ -11,6 +12,16 @@ import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -334,7 +345,8 @@ public final class CofreTouch {
     /// One line of key=value pairs (plan/touch-bedrock.md, "State channel"). Version 1.
     static String state(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (p == null || mc.gameMode == null) return "v=1 g=none";
+        String screen = screen(mc);
+        if (p == null || mc.gameMode == null) return "v=1 g=none" + screen;
         Facts f = facts(mc, p);
         String target = switch (f.target()) {
             case NONE -> "none";
@@ -346,6 +358,53 @@ public final class CofreTouch {
         return "v=1 t=" + target + " i=" + (interactable ? 1 : 0) + " m=" + f.main() + " o=" + f.off()
             + " e=" + (p.canEat(false) ? 1 : 0) + " g=" + mc.gameMode.getPlayerMode().getName()
             + " a=" + TouchRules.attackIcon(f) + " u=" + TouchRules.useIcon(f) + " h=" + (hint == null ? "-" : hint)
-            + " s=" + (mc.gui.screen() == null ? 0 : 1);
+            + " s=" + (mc.gui.screen() == null ? 0 : 1) + screen;
+    }
+
+    /// The open screen: kind, the container panel in GUI pixels, the GUI scale, and whether a text field has focus
+    /// (Cofre shows its keyboard button only then, and puts its close button on the panel).
+    static String screen(Minecraft mc) {
+        Screen sc = mc.gui.screen();
+        if (sc == null) return " k=none";
+        String kind = sc instanceof AbstractContainerScreen<?> ? "container"
+            : sc instanceof ChatScreen ? "chat"
+            : sc instanceof AbstractSignEditScreen ? "sign"
+            : sc instanceof BookEditScreen ? "book"
+            : "other";
+        StringBuilder out = new StringBuilder(" k=").append(kind).append(" gs=").append(mc.getWindow().getGuiScale());
+        if (sc instanceof AbstractContainerScreen<?> && sc instanceof ContainerScreenAccess panel) {
+            // Creative tabs hang 28 GUI px above and below the panel; the close button must clear them.
+            int tabs = sc instanceof CreativeModeInventoryScreen ? 28 : 0;
+            out.append(" p=").append(panel.cofre$left()).append(',').append(panel.cofre$top() - tabs).append(',')
+                .append(panel.cofre$width()).append(',').append(panel.cofre$height() + 2 * tabs);
+        }
+        boolean typing = kind.equals("chat") || kind.equals("sign") || typing(sc.getFocused());
+        out.append(" tf=").append(typing ? 1 : 0);
+        if (kind.equals("container") && SIDE_SEARCH) out.append(" xs=1");
+        return out.toString();
+    }
+
+    /// JEI, EMI or REI is installed: container screens get a search box Cofre can't see focus on.
+    static final boolean SIDE_SEARCH = present("mezz.jei.api.IModPlugin") || present("dev.emi.emi.api.EmiPlugin")
+        || present("me.shedaniel.rei.api.client.plugins.REIClientPlugin");
+
+    private static boolean present(String name) {
+        try {
+            Class.forName(name, false, CofreTouch.class.getClassLoader());
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /// Follows focus down nested containers to a text field that takes typing.
+    static boolean typing(GuiEventListener focused) {
+        for (int depth = 0; focused != null && depth < 8; depth++) {
+            if (focused instanceof EditBox box) return box.canConsumeInput();
+            if (focused instanceof MultiLineEditBox box) return box.isFocused();
+            if (!(focused instanceof ContainerEventHandler c)) return false;
+            focused = c.getFocused();
+        }
+        return false;
     }
 }
