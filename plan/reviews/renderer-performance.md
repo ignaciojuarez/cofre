@@ -1,6 +1,6 @@
 # Renderer performance: Metal (Metallum) vs MobileGlues
 
-Source: Gemini research pass, 2026-10-31. Numbers marked (local) come from Air's own notes in `.work/air`, not independent benchmarks.
+Research notes, 2026-10-31, unverified unless marked. Numbers marked (local) come from Air's own notes in `.work/air`, not independent benchmarks.
 
 ## Verdict
 

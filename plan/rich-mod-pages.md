@@ -1,6 +1,6 @@
 # Rich mod pages (Modrinth + CurseForge)
 
-Goal (Ignacio): mod pages like CurseForge's site. A rendered **About**, a **Gallery** (very important), **videos**, links and changelogs, for both providers.
+Goal: mod pages like CurseForge's site. A rendered **About**, a **Gallery** (very important), **videos**, links and changelogs, for both providers.
 
 Status: plan only (2026-10-30). Nothing is built. Sources are listed at the end; numbers marked 📏 were measured against the live Modrinth API on 2026-10-30.
 
@@ -166,7 +166,7 @@ Cellular and caching:
 
 Images go through one `URLSession` with a bigger `URLCache` (for example 32 MB memory and 150 MB disk) instead of `AsyncImage`'s default session, so the grid doesn't refetch on every scroll. **CurseForge API JSON is never cached** (their terms §3.1). The CDN images are only in the HTTP cache.
 
-## 5. CurseForge: own Swift client, bring your own key ✅ (🤔 Ignacio)
+## 5. CurseForge: own Swift client, bring your own key ✅
 
 | Option | For | Against |
 |---|---|---|
@@ -198,7 +198,7 @@ Notes for agents:
 - Project links (source, wiki, …) are user content opened outside. They aren't Cofre site links, so `CofreLinks` and its allowlist test don't change.
 - Keep the summary and Get usable when the body or gallery fails; a page fetch failure must never block installing.
 
-## 7. Decisions (Ignacio, 2026-10-30) ✅
+## 7. Decisions (2026-10-30) ✅
 
 1. **CurseForge:** own Swift client now, with the user's own key in the Keychain; Air's CurseForge path goes.
 2. **Official key:** apply for Cofre's 3rd-party key before the public release (injected at build time, never in the repo).

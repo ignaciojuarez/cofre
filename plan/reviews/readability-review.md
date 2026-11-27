@@ -398,7 +398,7 @@ a loopback PacketTunnel VPN running StikJIT for JIT. Mac pairing helper: Llave. 
 5. **Build lock:** only one `scripts/run.sh --build` at a time per checkout (it writes `.work/air` and
    `artifacts/`). If `build-air.pid` exists and that PID is alive, wait; never start a second build or edit
    `.work/air` meanwhile.
-6. Never install on any device except through `scripts/run.sh` (relay to the iPhone 17 Pro). Never the iPad.
+6. Never install on any device except through `scripts/run.sh` (relay to the test iPhone).
    Simulators: reuse the shared simulators; never create or erase.
 7. User-facing text: never mention third-party pairing tools; point to our Terminal command. Never ask
    anyone to paste a pairing file anywhere.
@@ -417,7 +417,6 @@ a loopback PacketTunnel VPN running StikJIT for JIT. Mac pairing helper: Llave. 
 ## Build
     scripts/run.sh --build          # Air build in .work/air + appex + dev signing → install via relay
     scripts/run.sh                  # reinstall the last signed build
-    scripts/run.sh --build --sqim   # build and upload to Sqim instead of installing
     tools/llave/scripts/build.sh    # Llave.app (needs a Developer ID identity)
     tools/llave/scripts/release.sh  # zip + SHA256SUMS + pin the hash in pair.sh (never uploads)
 

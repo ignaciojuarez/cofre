@@ -485,6 +485,11 @@
             ("Amethyst", "Launcher Air grew from · GPL-3.0", URL(string: "https://github.com/AngelAuraMC/Amethyst-iOS")!),
             ("StikJIT", "JIT · MPL-2.0", URL(string: "https://github.com/StikDebug/StikJIT")!),
             ("idevice", "Pairing · MIT", URL(string: "https://github.com/jkcoxson/idevice")!),
+            ("Metallum", "Metal renderer · MIT", URL(string: "https://github.com/kokodio/metallum")!),
+            ("MetalUniversal", "Metal renderer for 26.2 · MIT", URL(string: "https://github.com/EternityQwQ/MetalUniversal")!),
+            ("MoltenVK", "Vulkan on Metal · Apache-2.0", URL(string: "https://github.com/KhronosGroup/MoltenVK")!),
+            ("LWJGL", "Game libraries · BSD-3-Clause", URL(string: "https://github.com/LWJGL/lwjgl3")!),
+            ("SDL", "Window and input · Zlib", URL(string: "https://github.com/libsdl-org/SDL")!),
         ]
         var body: some View {
             let info = store.backend.appInfo()

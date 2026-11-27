@@ -80,7 +80,7 @@ Existing support:
 - `scripts/watch/air.txt`, `stikjit.txt`, and `stikdebug.txt` already list high-value paths (JIT script/launcher, auth, installers, entitlements, integration files).
 - `scripts/update-upstream.sh --dry-run` fetches and validates pins, reapplies patches in a temporary worktree, and detects conflicts.
 
-Missing: the updater does not read `scripts/watch/*`, emit a diff summary, or schedule itself. Add a weekly read-only job (T3 scheduled task or GitHub Actions; signing stays on the Mac mini):
+Missing: the updater does not read `scripts/watch/*`, emit a diff summary, or schedule itself. Add a weekly read-only job (a scheduled job or GitHub Actions; signing stays on the maintainer's Mac):
 
 1. Fetch Air and Amethyst refs; compare each with `UPSTREAM.lock`.
 2. Run `scripts/update-upstream.sh all --dry-run`.

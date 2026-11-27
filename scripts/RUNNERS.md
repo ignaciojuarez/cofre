@@ -5,7 +5,7 @@
 scripts/run.sh local fast
 scripts/run.sh local sim
 
-# Phone attached to the configured MacBook over SSH
+# Phone attached to the configured relay Mac over SSH
 scripts/run.sh remote fast
 ```
 

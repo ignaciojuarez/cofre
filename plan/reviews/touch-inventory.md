@@ -1,6 +1,6 @@
 # Touch-friendly inventories
 
-Source: Gemini research pass, 2026-10-31.
+Research notes, 2026-10-31, unverified unless marked.
 
 ## Verdict
 

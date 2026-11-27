@@ -25,7 +25,7 @@ export DEVICE_ID
 # Match the shared iOS runner's convenient entry points while keeping Cofre's
 # Air build pipeline local to this project:
 #   scripts/run.sh local fast     Build and install on a phone attached here.
-#   scripts/run.sh remote fast    Build and install through the MacBook relay.
+#   scripts/run.sh remote fast    Build and install through the SSH relay Mac.
 #   scripts/run.sh local sim      Use the simulator runner.
 if [[ "${1:-}" == local || "${1:-}" == remote ]]; then
   WHERE=$1

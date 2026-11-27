@@ -1,0 +1,8 @@
+# gitleaks config: the default rules plus reviewed false positives.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "MockServerJoin.swift: made-up 16-hex key fingerprints for SwiftUI previews and tests, not keys."
+paths = ['''app/UI/Sources/CofreUI/Mocks/MockServerJoin\.swift''']
+regexes = ['''(?i)fingerprint:\s*"[0-9a-f]{16}"''']
