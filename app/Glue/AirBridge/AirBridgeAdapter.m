@@ -1108,6 +1108,8 @@ static NSData *CofreDownloadInstaller(NSString *urlString, NSError **error) {
       callbackURLScheme:[NSString stringWithFormat:@"ms-xal-%@", clientID]
       completionHandler:^(NSURL *callbackURL, NSError *error) {
         weakSelf.authSession = nil;
+        NSLog(@"[Cofre] sign-in returned callback=%d error=%ld", callbackURL != nil,
+              (long)error.code);
         NSString *code = nil;
         for (NSURLQueryItem *item in
              [NSURLComponents componentsWithURL:callbackURL
@@ -1148,8 +1150,11 @@ static NSData *CofreDownloadInstaller(NSString *urlString, NSError **error) {
               });
             }];
       }];
-  self.authSession.prefersEphemeralWebBrowserSession = YES;
+  // Share Safari's session: Microsoft account prompts (security info, passkeys)
+  // load on account.microsoft.com and stay blank in an ephemeral session.
+  self.authSession.prefersEphemeralWebBrowserSession = NO;
   self.authSession.presentationContextProvider = self;
+  NSLog(@"[Cofre] sign-in started");
   if (![self.authSession start]) {
     self.authSession = nil;
     completion(nil, CofreAirError(@"Couldn't open the sign-in page"));
