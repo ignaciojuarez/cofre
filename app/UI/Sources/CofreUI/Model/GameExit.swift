@@ -273,7 +273,7 @@ public struct GameExitReport: Hashable, Sendable {
         case .java where clue == Self.codeCacheFull: "Java ran out of room for compiled code."
         case .java: "Minecraft hit a Java error."
         case .unknown: "It closed unexpectedly."
-        case .quit: "You quit the game."
+        case .quit: "You quit the game. Your world is saved."
         }
     }
 

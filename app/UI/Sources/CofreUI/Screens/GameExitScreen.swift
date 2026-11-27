@@ -141,6 +141,8 @@
             }
             Text(verbatim: report.explanation).cofreFont(.body).foregroundStyle(Color.cofre.ink)
                 .fixedSize(horizontal: false, vertical: true)
+            // A normal Quit isn't a problem: no "Next step", report or details, just the way back.
+            if report.reason != .quit {
             VStack(alignment: .leading, spacing: 6) {
                 SectionLabel("Next step")
                 Text(verbatim: fix.map { "Get \($0.name) for this instance, then play again." }
@@ -150,6 +152,7 @@
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(BlockBackground(.well))
+            }
         }
 
         @ViewBuilder private var actions: some View {
@@ -204,6 +207,7 @@
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 4)
+            if report.reason != .quit {
             HStack(spacing: 8) {
                 if reportURL != nil {
                     BlockButton("Share report", icon: .paper) { showReportShare = true }
@@ -211,6 +215,7 @@
                     Text("Report unavailable").cofreFont(.caption).foregroundStyle(Color.cofre.muted)
                 }
                 BlockButton("Details") { showDetails = true }
+            }
             }
         }
 
