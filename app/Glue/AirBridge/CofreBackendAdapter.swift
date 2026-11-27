@@ -604,8 +604,10 @@
             let cleanup = storageCleanup
             try await Task.detached { _ = try cleanup.clear() }.value
         }
-        public func curseForgeKey() -> String? { nil }
-        public func setCurseForgeKey(_ key: String?) throws { throw unavailable("CurseForge key storage") }
+        public func curseForgeKey() -> String? { air.curseForgeKey }
+        public func setCurseForgeKey(_ key: String?) throws {
+            air.curseForgeKey = key?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
 
         private var pairingURL: URL {
             FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(

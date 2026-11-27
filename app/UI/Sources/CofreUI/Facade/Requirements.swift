@@ -267,7 +267,7 @@ import Foundation
         func javaRuntimes() async -> [JavaRuntime]
         func storage() async -> StorageUsage
         func clearCache() async throws
-        /// The user's own CurseForge key, stored in the Keychain by CofreBackendAdapter. Never bundled.
+        /// The user's own CurseForge key, kept in Air's launcher preferences on this device. Never bundled.
         func curseForgeKey() -> String?
         func setCurseForgeKey(_ key: String?) throws
     }

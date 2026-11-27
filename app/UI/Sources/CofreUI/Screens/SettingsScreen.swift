@@ -328,7 +328,7 @@
                 ToggleRow("Verify files", isOn: prefBinding(store, nil, \.verifyFiles))
             }
             ListSection("CurseForge key", spacing: 4) {
-                Field("CurseForge key", text: $key, prompt: "Paste your key", kind: .secure, trailingNote: "Keychain")
+                Field("CurseForge key", text: $key, prompt: "Paste your key", kind: .secure, trailingNote: "On device")
                     .onSubmit { store.setCurseForgeKey(key) }
                 HStack(spacing: 8) {
                     Text("Your own key. Never bundled.").cofreFont(.label).foregroundStyle(Color.cofre.muted)

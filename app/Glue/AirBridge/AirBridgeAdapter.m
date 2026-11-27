@@ -11,6 +11,7 @@
 #import "ModpackExportService.h"
 #import "ModpackImportService.h"
 #import "PLMirrorCenter.h"
+#import "PLPreferences.h"
 #import "PLProfiles.h"
 #import "SurfaceViewController.h"
 #import "UIKit+hook.h"
@@ -1477,6 +1478,13 @@ static NSString *CofreProfileFieldForPreference(NSString *key) {
 }
 - (void)gameInputScroll:(NSInteger)steps {
   CofreInputScroll((int)steps);
+}
+- (NSString *)curseForgeKey {
+  NSString *key = [PLPreferences curseForgeAPIKey];
+  return [key isKindOfClass:NSString.class] && key.length > 0 ? key : nil;
+}
+- (void)setCurseForgeKey:(NSString *)key {
+  [PLPreferences setCurseForgeAPIKey:key];
 }
 - (NSDictionary<NSString *, NSNumber *> *)gameScreenState {
   return CofreGameScreenState();

@@ -93,6 +93,9 @@ typedef NS_ENUM(NSInteger, CofreLaunchEvent) {
 - (void)gameInputLookX:(float)deltaX y:(float)deltaY;
 - (void)setGameKeyboardShown:(BOOL)shown;
 - (void)gameInputScroll:(NSInteger)steps;
+/// The user's own CurseForge key in Air's launcher preferences, which Air's
+/// CurseForge requests read. Nil or empty clears it.
+@property(nonatomic, copy, nullable) NSString *curseForgeKey;
 /// inWorld, guiScale and pixelsPerPoint (0 when unknown).
 - (NSDictionary<NSString *, NSNumber *> *)gameScreenState;
 @end
