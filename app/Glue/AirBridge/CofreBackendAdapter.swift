@@ -51,7 +51,9 @@
             vpnStatusObserver = NotificationCenter.default.addObserver(
                 forName: .NEVPNStatusDidChange, object: nil, queue: .main
             ) { [weak self] _ in
-                Task { @MainActor in await self?.refreshVPNStatus() }
+                // Read the cached session only. Reloading the managers here made new connections, each posting
+                // another status change: an endless loop that ran Cofre out of Mach ports (EXC_RESOURCE PORT_SPACE).
+                Task { @MainActor in self?.vpnStatus = self?.vpnManager?.connection.status ?? .disconnected }
             }
             Task { @MainActor in await self.refreshVPNStatus() }
             loadPersistedSetup()
@@ -155,6 +157,7 @@
         }
         public func deletePairing() throws { if hasPairing() { try FileManager.default.removeItem(at: pairingURL) } }
         private var vpnStatus: NEVPNStatus = .disconnected
+        private var vpnManager: NETunnelProviderManager?
         private var vpnStatusObserver: NSObjectProtocol?
         public var isVPNRunning: Bool { vpnStatus == .connected }
         public func startVPN() async throws {
@@ -164,7 +167,8 @@
             publishSetup()
         }
         private func refreshVPNStatus() async {
-            vpnStatus = (try? await CofreVPN.manager())?.connection.status ?? .disconnected
+            vpnManager = try? await CofreVPN.manager()
+            vpnStatus = vpnManager?.connection.status ?? .disconnected
         }
         /// True once a debugger has attached to Cofre (CS_DEBUGGED), which is what turning on JIT does.
         public var isJITEnabled: Bool {
