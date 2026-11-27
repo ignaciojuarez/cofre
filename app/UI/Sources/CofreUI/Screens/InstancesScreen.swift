@@ -135,6 +135,7 @@
                         Row(inst.name, isSelected: selected) {
                             HStack(spacing: 6) {
                                 Badge(loader: inst.loader, version: inst.gameVersion)
+                                if !inst.isSupported { Badge("Unsupported", tone: .danger) }
                                 Text(verbatim: inst.sizeLine).cofreFont(.caption).foregroundStyle(Color.cofre.muted)
                                     .lineLimit(1)
                             }
@@ -177,13 +178,13 @@
         @Environment(CofreStore.self) private var store
         @Environment(NavModel.self) private var nav
         var body: some View {
-            Button("Play") { startLaunch(store, nav, instanceID: instance.id) }
+            if instance.isSupported { Button("Play") { startLaunch(store, nav, instanceID: instance.id) } }
             Button("Rename…") {
                 nav.instance = instance.id
                 nav.section = .instances
                 nav.instanceEdit = instance.id
             }
-            Button("Duplicate") { Task { await store.duplicate(instance.id) } }
+            if instance.isSupported { Button("Duplicate") { Task { await store.duplicate(instance.id) } } }
             Button("Export .mrpack") {
                 Task { if let url = await store.export(instance.id) { presentShareSheet(url) } }
             }
@@ -346,8 +347,10 @@
                 .buttonStyle(RowButtonStyle())
             }
             BlockButton("Export .mrpack") { Task { exported = await store.export(inst.id) } }
-            BlockButton("Duplicate") { Task { await store.duplicate(inst.id) } }.keyboardShortcut(
-                "d", modifiers: .command)
+            if inst.isSupported {
+                BlockButton("Duplicate") { Task { await store.duplicate(inst.id) } }.keyboardShortcut(
+                    "d", modifiers: .command)
+            }
             BlockButton("Delete instance", role: .ghostDestructive) {
                 store.pendingConfirmation = .deleteInstance(inst)
             }
@@ -368,6 +371,7 @@
         }
         @ViewBuilder private var badges: some View {
             Badge(loader: inst.loader, version: inst.gameVersion)
+            if !inst.isSupported { Badge("Unsupported · needs \(VersionManifest.minimumSupported)+", tone: .danger) }
             if let v = inst.loaderVersion { Badge("Loader \(v)") }
             if inst.restartRequired { Badge("Reopen Cofre", tone: .warn) }
             if let j = inst.javaVersion { Badge("Java \(j)") }
@@ -472,9 +476,9 @@
                             gameVersion: version, loader: loader, metalVersions: ModCompatibility.metalVersions
                         ) {
                             VStack(alignment: .leading, spacing: 0) {
-                                Banner("Not recommended · no Metal, slow", icon: .cross, tone: .warn)
+                                Banner("Not recommended · no Metal", icon: .cross, tone: .warn)
                                 Text(
-                                    "Runs on OpenGL translation (MobileGlues): ~11 FPS on iPhone 17 Pro. For mods, pick 26.2 (Fabric or NeoForge)."
+                                    "Runs on Vulkan (experimental). For mods on Metal, pick 26.2 (Fabric or NeoForge)."
                                 )
                                 .cofreFont(.caption)
                                 .foregroundStyle(Color.cofre.muted)

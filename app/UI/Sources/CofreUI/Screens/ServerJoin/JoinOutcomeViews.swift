@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+    import CofreKit
     import SwiftUI
 
     // Resolving, error and ready. Same blocks as the mockup's four states.
@@ -49,6 +50,10 @@
                     localized:
                         "Its author only allows downloads from CurseForge. Open it, tap Download, and Cofre picks it up."
                 )
+            case .unsupportedVersion:
+                title = String(localized: "This server needs an older Minecraft")
+                message = String(
+                    localized: "Cofre runs Minecraft \(VersionManifest.minimumSupported) and newer. Nothing was installed.")
             }
         }
     }

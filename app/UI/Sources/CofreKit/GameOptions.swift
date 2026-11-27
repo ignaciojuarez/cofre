@@ -48,7 +48,7 @@ public enum GameOptions {
     }
 
     /// Minecraft forces `preferredGraphicsBackend:"opengl"` after a startup that didn't finish (any crash before the
-    /// first world). On iOS a Metal instance then starts on ANGLE OpenGL and shows a black screen, so a Metal launch
+    /// first world). On iOS a Metal instance then starts on OpenGL and shows a black screen, so a Metal launch
     /// removes the forced value. Returns whether the file changed.
     @discardableResult
     public static func clearForcedOpenGL(in gameDirectory: URL) throws -> Bool {

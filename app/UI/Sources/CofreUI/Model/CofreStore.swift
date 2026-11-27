@@ -327,7 +327,7 @@
 
             guard let id = instanceID ?? activeInstance?.id else { return }
             activeInstanceID = id
-            if instances.first(where: { $0.id == id })?.restartRequired == true {
+            if let instance = instances.first(where: { $0.id == id }), instance.restartRequired || !instance.isSupported {
                 pendingModCompatibility = nil
                 startPlay(id, server: server, rejoin: rejoin)
                 return
@@ -359,6 +359,10 @@
             launch = LaunchProgress(stage: 1, of: 7, title: "JIT")
             guard instances.first(where: { $0.id == id })?.restartRequired != true else {
                 launchFailure = .restartRequired
+                return
+            }
+            if let old = instances.first(where: { $0.id == id && !$0.isSupported }) {
+                launchFailure = .unsupportedVersion(old.gameVersion)
                 return
             }
             Task {

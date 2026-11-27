@@ -159,7 +159,7 @@
             guard let inst = activeInstance else { return nil }
             let server = live(s)
             if case .needs(let v) = server.fit(inst) {
-                let matches = instances.filter { server.gameVersions.contains($0.gameVersion) }
+                let matches = instances.filter { $0.isSupported && server.gameVersions.contains($0.gameVersion) }
                     .sorted { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
                 return .otherVersion(ServerVersionChoice(server: server, current: inst, needs: v, matches: matches))
             }

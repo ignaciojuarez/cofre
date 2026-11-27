@@ -184,7 +184,7 @@
             return ServerJoinRequirementsState(
                 serverID: server.id, serverName: server.name, serverAddress: server.address,
                 motd: "Survival with friends", pingMS: server.pingMS,
-                gameVersion: "1.21.1", loader: .fabric, loaderVersion: "0.16.14", javaMajorVersion: 21,
+                gameVersion: "26.2", loader: .fabric, loaderVersion: "0.19.5", javaMajorVersion: 25,
                 packName: "Ironwood", packVersion: "2.3", totalDownloadSizeBytes: total,
                 formattedDownloadSize: Fmt.bytes(total) ?? "",
                 estimatedDownloadSeconds: 60, requiredModCount: Self.requiredMods.count,

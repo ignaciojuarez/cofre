@@ -271,8 +271,6 @@ import Foundation
         public static let envVariables = BackendCapabilities(rawValue: 1 << 3)
         /// P04 "Own folder" and "Add Fabric API" → `createInstance(name:version:loader:ownFolder:fabricAPI:)`.
         public static let createOptions = BackendCapabilities(rawValue: 1 << 4)
-        /// X02 MobileGlues shader cache, multidraw and compute shaders (`GamePreferences.shaderCacheMB` and friends).
-        public static let rendererTuning = BackendCapabilities(rawValue: 1 << 5)
         /// Controller navigation in the launcher (`ControllerFocusBridge`). Shows the A/B/Y hint strip.
         public static let controllerNavigation = BackendCapabilities(rawValue: 1 << 6)
         /// GAP-14 Join server sheet: "Modded" badges and Join buttons on server rows, and `cofre://join` links.

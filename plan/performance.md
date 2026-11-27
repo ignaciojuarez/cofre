@@ -1,5 +1,7 @@
 # Performance plan: fast, smooth Minecraft on iPhone and iPad
 
+> **Superseded (2026-11-26):** Cofre now runs only Minecraft 26.2+ on Metal or Vulkan. The OpenGL renderers and pre-26.2 versions discussed here are gone from Cofre; see [ROADMAP](ROADMAP.md) Performance phase 4.
+
 ## Decision
 
 - **Best current renderer:** **Metallum Metal for Minecraft 26.x+**; Air’s measured iPhone 17 Pro note reports **105+ FPS at 32 chunks**, versus Zink ~50 and MoltenVK single digits ([`METAL_TUTORIAL.txt:38-42`](../upstream/air/METAL_TUTORIAL.txt)). Native Metal avoids the OpenGL translation path and is the only path with a documented 26.x shader/agent route.

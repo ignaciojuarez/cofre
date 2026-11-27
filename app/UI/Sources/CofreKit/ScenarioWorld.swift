@@ -68,11 +68,11 @@ public enum ScenarioWorld {
         ])
         let worldGeneration: Value = .compound([
             ("seed", .long(seed)),
-            (gameVersion == "26.2" ? "generate_structures" : "generate_features", .byte(1)),
+            ("generate_structures", .byte(1)),
             ("bonus_chest", .byte(0)),
             ("dimensions", dimensions),
         ])
-        var dataFields: [(String, Value)] = [
+        let dataFields: [(String, Value)] = [
             (
                 "Version",
                 .compound([
@@ -100,20 +100,17 @@ public enum ScenarioWorld {
                 ])
             ),
         ]
-        if gameVersion == "1.21.11" { dataFields.append(("WorldGenSettings", worldGeneration)) }
         let data = compound([("Data", .compound(dataFields))])
         try gzip(data).write(to: world.appendingPathComponent("level.dat"), options: .atomic)
 
-        if gameVersion == "26.2" {
-            let generation = compound([
-                ("data", worldGeneration),
-                ("DataVersion", .int(Int32(version))),
-            ])
-            let dataDirectory = world.appendingPathComponent("data/minecraft", isDirectory: true)
-            try fileManager.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
-            try gzip(generation).write(
-                to: dataDirectory.appendingPathComponent("world_gen_settings.dat"), options: .atomic)
-        }
+        let generation = compound([
+            ("data", worldGeneration),
+            ("DataVersion", .int(Int32(version))),
+        ])
+        let dataDirectory = world.appendingPathComponent("data/minecraft", isDirectory: true)
+        try fileManager.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
+        try gzip(generation).write(
+            to: dataDirectory.appendingPathComponent("world_gen_settings.dat"), options: .atomic)
     }
 
     /// The world format written for a game version. 26.3 keeps 26.2's world-generation file (`WorldGenSettings` is
@@ -122,11 +119,10 @@ public enum ScenarioWorld {
         gameVersion == "26.3" ? "26.2" : gameVersion
     }
 
-    /// Data versions published by Mojang for the two device scenario tracks.
+    /// Data versions published by Mojang for the device scenario track.
     public static func dataVersion(for gameVersion: String) -> Int? {
         switch gameVersion {
         case "26.2": 4903
-        case "1.21.11": 4671
         default: nil
         }
     }

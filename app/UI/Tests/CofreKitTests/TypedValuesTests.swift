@@ -1,9 +1,11 @@
 import XCTest
+
 @testable import CofreKit
 
 final class TypedValuesTests: XCTestCase {
     func testOldRawValuesDecodeAndKeepWireSpelling() throws {
-        XCTAssertEqual(try JSONDecoder().decode(RendererID.self, from: Data(#""mobileglues""#.utf8)), .mobileglues)
+        XCTAssertEqual(
+            try JSONDecoder().decode(RendererID.self, from: Data(#""mobileglues""#.utf8)), .custom("mobileglues"))
         XCTAssertEqual(try JSONDecoder().decode(GraphicsAPI.self, from: Data(#""auto""#.utf8)), .auto)
         XCTAssertEqual(try JSONDecoder().decode(JavaRuntimeID.self, from: Data(#""21""#.utf8)), .java21)
         XCTAssertEqual(try JSONDecoder().decode(VersionChannel.self, from: Data(#""beta""#.utf8)), .beta)

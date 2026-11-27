@@ -25,12 +25,13 @@ final class EffectiveRendererTests: XCTestCase {
         func issue(_ own: String, _ global: String, _ game: String) -> ModCompatibilityIssue? {
             iris.issue(gameVersion: game, renderer: ModCompatibility.renderer(instanceSetting: own, globalSetting: global, gameVersion: game, loader: "fabric"))
         }
-        XCTAssertNil(issue("auto", "auto", "1.21.1"))
-        XCTAssertNil(issue("metallum", "auto", "1.21.1"))
-        XCTAssertNil(issue("angle", "metallum", "26.3"))
+        // Fabric without the Metal kit runs Vulkan, so the Metal-only Iris entry stays quiet.
         XCTAssertNil(issue("auto", "auto", "26.3"))
-        XCTAssertNil(issue("auto", "metallum", "1.21.1"))
-        XCTAssertEqual(ModCompatibility.renderer(instanceSetting: "auto", globalSetting: "auto", gameVersion: "1.21.1", loader: "neoforge"), "mobileglues")
-        XCTAssertEqual(ModCompatibility.renderer(globalSetting: "auto", gameVersion: "26.3", loader: "fabric", javaVersion: 17), "mobileglues")
+        XCTAssertNil(issue("metallum", "auto", "26.3"))
+        XCTAssertNil(issue("angle", "metallum", "26.3"))
+        XCTAssertEqual(ModCompatibility.renderer(instanceSetting: "auto", globalSetting: "auto", gameVersion: "26.3", loader: "neoforge"), "vulkan")
+        // A saved OpenGL renderer reads as Auto: vanilla on a manifest version runs Metal.
+        XCTAssertEqual(ModCompatibility.renderer(instanceSetting: "mobileglues", globalSetting: "auto", gameVersion: "26.3", loader: "vanilla"), "metallum")
+        XCTAssertEqual(ModCompatibility.renderer(instanceSetting: "vulkan", globalSetting: "auto", gameVersion: "26.3", loader: "vanilla"), "vulkan")
     }
 }

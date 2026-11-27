@@ -53,10 +53,10 @@
             XCTAssertEqual(store.route(ironwood), .card(cardRequest))
             XCTAssertEqual(store.route(try server(store, "Emberfall Network")), .join(instanceID: "survival"))
             guard case .otherVersion(let c)? = store.route(try server(store, "Oakridge Towny")) else {
-                return XCTFail("Oakridge runs 1.20.4")
+                return XCTFail("Oakridge runs 26.3")
             }
-            XCTAssertEqual(c.needs, "1.20.4")
-            XCTAssertEqual(c.matches.map(\.id), ["skyblock"])
+            XCTAssertEqual(c.needs, "26.3")
+            XCTAssertEqual(c.matches.map(\.id), ["skyblock", "vanilla"])
             mock.capabilities.remove(.serverJoin)
             XCTAssertEqual(store.route(ironwood), .join(instanceID: "survival"), "no card sheet: plain join")
         }
@@ -86,10 +86,10 @@
         func testNewInstancePlanCarriesTheServer() async throws {
             let (_, store) = await started()
             guard case .otherVersion(let c)? = store.route(try server(store, "Oakridge Towny")) else {
-                return XCTFail("Oakridge runs 1.20.4")
+                return XCTFail("Oakridge runs 26.3")
             }
             store.planInstance(for: c)
-            XCTAssertEqual(store.newInstancePlan?.version, "1.20.4")
+            XCTAssertEqual(store.newInstancePlan?.version, "26.3")
             XCTAssertEqual(store.newInstancePlan?.loader, .vanilla)
             XCTAssertEqual(store.newInstancePlan?.server?.address, "play.oakridge.gg")
         }
@@ -131,7 +131,7 @@
         func testRecommendedFitsAndSkipsSavedServers() async throws {
             let (mock, store) = await started()
             await store.loadRecommended()
-            XCTAssertTrue(store.recommended.allSatisfy { $0.gameVersions.contains("1.21.1") })
+            XCTAssertTrue(store.recommended.allSatisfy { $0.gameVersions.contains("26.2") })
             let shown = store.recommendedToShow.map(\.address)
             XCTAssertFalse(shown.contains("play.emberfall.net"), "already in My servers")
             XCTAssertFalse(shown.contains(MockServerJoin.ironwood.address))

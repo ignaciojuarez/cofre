@@ -2,7 +2,7 @@ import Foundation
 
 /// A renderer compatibility rule maintained in Resources/known-mods.json.
 public struct KnownMod: Codable, Hashable, Sendable, Identifiable {
-    public enum Scope: String, Codable, Sendable { case metal, anyRenderer, gl26 }
+    public enum Scope: String, Codable, Sendable { case metal, vulkan, anyRenderer }
     public enum Severity: String, Codable, Sendable { case broken, slow }
     public enum Evidence: String, Codable, Sendable { case device, expected }
 
@@ -46,18 +46,11 @@ public struct KnownMod: Codable, Hashable, Sendable, Identifiable {
     ) -> Bool {
         guard matchesIdentity(id: id, name: name, fileName: fileName) else { return false }
         if let loaders, !loaders.isEmpty, !loaders.contains(loader) { return false }
-        if let gameVersions, !gameVersions.isEmpty,
-            !gameVersions.contains(gameVersion), !(gameVersions.contains("26.x") && gameVersion.hasPrefix("26."))
-        {
-            return false
-        }
+        if let gameVersions, !gameVersions.isEmpty, !gameVersions.contains(gameVersion) { return false }
         switch scope {
         case .metal: guard ContentCompatibility.rendererName(renderer) == "Metal" else { return false }
         case .anyRenderer: break
-        case .gl26:
-            guard gameVersion.hasPrefix("26."),
-                ["MobileGlues", "ANGLE"].contains(ContentCompatibility.rendererName(renderer))
-            else { return false }
+        case .vulkan: guard ContentCompatibility.rendererName(renderer) == "Vulkan" else { return false }
         }
         return true
     }

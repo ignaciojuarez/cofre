@@ -7,7 +7,7 @@
     extension CofreStore {
         /// The Play banner is shown once for modded versions without a validated Metal route.
         public func showsSlowModsNotice(for instance: InstanceSummary) -> Bool {
-            guard instance.loader != .vanilla,
+            guard instance.isSupported, instance.loader != .vanilla,
                 !RendererPolicy.isRecommendedForMods(
                     gameVersion: instance.gameVersion, loader: instance.loader,
                     metalVersions: ModCompatibility.metalVersions)
@@ -26,8 +26,7 @@
             ModCompatibility.renderer(
                 instanceSetting: (instancePreferences[instance.id]?.renderer ?? instance.renderer)?.rawValue,
                 globalSetting: preferences.renderer.rawValue, gameVersion: instance.gameVersion,
-                loader: instance.loader.rawValue, javaVersion: instance.javaVersion.flatMap(Int.init) ?? 21,
-                metalMod: metalModEnabled(instance))
+                loader: instance.loader.rawValue, metalMod: metalModEnabled(instance))
         }
 
         /// MetalUniversal is on in `instance`'s mods folder; previews without files use the loaded Mods list.

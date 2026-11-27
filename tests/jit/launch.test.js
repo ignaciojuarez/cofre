@@ -67,9 +67,10 @@ enum PreferenceKey {
     }
 }
 struct Instance {
-    let loader = Loader.vanilla, restartRequired = false
-    let versionID = "1.21", gameVersion = "1.21", gameDirectory = URL(fileURLWithPath: "/test/instance")
+    let loader = Loader.vanilla, restartRequired = false, isSupported = true
+    let versionID = "26.2", gameVersion = "26.2", gameDirectory = URL(fileURLWithPath: "/test/instance")
 }
+enum VersionManifest { static let minimumSupported = "26.2" }
 struct InstanceStore { let root = URL(fileURLWithPath: "/test") }
 struct ContentStore {
     enum Kind { case mods }

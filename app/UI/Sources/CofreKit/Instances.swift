@@ -26,6 +26,8 @@ public struct Instance: Identifiable, Codable, Hashable, Sendable {
     public var name: String
     public var gameDirectory: URL
     public var gameVersion: String
+    /// Minecraft 26.2+. Older instances stay listed so they can be exported or deleted, but don't launch.
+    public var isSupported: Bool { VersionManifest.isSupported(gameVersion) }
     public var loader: Loader
     public var loaderVersion: String?
     public var javaPath: String?
@@ -123,8 +125,9 @@ public final class InstanceStore: @unchecked Sendable {
     }
     /// Called after every write to launcher_profiles.json, so the engine (Air) can reload its in-memory copy.
     public var didWriteProfiles: (() -> Void)?
-    public enum StoreError: Error, LocalizedError { case missingProfile, invalidArchive, duplicateName, commandFailed(String)
-        public var errorDescription: String? { switch self { case .missingProfile: "Instance profile not found"; case .invalidArchive: "The archive does not contain an instance"; case .duplicateName: "An instance with that name already exists"; case .commandFailed(let s): s } }
+    public enum StoreError: Error, LocalizedError { case missingProfile, invalidArchive, duplicateName, commandFailed(String), unsupportedVersion(String)
+        public var errorDescription: String? { switch self { case .missingProfile: "Instance profile not found"; case .invalidArchive: "The archive does not contain an instance"; case .duplicateName: "An instance with that name already exists"; case .commandFailed(let s): s
+            case .unsupportedVersion(let v): "Minecraft \(v) isn't supported. Cofre runs Minecraft \(VersionManifest.minimumSupported) and newer." } }
     }
 
     public let root: URL
@@ -153,6 +156,7 @@ public final class InstanceStore: @unchecked Sendable {
 
     @discardableResult public func create(name: String, version: String, loader: Instance.Loader = .vanilla,
                                           loaderVersion: String? = nil, gameDirectory: URL? = nil) throws -> Instance {
+        guard VersionManifest.isSupported(version) else { throw StoreError.unsupportedVersion(version) }
         try loadProfiles()
         let id = uniqueID(for: name); let dir = gameDirectory ?? root.appendingPathComponent(id)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -182,6 +186,7 @@ public final class InstanceStore: @unchecked Sendable {
                                              includeOptions: Bool = true) throws -> Instance {
         try loadProfiles()
         guard let profile = profiles[id], let source = makeInstance(id: id, profile: profile) else { throw StoreError.missingProfile }
+        guard source.isSupported else { throw StoreError.unsupportedVersion(source.gameVersion) }
         let targetName = name ?? "\(source.name) copy"
         guard !(try list()).contains(where: { $0.name == targetName }) else { throw StoreError.duplicateName }
         let newID = uniqueID(for: targetName), dir = root.appendingPathComponent(newID)

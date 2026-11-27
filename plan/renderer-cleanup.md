@@ -1,5 +1,7 @@
 # Renderer cleanup: keep what's playable, warn or block the rest
 
+> **Superseded (2026-11-26):** Cofre now runs only Minecraft 26.2+ on Metal or Vulkan. The OpenGL renderers and pre-26.2 versions discussed here are gone from Cofre; see [ROADMAP](ROADMAP.md) Performance phase 4.
+
 Status: in progress (2026-10-31). Owner: main thread; findings land in `plan/reviews/renderer-matrix.md`.
 
 ## Why

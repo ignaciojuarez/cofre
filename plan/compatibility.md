@@ -1,5 +1,7 @@
 # Computed compatibility for mods, shaders and renderers
 
+> **2026-11-26:** Cofre runs Minecraft 26.2+ on Metal or Vulkan only. The renderer manifest now lists 26.2+ class sets only, and the 1.21.11 (Graft) and MobileGlues/ANGLE rules are gone.
+
 ## Decision
 
 Compatibility is a **graded prediction**, not a proof. Cofre should delete the hand-written `ModCompatibility.table` and combine three local, reproducible signals:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repair Air's pinned metallum_agent.jar and prove the vanilla 1.21.11 / 26.2 Metal gaps are closed."""
+"""Repair Air's pinned metallum_agent.jar and prove the vanilla 26.2 Metal gaps are closed."""
 from pathlib import Path
 import os
 import re
@@ -13,7 +13,7 @@ SCRIPT = ROOT / "scripts/repair-metallum-agent.py"
 PINNED = ROOT / "upstream/air/JavaApp/libs/others/metallum_agent.jar"
 
 # Mirrors the agent: Fabric stubs + the class set's Metallum go into a child "game" loader whose parent
-# (the app loader) has the agent jar; MetalDevice's shader prep must reach the root ShaderVersionBump.
+# (the app loader) has the agent jar.
 PROBE = r'''
 import java.net.*; import java.util.zip.*;
 public class Probe {
@@ -24,26 +24,16 @@ public class Probe {
       if (e != null) { byte[] b = z.getInputStream(e).readAllBytes(); defineClass(name.replace('/', '.'), b, 0, b.length); }
     }
   }
-  static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
   public static void main(String[] a) throws Exception {
     ZipFile z = new ZipFile(a[0]);
-    for (String prefix : new String[]{"classes12111_1_21_11/", "classes262iris/"}) {
-      Game g = new Game(Probe.class.getClassLoader());
-      for (String s : new String[]{"net/fabricmc/api/ModInitializer", "net/fabricmc/api/EnvType",
-          "net/fabricmc/api/Environment", "net/fabricmc/loader/api/entrypoint/PreLaunchEntrypoint", "com/metallum/Metallum"})
-        g.def(z, prefix, s);
-      Class<?> metallum = Class.forName("com.metallum.Metallum", false, g);
-      check(metallum.getClassLoader() == g, prefix + " Metallum fell back to the app loader");
-      if (prefix.startsWith("classes12111")) Class.forName("com.metallum.Metallum", true, g);  // new NopLogger()
-    }
-    Class<?> bump = Class.forName("com.metallum.agent.ShaderVersionBump");
-    java.lang.reflect.Method m = bump.getMethod("bump", String.class);
-    check(m.invoke(null, "#version 150\nvoid main(){}").equals("#version 330 core\nvoid main(){}"), "150 not raised");
-    check(m.invoke(null, "  #version 120 compatibility\r\nx").equals("#version 330 core\r\nx"), "profile not replaced");
-    for (String same : new String[]{"#version 330\nx", "#version 450 core\nx", "void main(){}", "#version 99999999999\n"})
-      check(m.invoke(null, same).equals(same), "changed: " + same);
-    check(m.invoke(null, (Object) null) == null, "null");
-    System.out.println("PASS: 1.21.11 and 26.2 Metallum load in the game loader; ShaderVersionBump resolves");
+    String prefix = "classes262iris/";
+    Game g = new Game(Probe.class.getClassLoader());
+    for (String s : new String[]{"net/fabricmc/api/ModInitializer", "net/fabricmc/api/EnvType",
+        "net/fabricmc/api/Environment", "net/fabricmc/loader/api/entrypoint/PreLaunchEntrypoint", "com/metallum/Metallum"})
+      g.def(z, prefix, s);
+    Class<?> metallum = Class.forName("com.metallum.Metallum", false, g);
+    if (metallum.getClassLoader() != g) throw new AssertionError(prefix + " Metallum fell back to the app loader");
+    System.out.println("PASS: 26.2 Metallum loads in the game loader");
   }
 }
 '''
@@ -141,9 +131,8 @@ with tempfile.TemporaryDirectory(prefix="cofre-metallum-test-") as directory:
     shutil.copy(PINNED, jar)
     before = run("python3", SCRIPT, "--check", jar)
     assert before.returncode == 1, "pinned Air jar no longer has the known gaps; revisit the repair"
-    for gap in ("ShaderVersionBump", "classes262iris/com/metallum/Metallum -> class net/fabricmc/api/ModInitializer",
-                "private com/metallum/agent/NopLogger.<init>()V"):
-        assert gap in before.stderr, f"--check missed: {gap}\n{before.stderr}"
+    assert "classes262iris/com/metallum/Metallum -> class net/fabricmc/api/ModInitializer" in before.stderr, before.stderr
+    assert "classes12111" not in before.stderr and "classes261/" not in before.stderr, "old class sets are checked"
     first = run("python3", SCRIPT, jar)
     assert first.returncode == 0, first.stdout + first.stderr
     repaired = jar.read_bytes()

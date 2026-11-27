@@ -1,9 +1,0 @@
-{
-  "name": "vanilla-26.3-mobileglues",
-  "loader": "vanilla",
-  "mods": [],
-  "renderer": "mobileglues",
-  "resolution": 1.0,
-  "launch": true,
-  "version": "26.3"
-}

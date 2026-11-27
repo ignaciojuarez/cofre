@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit capability facts from the exact Metallum jar shipped in the app."""
+"""Emit capability facts from the exact Metallum jar shipped in the app. Only Minecraft 26.2+ (what Cofre runs)."""
 import hashlib, json, os, sys, zipfile
 jar = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'upstream/air/JavaApp/libs/others/metallum_agent.jar')
 out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '..', 'artifacts/Payload/AngelAuraAmethyst.app/RendererManifest.json')
@@ -11,7 +11,7 @@ with zipfile.ZipFile(jar) as z:
         prefix = n.split('/', 1)[0]
         classes[prefix] = classes.get(prefix, 0) + 1
         key = prefix.removeprefix('classes')
-        mapping = {'12111_1_21_11':'1.21.11', '261':'26.1', '262':'26.2', '262iris':'26.2', '263':'26.3', '264':'26.4'}
+        mapping = {'262':'26.2', '262iris':'26.2', '263':'26.3', '264':'26.4'}
         version = next((v for p,v in mapping.items() if key.startswith(p)), None)
         if version:
             versions.add(version)

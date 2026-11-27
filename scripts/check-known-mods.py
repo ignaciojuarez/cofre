@@ -15,15 +15,15 @@ def where(mod: dict) -> str:
     scope = mod["scope"]
     if scope == "metal":
         value = "Metal"
-    elif scope == "anyRenderer":
-        value = "Any renderer"
+    elif scope == "vulkan":
+        value = "Vulkan"
     else:
-        value = "26.x on MobileGlues/ANGLE"
+        value = "Any renderer"
     conditions = []
     if mod.get("loaders"):
         conditions.append(", ".join(mod["loaders"]))
     versions = mod.get("gameVersions")
-    if versions and versions != ["26.x"]:
+    if versions:
         conditions.append(", ".join(versions))
     return value + (" (" + "; ".join(conditions) + ")" if conditions else "")
 

@@ -199,7 +199,7 @@ public struct ToggleRow: View {
     }
 }
 
-/// Row that shows a value and pushes or opens a menu ("Renderer · MobileGlues ›").
+/// Row that shows a value and pushes or opens a menu ("Renderer · Metal ›").
 public struct ValueRow: View {
     let title: Text, value: Text, accent: Bool, chevron: Bool
     public init(_ title: LocalizedStringKey, value: String, accent: Bool = false, chevron: Bool = true) {

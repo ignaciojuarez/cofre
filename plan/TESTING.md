@@ -6,7 +6,7 @@ Debug device builds can run a JSON scenario without UI taps. Copy a scenario int
 
 ```sh
 scripts/scenario.sh scripts/scenarios/vanilla-26.3.json
-scripts/scenario.sh scripts/scenarios/fabric-1.21.1-sodium.json --timeout 1200
+scripts/scenario.sh scripts/scenarios/fabric-26.2-sodium.json --timeout 1200
 ```
 
 The default device is `COFRE_DEVICE_UDID` from the local config. Use `--device` only for another authorized device. Scenarios live in `scripts/scenarios`; `name` is idempotent, `fresh` recreates it, and `pack` installs a Modrinth pack as its own instance. The script writes redacted evidence under `/tmp/cofre-scenarios/` and prints `PASS in-game` or the failing step.

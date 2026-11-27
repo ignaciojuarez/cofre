@@ -31,34 +31,38 @@ final class ModpackImportTests: XCTestCase {
 
     func testModrinthPackIsReadWithoutUnpacking() throws {
         let index = """
-        {"formatVersion": 1, "game": "minecraft", "name": "Cozy", "dependencies": {"minecraft": "1.21.1", "fabric-loader": "0.16.9"},
+        {"formatVersion": 1, "game": "minecraft", "name": "Cozy", "dependencies": {"minecraft": "26.2", "fabric-loader": "0.19.5"},
          "files": [{"path": "mods/a.jar", "hashes": {}, "downloads": [], "fileSize": 100},
                    {"path": "mods/server.jar", "hashes": {}, "downloads": [], "fileSize": 50, "env": {"client": "unsupported", "server": "required"}}]}
         """
         let summary = try ModpackImport.inspect(zip(["modrinth.index.json": index, "overrides/config/a.toml": "x=1"], name: "cozy.mrpack"))
         XCTAssertEqual(summary.kind, .modrinth)
         XCTAssertEqual(summary.name, "Cozy")
-        XCTAssertEqual(summary.gameVersion, "1.21.1")
+        XCTAssertEqual(summary.gameVersion, "26.2")
         XCTAssertEqual(summary.loader, .fabric)
-        XCTAssertEqual(summary.loaderVersion, "0.16.9")
+        XCTAssertEqual(summary.loaderVersion, "0.19.5")
         XCTAssertEqual(summary.downloads, 1)
         XCTAssertEqual(summary.downloadBytes, 100)
     }
 
     func testCurseForgePackInsideAFolderPicksNeoForgeNotForge() throws {
         let manifest = """
-        {"name": "Big", "minecraft": {"version": "1.21.1", "modLoaders": [{"id": "neoforge-21.1.77", "primary": true}]},
+        {"name": "Big", "minecraft": {"version": "26.2", "modLoaders": [{"id": "neoforge-26.2.0.93", "primary": true}]},
          "files": [{"projectID": 1, "fileID": 2, "required": true}, {"projectID": 3, "fileID": 4, "required": false}]}
         """
         let summary = try ModpackImport.inspect(zip(["Big/manifest.json": manifest, "Big/overrides/config/b.toml": "y"]))
         XCTAssertEqual(summary.kind, .curseForge)
         XCTAssertEqual(summary.loader, .neoforge)
-        XCTAssertEqual(summary.loaderVersion, "21.1.77")
+        XCTAssertEqual(summary.loaderVersion, "26.2.0.93")
         XCTAssertEqual(summary.downloads, 1)
     }
 
     func testOtherArchivesAreNamedNotImported() throws {
-        XCTAssertEqual(try ModpackImport.inspect(zip(["mmc-pack.json": #"{"components": [{"uid": "net.minecraft", "version": "1.20.1"}]}"#])).kind, .multiMC)
+        XCTAssertEqual(try ModpackImport.inspect(zip(["mmc-pack.json": #"{"components": [{"uid": "net.minecraft", "version": "26.3"}]}"#])).kind, .multiMC)
+        XCTAssertThrowsError(try ModpackImport.inspect(zip(["mmc-pack.json": #"{"components": [{"uid": "net.minecraft", "version": "1.20.1"}]}"#]))) {
+            XCTAssertEqual($0 as? ModpackImport.Failure, .unsupportedVersion("1.20.1"))
+            XCTAssertEqual($0.localizedDescription, "This pack is for Minecraft 1.20.1. Cofre runs Minecraft 26.2 and newer.")
+        }
         XCTAssertEqual(try ModpackImport.inspect(zip(["cofre.json": "{}", "mods/a.jar": "a"])).kind, .cofreInstance)
         XCTAssertEqual(try ModpackImport.inspect(zip(["mods/a.jar": "a", "config/a.toml": "b"])).kind, .plain)
         XCTAssertThrowsError(try ModpackImport.inspect(zip(["level.dat": "x", "db/CURRENT": "y"]))) { XCTAssertEqual($0 as? ModpackImport.Failure, .bedrockWorld) }

@@ -49,24 +49,6 @@ extern NSMutableArray<NSDictionary *> *remoteVersionList;
 static UIWindow *cofreLaunchOverlayWindow;
 static NSString *const CofreRequestedLoaderKey = @"cofreRequestedLoader";
 
-static NSArray<NSNumber *> *CofreBundledJavaMajors(void) {
-  NSString *root = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"java_runtimes"];
-  NSArray<NSString *> *entries = [NSFileManager.defaultManager contentsOfDirectoryAtPath:root error:nil];
-  NSMutableArray<NSNumber *> *majors = [NSMutableArray array];
-  NSRegularExpression *pattern = [NSRegularExpression regularExpressionWithPattern:@"^java-([0-9]+)-openjdk$"
-                                                                                options:0 error:nil];
-  for (NSString *entry in entries) {
-    NSTextCheckingResult *match = [pattern firstMatchInString:entry options:0 range:NSMakeRange(0, entry.length)];
-    if (!match) continue;
-    NSString *path = [root stringByAppendingPathComponent:entry];
-    BOOL directory = NO;
-    if (![NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&directory] || !directory) continue;
-    NSInteger major = [[entry substringWithRange:[match rangeAtIndex:1]] integerValue];
-    if (major > 0) [majors addObject:@(major)];
-  }
-  return [majors sortedArrayUsingSelector:@selector(compare:)];
-}
-
 static void (^cofreLaunchEventHandler)(CofreLaunchEvent, double, NSString *);
 static atomic_bool cofreAwaitingFirstDrawable;
 static atomic_bool cofreLaunchFailurePending;
@@ -313,7 +295,7 @@ static void CofrePerfLogStart(SurfaceViewController *surface) {
   if (!CofrePerfLoggingRequested()) return;
   if (!cofrePerfQueue) cofrePerfQueue = dispatch_queue_create("com.ignacio.cofre.perf", DISPATCH_QUEUE_SERIAL);
   // Air's HUD timer drains pojavGetAndResetFps(). Cofre owns that read while
-  // logging so GL (ANGLE/MobileGlues) and Air's Vulkan fallback are not lost.
+  // logging so Vulkan frames are counted too.
   CofrePerfDisableAirStatsTimer(surface);
   NSString *renderer = [PLProfiles resolveKeyForCurrentProfile:@"renderer"];
   NSString *environmentRenderer = NSProcessInfo.processInfo.environment[@"AMETHYST_RENDERER"];
@@ -1321,50 +1303,15 @@ static NSString *CofreProfileFieldForPreference(NSString *key) {
   NSString *global = getPrefObject(@"video.renderer");
   NSString *pick = ((id (*)(id, SEL, id, id, id))objc_msgSend)(entry, resolve, profile, metadata, global ?: @"auto");
   if (!pick.length) {
-    CofreLaunchFailed(@"Cofre could not resolve this instance's renderer. Reopen Cofre and try again.");
+    CofreLaunchFailed(@"This Minecraft version isn't supported. Cofre runs Minecraft 26.2 and newer.");
     return NO;
   }
-  NSString *library = [pick isEqual:@"auto"] ? @"libtinygl4angle.dylib" : pick;
+  NSString *library = pick;
   NSString *libraryPath = [[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks"] stringByAppendingPathComponent:library];
   if (![NSFileManager.defaultManager fileExistsAtPath:libraryPath]) {
     NSLog(@"[Cofre] renderer unavailable: %@", library);
     CofreReportLaunchFailure(CofreLaunchEventRendererUnsupported, @"The selected renderer is not available in this build.");
     return NO;
-  }
-  SEL javaResolve = NSSelectorFromString(@"javaRuntimeDecisionForProfile:metadata:renderer:availableJavaMajors:");
-  if (![entry respondsToSelector:javaResolve]) {
-    CofreLaunchFailed(@"Cofre could not validate the Metal Java runtime. Reopen Cofre and try again.");
-    return NO;
-  }
-  NSDictionary *javaDecision = ((id (*)(id, SEL, id, id, id, id))objc_msgSend)(
-      entry, javaResolve, profile, metadata, pick, CofreBundledJavaMajors());
-  NSString *javaAction = javaDecision[@"action"];
-  if ([javaAction isEqualToString:@"unsupportedSelection"]) {
-    CofreLaunchFailed([NSString stringWithFormat:
-        @"Metal needs Java %@ or newer, but this instance selects Java %@. Choose Auto in its Java settings.",
-        javaDecision[@"minimum"], javaDecision[@"selected"]]);
-    return NO;
-  }
-  if ([javaAction isEqualToString:@"unavailable"]) {
-    NSNumber *minimum = javaDecision[@"minimum"] ?: @22;
-    CofreLaunchFailed([NSString stringWithFormat:
-        @"Metal needs Java %@ or newer, but this build has no bundled runtime that can start it.", minimum]);
-    return NO;
-  }
-  if ([javaAction isEqualToString:@"use"]) {
-    NSNumber *major = javaDecision[@"major"];
-    // SurfaceViewController reads this minimum when starting the JVM. Only
-    // change the launch copy; the version file and user's profile stay intact.
-    NSMutableDictionary *java = [metadata[@"javaVersion"] mutableCopy] ?: [NSMutableDictionary dictionary];
-    java[@"majorVersion"] = major;
-    metadata[@"javaVersion"] = java;
-    if ([javaDecision[@"selected"] integerValue] > 0) {
-      NSLog(@"[Cofre] Metal Java runtime: using selected Java %@ (game requires Java %@)",
-            major, javaDecision[@"required"]);
-    } else {
-      NSLog(@"[Cofre] Metal Java override: auto selected bundled Java %@ (game requires Java %@)",
-            major, javaDecision[@"required"]);
-    }
   }
   BOOL explicit = [profile[@"renderer"] isKindOfClass:NSString.class]
       && [profile[@"renderer"] length] && ![profile[@"renderer"] isEqual:@"auto"]
@@ -1372,7 +1319,7 @@ static NSString *CofreProfileFieldForPreference(NSString *key) {
   // Cofre stores friendly renderer IDs, while Air's launch path requires the
   // actual dylib filename. Canonicalize explicit picks too: Metal otherwise
   // stays "metallum", so Air never sets AMETHYST_METAL and Fabric falls back
-  // to ANGLE before MetalUniversal can create its device.
+  // to OpenGL before MetalUniversal can create its device.
   BOOL needsRendererCanonicalName = explicit && ![profile[@"renderer"] isEqual:pick];
   if (!explicit || needsRendererCanonicalName) {
     if ([pick isEqual:@"auto"]) {
@@ -1398,13 +1345,11 @@ static NSString *CofreProfileFieldForPreference(NSString *key) {
   return YES;
 }
 
-// Settings › Resolution keeps the picked size in Cofre's defaults; Air reads video.resolution at launch. MobileGlues'
-// FSR stays off: its upscale shader is desktop GLSL 4.50, which ANGLE on iOS rejects, so the screen stays black.
+// Settings › Resolution keeps the picked size in Cofre's defaults; Air reads video.resolution at launch.
 - (void)applyResolution {
   NSNumber *picked = [NSUserDefaults.standardUserDefaults objectForKey:@"cofre.render.scale"];
   if (picked) setPrefObject(@"video.resolution", @(picked.doubleValue * 100));
-  setPrefObject(@"mobileglues.fsr1_setting", @0);
-  NSLog(@"[Cofre] resolution %.0f%% fsr=off", getPrefFloat(@"video.resolution"));
+  NSLog(@"[Cofre] resolution %.0f%%", getPrefFloat(@"video.resolution"));
 }
 // Air's Java launcher sets Minecraft to Chinese (lang:zh_cn) when options.txt has no language, so write the
 // phone's language first. Only when none is set: after that the game owns options.txt.
@@ -1415,13 +1360,10 @@ static NSString *CofreProfileFieldForPreference(NSString *key) {
   if ([text hasPrefix:@"lang:"] || [text containsString:@"\nlang:"]) return;
 
   NSString *game = metadata[@"inheritsFrom"] ?: metadata[@"id"] ?: @"";
-  NSArray<NSString *> *parts = [game componentsSeparatedByString:@"."];
-  // 1.10 and older need "en_US"; lowercase crashes the oldest versions.
-  BOOL legacy = [parts.firstObject isEqualToString:@"1"] && parts.count > 1 && parts[1].integerValue < 11;
   NSLocale *locale = [NSLocale localeWithLocaleIdentifier:NSLocale.preferredLanguages.firstObject ?: @"en-US"];
   NSString *language = locale.languageCode.lowercaseString ?: @"en";
   NSString *region = locale.countryCode ?: ([language isEqualToString:@"en"] ? @"us" : language);
-  region = legacy ? region.uppercaseString : region.lowercaseString;
+  region = region.lowercaseString;
   NSString *lang = [NSString stringWithFormat:@"lang:%@_%@", language, region];
 
   [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent

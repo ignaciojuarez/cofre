@@ -13,6 +13,8 @@ live next to this file; this one links to them. Update the status here whenever 
 - **No redundancy.** If the game has it, Cofre says "Change this in game" instead of copying it.
 - **Own Air when owning is simpler** ([own-air](own-air.md)). Air stays the engine.
 - **Clean objects, no extra layers, ponytail.** One small Swift type per domain, in CofreKit.
+- **Minecraft 26.2+ only, on Metal or Vulkan** (Ignacio, 2026-11-26). Older versions need OpenGL translation and
+  don't run well, so Cofre doesn't offer, import or launch them; old instances show as Unsupported (export/delete).
 
 ## 🎯 Now: approved features (from the design draft)
 
@@ -44,15 +46,15 @@ Z's variations, recommended picks taken (all approved):
 - **Mod compatibility with the renderer (AH):** built and simulator-tested (`ContentCompatibility` in
   `CofreKit/Compatibility.swift`); device markers `[Cofre] compat …` not yet checked.
   - ✅ a "Not on Metal · 26.3" badge on search rows, mod pages and installed rows (mods and shader packs);
-  - ✅ a warning before Get (mods, and shader packs on MobileGlues or on Metal without Iris);
+  - ✅ a warning before Get (mods, and shader packs on Vulkan or on Metal without Iris);
   - ✅ a Play-time sheet ("Iris doesn't run here", with Turn off and play / Play anyway). It reads the instance's
-    folder, so it holds for any instance, and it also covers an active shader pack on MobileGlues (Turn off uses
+    folder, so it holds for any instance, and it also covers an active shader pack on Vulkan (Turn off uses
     the shader mod's own switch).
 - **Servers on the real engine:** W's UI (`1cb801d`) plus V's engine (`1feffeb`, `84f1e3d`, now in `CofreKit/Servers.swift`). Built and Mac-tested; needs a device check:
   - ping, join, copy, remove and discover are wired (`c1f7e99`); a duplicate is the same host and port (`play.x` = `play.x:25565`);
-  - SRV records: ping looks them up; quick play (1.20+) leaves it to the game; older versions get the SRV target as `--server`/`--port`;
+  - SRV records: ping looks them up; quick play leaves it to the game;
   - `cofre://join` without a card offers Add + Join (device-tested, B-008);
-  - a world's Play uses quick play (`--quickPlaySingleplayer`, 1.20+);
+  - a world's Play uses quick play (`--quickPlaySingleplayer`);
   - server-card installs use the Import pack path (rollback, the real instance ID) and save the server to the new instance (bridge review B2).
   - Device markers: `[Cofre] server saved profile=… address=…`, `[Cofre] server quick play instance=… args=…`, `[Cofre] pack import done instance=… server=…`.
 - **CofreKit migration:** started in `c379b09`, with servers moved in first.
@@ -90,11 +92,10 @@ Z's variations, recommended picks taken (all approved):
 | Issue | Plan |
 |---|---|
 | Changing Graphics, mipmaps or resource packs mid-game crashes Metal (Metallum reload; binary only) | The crash screen explains it (`ea3be34`); set them before launch; report upstream |
-| On MC 26.3, Metal runs no Iris or Sodium (Metallum supports Iris only on 26.2, Sodium on 1.21.11 and 26.2); Distant Horizons needs GL | Crash naming (`e2fa287`) + AH's warnings |
+| On MC 26.3, Metal runs no Iris or Sodium (Metallum supports both only on 26.2); Distant Horizons needs GL | Crash naming (`e2fa287`) + AH's warnings |
 | Metallum writes a log line per draw call (7 MB in 3 minutes), which likely costs FPS | Find a log-level switch or filter (performance #4) |
 | Touch overlay checks for "menu open" 10 times a second | An Air hook folded into an existing patch |
-| Metal on 1.21.11 is a black screen: the bundled Metallum lists 1.21.11, but Air loads its agent only for Minecraft 26+ | Auto uses explicit MobileGlues for modern 1.20.5+ versions; keep Metal gated to 26+ until Air's agent gate is changed |
-| MobileGlues FSR turns the screen black: its upscale shader is desktop GLSL 4.50, which ANGLE on iOS rejects | Cofre keeps FSR off (`mobileglues.fsr1_setting = 0` at launch); report upstream to Air/MobileGlues |
+| Vulkan (Mojang's backend → MoltenVK) is now the only non-Metal renderer: modded instances without the Metal kit, Forge, Quilt and Fabric 26.3 run on it, but it has no device run yet | Device check: `scripts/scenarios/bench-vanilla-26.3-vulkan.json` must log `Using graphics backend Vulkan` |
 | Settings changed in game used to be overwritten at launch | ✅ `0e18921`: the game owns VSync, FPS and language |
 | Game untouchable for 45 s after launch | ✅ `aace89e` + the launch state machine `ff659d2` |
 
@@ -134,7 +135,7 @@ Z's variations, recommended picks taken (all approved):
 | 1 | JVM/JIT: signed natives overlay, detach the debugger after blessing (default once A/B passes), 192–256 MB code cache, compact object headers, GC and thread-QoS A/B, JDK 25 build we own | 🚧 switches built (`EngineOptions`), outside-bundle libraries logged · A/B on device next |
 | 2 | Backends: **Cofre Metallum** fork (cut per-draw logging, memory climb, mid-game reload crash, pipeline cache, pacing, MetalFX) + **Mojang Vulkan → MoltenVK** co-primary + SDL3 for 26.3+ | 🚧 Cofre Metallum builds for 26.2/26.3 (macOS-verified); Vulkan in the picker · iOS runs next; pipeline cache, pacing, MetalFX after numbers |
 | 3 | Mods on 26.x: Sodium 0.9 / Distant Horizons 3.1 on both backends, NeoForge on Vulkan without the Connector kit | 🎯 |
-| 4 | Picker: Metal · Vulkan · OpenGL fallback; versions before 26.2 under a "Not optimized" disclosure | ✅ `5dd44f5` `1b6fd4d` |
+| 4 | Picker: Metal · Vulkan only; versions before 26.2 removed (picker, new instance, pack/server-card/instance import, launch); old instances show Unsupported. ANGLE, MobileGlues, Zink, GL4ES, Graft and the 1.21.11/26.1 Metal paths are gone | ✅ `5dd44f5` `1b6fd4d` + this change · 🔜 device check |
 
 Done already: the frame rate is the game's (`0e18921`), and ProMotion's 30–120 Hz range is on.
 
@@ -205,16 +206,8 @@ Done already: the frame rate is the game's (`0e18921`), and ProMotion's 30–120
   - update notifications;
   - LAN server scan and ping history;
   - world thumbnails and stats.
-- **Might do: shaders on MobileGlues** 💤
-  - Found 2026-10-30 (iPhone 17 Pro): Complementary Reimagined r5.9.3 with Iris 1.8.14 on NeoForge 1.21.1 fails at pipeline creation (`Draw buffers [0, 1] Status: 36054`, incomplete attachment). Iris turns shaders off and only says so in one chat line.
-  - Why there's no up-front "not supported" warning: MobileGlues reports OpenGL 4.0 to the game, while the real context is ANGLE on Metal with OpenGL ES 3.0. Iris's capability check passes.
-  - Likely cause (unverified): float colour targets (RGBA16F, R11F_G11F_B10F) can't be drawn into on this ES 3.0 context.
-  - Steps:
-    1. Test 3–4 packs (light, Complementary-style, heavy) to learn which ones work.
-    2. Then warn before shaders are turned on with MobileGlues, or mark known-good packs in the shader search.
-       ✅ A warning now shows for every shader pack on MobileGlues (Get, Installed and the Play-time sheet); narrow
-       it once step 1 finds packs that work.
-    3. Report the error to MobileGlues.
+- ~~**Might do: shaders on MobileGlues**~~ ❌ MobileGlues is gone (26.2+ on Metal or Vulkan only). Shaders wait for
+  Iris's successor Aperture ([ideal-engine](ideal-engine.md) Phase 3).
 - **P3 (skip):**
   - news, marketplace and Realms promos;
   - creator social feeds;

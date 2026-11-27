@@ -109,8 +109,11 @@ public enum ModpackImport {
 
     public enum Failure: LocalizedError, Sendable, Equatable {
         case notAZip, bedrockWorld, javaWorld, modFile, unsupportedFormat, tooBig, invalidPack(String), invalidLink, curseForgePage
+        case unsupportedVersion(String)
         public var errorDescription: String? {
             switch self {
+            case .unsupportedVersion(let version):
+                "This pack is for Minecraft \(version). Cofre runs Minecraft \(VersionManifest.minimumSupported) and newer."
             case .notAZip: "This file isn't a .mrpack or .zip. It may be damaged or still downloading."
             case .bedrockWorld: "This is a Bedrock world. Cofre plays Java Edition."
             case .javaWorld: "This is a world, not a modpack. Add it from an instance's Worlds."
@@ -209,6 +212,9 @@ public enum ModpackImport {
             summary = Summary(kind: .plain)
         } else {
             throw Failure.unsupportedFormat
+        }
+        if let version = summary.gameVersion, !VersionManifest.isSupported(version) {
+            throw Failure.unsupportedVersion(version)
         }
         summary.unpackedBytes = unpacked
         return summary
