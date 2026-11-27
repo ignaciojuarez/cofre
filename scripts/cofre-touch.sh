@@ -13,6 +13,8 @@ OUT=${1:-$WORK/cofre-touch.jar}
 VERSIONS=("26.2 e1727c77c55b6a2eba6017591e866a02f3f5cb8d" "26.3 8696584e8d2da5726487597e6c5777480387ec22")
 MIXIN=https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar
 MIXIN_SHA256=03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c134f5d
+# Libraries javac needs to read the Minecraft signatures the mod touches (compile-time only, never bundled).
+LIBS="jspecify fastutil datafixerupper"
 
 is25() { [[ -x "$1/bin/javac" ]] && "$1/bin/java" -version 2>&1 | grep -q 'version "25'; }
 for home in "${JAVA_HOME:-/nonexistent}" /opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home \
@@ -27,15 +29,26 @@ fetch() {
   [[ "$(shasum -a "$3" "$2" | cut -d' ' -f1)" == "$4" ]] || { rm -f "$2"; echo "Hash mismatch: $1" >&2; exit 1; }
 }
 mkdir -p "$WORK"
+SOURCES=()
+while IFS= read -r f; do SOURCES+=("$f"); done < <(find "$SRC/src" -name '*.java' | sort)
 fetch "$MIXIN" "$WORK/mixin.jar" 256 "$MIXIN_SHA256"
 for entry in "${VERSIONS[@]}"; do
   read -r mc sha <<<"$entry"
   fetch "https://piston-meta.mojang.com/v1/packages/$sha/$mc.json" "$WORK/$mc.json" 1 "$sha"
   read -r url csha < <(python3 -I -c 'import json,sys; c=json.load(open(sys.argv[1]))["downloads"]["client"]; print(c["url"], c["sha1"])' "$WORK/$mc.json")
   fetch "$url" "$WORK/client-$mc.jar" 1 "$csha"
+  cp="$WORK/client-$mc.jar:$WORK/mixin.jar"
+  while read -r name lurl lsha; do
+    fetch "$lurl" "$WORK/$name" 1 "$lsha"
+    cp="$cp:$WORK/$name"
+  done < <(python3 -I -c 'import json,sys
+for l in json.load(open(sys.argv[1]))["libraries"]:
+    a = l.get("downloads", {}).get("artifact")
+    if a and l["name"].split(":")[1] in sys.argv[2].split():
+        print(a["path"].rsplit("/", 1)[1], a["url"], a["sha1"])' "$WORK/$mc.json" "$LIBS")
   rm -rf "$WORK/classes-$mc"
-  "$JAVA_HOME/bin/javac" --release 21 -nowarn -proc:none -encoding UTF-8 -cp "$WORK/client-$mc.jar:$WORK/mixin.jar" \
-    -d "$WORK/classes-$mc" $(find "$SRC/src" -name '*.java' | sort)
+  "$JAVA_HOME/bin/javac" --release 21 -nowarn -proc:none -encoding UTF-8 -cp "$cp" \
+    -d "$WORK/classes-$mc" "${SOURCES[@]}"
 done
 
 mkdir -p "$(dirname "$OUT")"
