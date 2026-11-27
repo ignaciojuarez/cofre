@@ -1,6 +1,6 @@
 # Mods search filters: design proposal
 
-Source: Claude design pass, 2026-10-30. Not yet implemented when written.
+Design notes, 2026-10-30, unverified unless marked. Not yet implemented when written.
 
 User requirements:
 - One Filters button and one filters sheet shared by Mods, Modpacks, Shaders and Resource Packs; each kind has its own fields.

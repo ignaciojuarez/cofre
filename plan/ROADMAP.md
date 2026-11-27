@@ -3,7 +3,7 @@
 The single list of everything planned, in progress, waiting on a decision, or saved for later. Detailed plans
 live next to this file; this one links to them. Update the status here whenever work lands.
 
-✅ done · 🚧 in progress · 🎯 next (approved) · 🤔 needs Ignacio's decision · 💤 later · ❌ dropped
+✅ done · 🚧 in progress · 🎯 next (approved) · 🤔 needs a maintainer decision · 💤 later · ❌ dropped
 
 ## Principles
 
@@ -29,12 +29,12 @@ same step.
 | 6a | **Over-the-air updates** | Play banner checks GitHub Releases once per launch and installs signed IPA via manifest | ✅ |
 | 6 | **Downloads and versions** | A downloads strip on Play, resume/retry, background downloads, disk-space preflight, a version picker (releases/snapshots) and loader version list | 🚧 Built and Mac-tested (`CofreKit/Downloads.swift`, `VersionManifest.swift`): the queue survives relaunch (journal + resume data), big downloads on cellular ask (Download now / Wait) and start on Wi‑Fi, disk check in the version picker and before launch, snapshots switch, loader change from instance detail. Device markers `[Cofre] downloads …` not yet checked |
 | 7 | **Modpack import + Files** | Import `.mrpack`/`.zip` from a file or link with staged rollback, "Open in Cofre" from Files and the share sheet | 🚧 Built and Mac-tested (`ModpackImport`: receive, inspect, links, rollback; Air still downloads mods and installs the loader, now off the main thread). Needs a device check: `[Cofre] pack import done` |
-| 8 | ~~iOS niceties~~ | ❌ Not in the launcher (Ignacio): no heat/Low Power banner or power-saving switches. Big-download Wi-Fi gating stays in Downloads | — |
+| 8 | ~~iOS niceties~~ | ❌ Not in the launcher: no heat/Low Power banner or power-saving switches. Big-download Wi-Fi gating stays in Downloads | — |
 | 9a | **Own Modrinth client** | Mod pages show instance-matching versions first, then merge the complete Modrinth catalog in the background; the page path never asks Air for Modrinth versions | ✅ |
 | 9 | **Engine seam** | Dissolve `CofreBackendAdapter`, the facade protocols and `MockBackend` into CofreKit + the Air bridge | 🎯 |
 | 10 | **Rich mod pages** | Rendered About, Gallery with a full-screen viewer, video cards, links, changelog in Versions; one `ProjectPage` for Modrinth and CurseForge ([rich-mod-pages](rich-mod-pages.md)) | 🚧 Approved 2026-10-30; steps 1–2 in progress |
 
-Z's variations, recommended picks taken (Ignacio: "I like it all"):
+Z's variations, recommended picks taken (all approved):
 - instances in sections with ★ Favorites first;
 - packs and shaders "In use" read-only from the game;
 - the Performance pack goes into a copy.
@@ -62,12 +62,12 @@ Z's variations, recommended picks taken (Ignacio: "I like it all"):
 
 | Topic | Question |
 |---|---|
-| **Performance presets** | 💤 Maybe later, not in the launcher for now (Ignacio): the game's own Video Settings own quality and frame rate, and a second set of switches adds room for bugs. Was: Quality / Balanced / Battery tiles, heat-aware lowering, Performance pack ([performance](performance.md), design-draft §6) |
+| **Performance presets** | 💤 Maybe later, not in the launcher for now: the game's own Video Settings own quality and frame rate, and a second set of switches adds room for bugs. Was: Quality / Balanced / Battery tiles, heat-aware lowering, Performance pack ([performance](performance.md), design-draft §6) |
 | Design draft open questions (1–8) | Settings › Game and Renderer as "defaults for new instances"? Undo toast instead of confirm for world delete? ~~Shader-crash "Turn shaders off"~~ ✅ yes, built in `5824a14`. Heat-aware on by default? Performance pack on 26.x? Notes and groups in `cofre.json`? Wait for Wi-Fi above 200 MB? `.mcworld` error only? |
-| Auto-triage | ⏸ Ignacio: not yet. Report bundle + Share stay; sending, triage and agent PRs wait |
+| Auto-triage | ⏸ Not yet. Report bundle + Share stay; sending, triage and agent PRs wait |
 | ✕ in menus | Change the icon to "← Back"? |
 | Companion state mod | An optional tiny Fabric mod that reports exact game state (flying, swimming, which screen is open). Low priority |
-| Public release | Our own Azure app for Microsoft sign-in; Metallum license and provenance; GitHub publishing (needs approval) ([PUBLIC_RELEASE](PUBLIC_RELEASE.md)) |
+| Public release | Our own Azure app for Microsoft sign-in; Metallum license and provenance; GitHub publishing (needs approval) |
 
 ## Decided against (for now)
 
@@ -122,7 +122,7 @@ Z's variations, recommended picks taken (Ignacio: "I like it all"):
 - 🎯 Next: share a report from the crash screen (area 3).
 - 💤 Later:
   - crash-safe recovery: back up before loader or content changes, last-known-good profile, quarantine a bad mod;
-  - auto-triage steps 3–4 (Mac mini routine, then agent PRs).
+  - auto-triage steps 3–4 (a scheduled triage routine, then draft fix PRs).
 
 ## Performance: Minecraft 26.2+ only ([ideal-engine](ideal-engine.md))
 
@@ -168,11 +168,11 @@ Done already: the frame rate is the game's (`0e18921`), and ProMotion's 30–120
   - input (AA);
   - launch (AB, applied as AG's state machine);
   - settings ownership (AF).
-- 🎯 Still to rerun one at a time (GPT rate limits) and apply:
+- 🎯 Still to rerun one at a time and apply:
   - bridge, backend and prefs (AC);
   - SwiftUI app, tests and scripts (AD).
 
-## Release and distribution ([PUBLIC_RELEASE](PUBLIC_RELEASE.md))
+## Release and distribution
 
 - 🤔 Public-release blockers:
   - an Azure app plus Mojang API approval;
@@ -182,8 +182,8 @@ Done already: the frame rate is the game's (`0e18921`), and ProMotion's 30–120
   - rebuild with the lake art;
   - notarize;
   - Windows build.
-- 💤 Invite flow and hosting on GitHub Releases. Never cofre.site; never mention iloader.
-- 💤 CurseForge key through `request_secret`. Until then CurseForge search shows "needs a key".
+- 💤 Hosting the IPA on GitHub Releases. Link only to the project's GitHub Pages site; point to our Terminal command for pairing.
+- 💤 CurseForge key entry in the app. Until then CurseForge search shows "needs a key".
 
 ## Later (from [missing-features](missing-features.md))
 
@@ -197,7 +197,7 @@ Done already: the frame rate is the game's (`0e18921`), and ProMotion's 30–120
   - Java runtimes on demand;
   - Swift 6 language mode.
 - **P2:**
-  - FPS overlay 💤: the old Air performance HUD toggle didn't work and was removed (Ignacio, 2026-10-30). If it comes
+  - FPS overlay 💤: the old Air performance HUD toggle didn't work and was removed (2026-10-30). If it comes
     back, put it in Cofre's in-game menu, not Settings;
   - widgets and Live Activity for downloads and launch;
   - Game Center (optional);
@@ -223,10 +223,6 @@ Done already: the frame rate is the game's (`0e18921`), and ProMotion's 30–120
 
 ## How work runs
 
-- Logic goes to GPT agents and design to Claude agents. At most 6 at once, and GPT runs 2–3 at a time to stay under its rate limit.
-- The checkout is shared:
-  - commit through a temporary index, then `git reset -- <files>`;
-  - take the `.work/.build-lock` before building;
-  - for device builds while others have work in progress, build from a clean worktree (`run.sh` uses `cd -P`).
-- Install only through `scripts/run.sh` (device set in the local config). Local commits only; publishing needs approval.
-- A weekly upstream report runs as a T3 scheduled task ([UPSTREAM_STRATEGY](UPSTREAM_STRATEGY.md)).
+- Take the `.work/.build-lock` before building (AGENTS.md rule 5). For device builds while others have work in progress, build from a clean worktree (`run.sh` uses `cd -P`).
+- Install only through `scripts/run.sh` (device set in the local config).
+- A weekly upstream report runs as a scheduled job ([UPSTREAM_STRATEGY](UPSTREAM_STRATEGY.md)).

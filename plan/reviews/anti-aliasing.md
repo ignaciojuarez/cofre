@@ -1,6 +1,6 @@
 # Looking good at 50% resolution
 
-Source: Gemini research pass, 2026-10-31, with Cofre-side checks noted. Goal: play at 50% on the iPhone 17 Pro (2622×1206 → 1311×603) for FPS, heat and battery, without the image going muddy.
+Research notes, 2026-10-31, unverified unless marked, with Cofre-side checks noted. Goal: play at 50% on the iPhone 17 Pro (2622×1206 → 1311×603) for FPS, heat and battery, without the image going muddy.
 
 ## Ranked options
 

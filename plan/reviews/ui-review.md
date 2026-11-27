@@ -13,21 +13,18 @@ Read-only review, 2026-10-29. Scope: `cofre/app/UI`, `cofre/tools/llave/App/Sour
 | `swift test` (macOS, scratch path in `/tmp`) | ✅ 2/2 passed |
 | Headless Chromium screenshots of `docs/index.html` at 360, 768 and 1280 px | ✅ No overflow at 360. Layout matches the tokens. |
 | Contrast of the site and app token pairs (WCAG 2.x) | Everything passes AA **except the Emerald accent's button text, at 4.38:1** (#12). |
-| `whois -h whois.nic.site cofre.site` | **"Domain cofre.site is available for registration"** (#1) |
+| Pairing link domain | The pairing link pointed at a domain the project didn't control (#1). Since fixed: links now point to the project's GitHub Pages site. |
 | HTTP status of every external link | The upstream, Apple and idevice links return 200. All `github.com/ignaciojuarez/cofre/...` links return 404 because they're still placeholders. |
-| Search for "iloader" | It doesn't appear in any shipped Cofre file. Details are in the iloader section near the end. |
+| Search for third-party pairing tool names | None appear in any shipped Cofre file. |
 
 ---
 
 ## Critical
 
-### 1. The app sends users to an unregistered domain to get a `curl … | sh` command — CONFIRMED
-- **Where:** `app/UI/Sources/CofreUI/CofreUI.swift:33` (`https://cofre.site/pair`), shown at `Screens/Shared.swift:175` ("The command is at **cofre.site/pair**"), shared to the Mac at `Shared.swift:182` ("Send to Mac"), and in Settings → JIT & Java through `PairingGuide` (`SettingsScreen.swift:229`). Screenshot: `cofre-design/system/screens/iphone-setup-pairing.png`.
-- **What the user experiences:** Today the link is dead. Anyone can register `cofre.site` and serve their own Terminal command. The app, the site and the README all train non-technical users to paste whatever command that page shows. That is a full compromise of their Mac, and through the pairing record, of their iPhone.
-- **Fix:**
-  - Before any build ships, register `cofre.site` and add `docs/CNAME`.
-  - Or point `CofreLinks.pairing` at a URL you already control, such as `https://ignaciojuarez.github.io/cofre/pair/`.
-  - Add a unit test that fails if `CofreLinks.pairing.host` isn't on an allowlist.
+### 1. The app sent users to a domain the project didn't control to get a `curl … | sh` command — CONFIRMED (fixed)
+- **Where:** `CofreLinks.pairing`, shown in the pairing step of setup and in Settings → JIT & Java through `PairingGuide`.
+- **What the user experienced:** The link was dead, and anyone who took over that domain could serve their own Terminal command to non-technical users who are told to paste it. That is a full compromise of their Mac, and through the pairing record, of their iPhone.
+- **Fix (done):** Point `CofreLinks.pairing` at the project's own GitHub Pages URL, and fail a unit test if any link's host isn't on an allowlist.
 
 ## High
 
@@ -129,7 +126,7 @@ Read-only review, 2026-10-29. Scope: `cofre/app/UI`, `cofre/tools/llave/App/Sour
 - **Where:** The global banner shows the raw `localizedDescription` (`CofreUI.swift:98-104`). A JIT failure shows only that message (`SetupFlow.swift:231`, `SettingsScreen.swift:220`). A launch failure offers only Close and Copy log (`LaunchScreen.swift:80`, `:97-98`).
 - **What the user experiences:** An error with no way forward. The README's five-point JIT checklist never appears in the app.
 - **Fix:** Map the failing `JITStep.Kind` to copy:
-  - `.pairing`: "Your key may be stale. Run the Mac step again: cofre.site/pair."
+  - `.pairing`: "Your key may be stale. Run the Mac step again (the Terminal command on the Cofre site)."
   - `.vpn`: "Turn off other VPNs (work, ad blocker), then try again."
   - `.diskImage`: "Connect to Wi-Fi. After a restart, JIT needs internet once."
   - `.debugger`: "Check Developer Mode is on."
@@ -204,9 +201,7 @@ Read-only review, 2026-10-29. Scope: `cofre/app/UI`, `cofre/tools/llave/App/Sour
 
 ### 21. Broken links and placeholders in the README — CONFIRMED
 - **Broken:** `README.md:187` links `tools/readme-art.html` and `:194` links `FACTS.md`. Both actually live under `site/` (`site/tools/…`, `site/FACTS.md`).
-- **Missing file:** `.github/ISSUE_TEMPLATE/invite.yml` doesn't exist. The "Request an invite" link (`README.md:6`, `docs/app.js:5`) depends on it.
 - **Placeholders:** Every `ignaciojuarez/cofre` URL returns 404 (documented), along with Llave's `getCofre` (`ContentView.swift:16`) and the mock's `sourceURL`.
-- **PLAUSIBLE:** A GitHub-issue invite requires a GitHub account, and the issue is public, so "tell us who you are" ends up on a public page. Use a private form or email for invites.
 
 ### 22. The Mod page "Share" button shares the icon image — CONFIRMED
 - **Where:** `ModsScreen.swift:101`. If `iconURL` is set, that's what gets shared. CurseForge projects fall back to a Modrinth URL. Also, `ColumnHeader("")` (`:100`) gives VoiceOver an empty heading.
@@ -261,14 +256,9 @@ Read-only review, 2026-10-29. Scope: `cofre/app/UI`, `cofre/tools/llave/App/Sour
 
 ---
 
-## iloader mentions
+## Third-party pairing tool mentions
 - **Shipped Cofre files (app, Llave, site, README, `PAIRING.md`):** none ✅
-- **Mentions that need cleanup:**
-  - `upstream/air/METAL_TUTORIAL.txt:29`, an upstream doc. Make sure it isn't copied into the app bundle.
-  - The approved mockups: `launcher-plan/ui/index.html:362` and `cofre-design/system/ipad.html:460` ("Get iloader").
-  - `launcher-plan/PLAN.md:68` and `:88`.
-
-  Update the mockups so nobody copies the old step back in.
+- **Mentions that needed cleanup:** an upstream Air doc (make sure it isn't copied into the app bundle), the early mockups and `PLAN.md`. The mockups and plan now describe Cofre's own Terminal command, so nobody copies the old step back in.
 
 ---
 
@@ -288,7 +278,7 @@ Read-only review, 2026-10-29. Scope: `cofre/app/UI`, `cofre/tools/llave/App/Sour
 
 ## Top 5 to fix first
 
-1. **#1: Register `cofre.site`, or repoint `CofreLinks.pairing` to a domain you control,** before any build leaves the Mac.
+1. **#1: Point `CofreLinks.pairing` at a domain the project controls** (done: GitHub Pages).
 2. **#8 and #3: Make "never share your pairing file" prominent in the app (S04, X04) and in Llave's AirDrop and Save states. Tell people to delete the file afterwards,** and stop claiming "nothing stays on their Mac" while Save to Desktop exists.
 3. **#2 and #9: Fix the Don't Trust and AirDrop fallback copy** in `PAIRING.md`, the site, the README and Llave (unplug and replug first; AirDrop visibility and code on iOS 26.2+).
 4. **#4 and #5: Make setup resume correctly and auto-advance** (no Welcome flash, start the JIT test automatically), or change the site's Step 4 copy to match what the app does.

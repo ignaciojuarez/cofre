@@ -170,7 +170,7 @@ Blaze3D / renderpearl
 | Memory | flat after 10 min; 30 min without jetsam |
 | Cold start | vanilla < 20 s, 100 mods < 60 s |
 
-## 8. Decisions (Ignacio, 2026-11-05)
+## 8. Decisions (2026-11-05)
 | # | Decision |
 |---|---|
 | 1 | ✅ Fork Metallum as **Cofre Metallum** (from kokodio/metallum; MetalUniversal is reference only) |

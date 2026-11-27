@@ -9,7 +9,7 @@ scripts/scenario.sh scripts/scenarios/vanilla-26.3.json
 scripts/scenario.sh scripts/scenarios/fabric-1.21.1-sodium.json --timeout 1200
 ```
 
-The default device is the cable-connected iPad mini (`COFRE_DEVICE_UDID`). Use `--device` only for another authorized device. Scenarios live in `scripts/scenarios`; `name` is idempotent, `fresh` recreates it, and `pack` installs a Modrinth pack as its own instance. The script writes redacted evidence under `/tmp/cofre-scenarios/` and prints `PASS in-game` or the failing step.
+The default device is `COFRE_DEVICE_UDID` from the local config. Use `--device` only for another authorized device. Scenarios live in `scripts/scenarios`; `name` is idempotent, `fresh` recreates it, and `pack` installs a Modrinth pack as its own instance. The script writes redacted evidence under `/tmp/cofre-scenarios/` and prints `PASS in-game` or the failing step.
 
 One agent drives Cofre on two shared simulators all night, through computer use:
 **explore → find a bug → log it → fix it (or hand it off) → retest → explore more.**
@@ -112,7 +112,7 @@ Commit through a temp index (the checkout is shared; never stash, checkout or re
 ```sh
 export GIT_INDEX_FILE=/tmp/cofre-idx-test; git read-tree HEAD
 git update-index --add <your files>     # or: git diff <files> > /tmp/b.diff && git apply --cached /tmp/b.diff
-git commit -m "[BUG] …" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "[BUG] …"
 unset GIT_INDEX_FILE; git reset -q -- <your files>
 ```
 
@@ -247,7 +247,7 @@ Status: `open` · `fixed` · `handoff` · `device-only` · `blocked` · `can't-r
 
 ```markdown
 ### B-001 · Instances · Duplicate accepts a name that already exists
-- Date: 2026-10-31 02:14 · Device: iPad EF17… · Build: <HEAD sha>
+- Date: 2026-10-31 02:14 · Device: iPad <sim> · Build: <HEAD sha>
 - Steps: 1. … 2. … 3. …
 - Expected: …
 - Actual: …
@@ -255,19 +255,3 @@ Status: `open` · `fixed` · `handoff` · `device-only` · `blocked` · `can't-r
 - Severity: S2 · Status: fixed · Commit: abc1234
 - Retest: repro ✅ · neighbour (iPhone, kill + reopen) ✅
 ```
-
-## Driving the real iPad mini
-
-The owner allows driving Cofre on their iPad mini (UDID `COFRE_DEVICE_UDID`, cable to this Mac) for testing. Stay inside Cofre; screenshot only Cofre; never the iPhone. T3's device list shows only simulators, so use the `agent-device` CLI directly. The physical-device runner must be signed with Cofre's team:
-
-```sh
-export AGENT_DEVICE_IOS_TEAM_ID=APPLE_TEAM_ID \
-  AGENT_DEVICE_IOS_RUNNER_APP_BUNDLE_ID=com.ignaciojuarez.agentdevice.runner \
-  AGENT_DEVICE_IOS_RUNNER_TEST_BUNDLE_ID=com.ignaciojuarez.agentdevice.runner.uitests
-AD=$AGENT_DEVICE_CLI
-node $AD open com.ignacio.cofre --platform ios --udid COFRE_DEVICE_UDID --session cofre-ipad
-node $AD snapshot -i --session cofre-ipad        # then press/fill/scroll … --settle --session cofre-ipad
-node $AD close --session cofre-ipad              # always, when done
-```
-
-The variables must be set when the `agent-device` background service starts (the first command starts it); if it was started without them, stop that service (the `node … agent-device … daemon.js` process using `~/.agent-device`, not T3's) and run again.

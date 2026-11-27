@@ -1,34 +1,34 @@
 # Auto-triage: from a user's problem to a reviewed PR
 
-Goal: when a player hits a problem, one tap sends a full, private-by-default report. An agent on the Mac mini diagnoses it and opens a draft PR with a status and a confidence score, and Ignacio reviews it. No paid services.
+Goal: when a player hits a problem, one tap sends a full, private-by-default report. A scheduled triage routine on a maintainer's Mac diagnoses it and opens a draft PR with a status and a confidence score, and a maintainer reviews it. No paid services.
 
 ## Flow
 
 ```
 iPhone: crash screen or Settings › Report a problem
   └─ builds report.zip (report.json + trimmed logs), shows a preview, the user taps Send
-       ├─ A: email (default; no account needed) → reports@ mailbox
+       ├─ A: email (default; no account needed) → the project's reports mailbox
        └─ B: prefilled GitHub issue (people with GitHub accounts)
-A home Mac: a T3 scheduled task every 15 min
-  ├─ reads new mail (hostinger-mail) and opens/updates a GitHub issue with `gh` (Ignacio's own auth)
+A maintainer's Mac: a scheduled job every 15 min
+  ├─ reads new mail and opens/updates a GitHub issue with `gh` (a maintainer's own auth)
   ├─ deduplicates by crash signature: a repeat becomes a comment, "+1 (3 devices)"
-  └─ starts one agent per new signature, in its own worktree
-Agent (GPT, high/xhigh)
+  └─ starts one triage run per new signature, in its own worktree
+Triage run
   ├─ reads the report and the code, finds the cause, writes the fix and tests
   └─ opens a draft PR "Fixes #N" with the status block below, labels it needs-review
-Ignacio: reviews on the phone, then merges or asks the agent to revise
+Maintainer: reviews, then merges or asks for a revision
 ```
 
 ## Why this transport
 
 | Option | Cost | Needs | Verdict |
 |---|---|---|---|
-| Email with attachment → mailbox the Mac mini reads | Free (existing mailbox) | Mail app on the phone | ✅ Default. Private, full logs, no account |
+| Email with attachment → mailbox the triage Mac reads | Free (existing mailbox) | Mail app on the phone | ✅ Default. Private, full logs, no account |
 | Prefilled GitHub issue URL | Free | A GitHub account; URL ≈ 8 KB, so summary only and the zip attached by hand | ✅ Fallback |
 | App posts to the GitHub API | Free | A token inside the app | ❌ Never embed secrets |
-| Own server or a serverless worker | Free tier or paid | Hosting, plus a public endpoint on the Mac mini | ❌ Not now |
+| Own server or a serverless worker | Free tier or paid | Hosting, plus a public endpoint on the triage Mac | ❌ Not now |
 
-## report.json: the context the agent needs
+## report.json: the context triage needs
 
 | Group | Fields |
 |---|---|
@@ -47,7 +47,7 @@ Ignacio: reviews on the phone, then merges or asks the agent to revise
 - The preview screen shows exactly what's sent. The user can remove logs and still send the summary.
 - Nothing is sent automatically. The user always taps Send.
 
-## PR status block (the agent writes it)
+## PR status block (written by the triage run)
 
 ```
 Status: fix ready | needs device test | needs info | not ours (upstream)
@@ -62,7 +62,7 @@ Verify: exact steps and the log lines to check on a device
 
 1. **Breadcrumbs.** Add `[Cofre] action` lines, an options.txt diff at exit, and log the Cofre version/build at start. This is small and helps today.
 2. **report.zip + preview + email/issue send** from the crash screen and Settings, with redaction tests.
-3. **Mac mini routine** (T3 scheduled task): mail → issue → dedupe → agent → draft PR. The runbook lives in `ROUTINE.md`.
+3. **Triage routine** (scheduled job): mail → issue → dedupe → triage → draft PR.
 4. A Metallum log level (performance plan #4), so logs stay small and readable.
 
 ## Open questions
