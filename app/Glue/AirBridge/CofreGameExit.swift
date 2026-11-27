@@ -25,6 +25,16 @@ extension ReportBundle.Context {
 
     /// `launcherLog`: what the launch saw before the first frame (Forge/NeoForge's "Failed to start FML"), for when the
     /// game log has none of it.
+    /// When this process started, from the kernel; `.distantPast` if it can't be read.
+    private static var processStart: Date {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&mib, 4, &info, &size, nil, 0) == 0 else { return .distantPast }
+        let t = info.kp_proc.p_un.__p_starttime
+        return Date(timeIntervalSince1970: Double(t.tv_sec) + Double(t.tv_usec) / 1_000_000)
+    }
+
     static func handle(code: Int, root: UIViewController?, bridge: (any CofreAirBridging)?, launcherLog: String? = nil) {
         NSLog("[Cofre] launch exit code=%d", code)
         GameSessionMarker.clear()
@@ -38,7 +48,9 @@ extension ReportBundle.Context {
             return id.isEmpty ? nil : bridge.gameDirectory(forProfile: id)
         }
         let logs = LogStore(instance: instanceURL)
-        let crashURL = logs.newestCrashReport(since: .distantPast)
+        // Only this run's report: Java runs once per process, so an older crash report (say, from yesterday's crash)
+        // would turn a normal Quit into "Minecraft stopped".
+        let crashURL = logs.newestCrashReport(since: processStart)
         let logText = ([logs.tail(.game, limit: 512).map(\.text).joined(separator: "\n")] + [launcherLog].compactMap { $0 })
             .joined(separator: "\n")
         let crashText = crashURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) }

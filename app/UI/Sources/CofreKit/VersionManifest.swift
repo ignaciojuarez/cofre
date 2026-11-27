@@ -29,6 +29,8 @@ public struct VersionManifest: Decodable, Sendable {
     /// ones need OpenGL translation, which doesn't run well on a phone, so Cofre doesn't offer or launch them.
     public static let minimumSupported = "26.2"
     public static func isSupported(_ id: String) -> Bool {
+        // Air's default profile follows the newest release or snapshot, which is always past the minimum.
+        if id == "latest-release" || id == "latest-snapshot" { return true }
         let parts = id.split(separator: ".").map { Int($0.prefix(while: \.isNumber)) ?? 0 }
         guard parts.count > 1 else { return false }
         return parts[0] > 26 || (parts[0] == 26 && parts[1] >= 2)
