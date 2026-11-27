@@ -178,7 +178,7 @@ Paid developer signing lasts up to 1 year. Sideloaded with a free Apple ID: 7 da
 
 **Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.** Minecraft is a trademark of Mojang AB.
 
-Cofre is **GPL-3.0**, a fork of [Air](https://github.com/herbrine8403/Amethyst-iOS-MyRemastered) and [Amethyst](https://github.com/AngelAuraMC/Amethyst-iOS) (GPL-3.0). JIT by [StikJIT](https://github.com/StikDebug/StikJIT) (MPL-2.0). Device pairing by [idevice](https://github.com/jkcoxson/idevice) (MIT). Fonts: Pixelify Sans, Geist and Geist Mono ([SIL OFL 1.1](docs/fonts/OFL.txt)). Pixel art is original.
+Cofre is **GPL-3.0**, a fork of [Air](https://github.com/herbrine8403/Amethyst-iOS-MyRemastered) and [Amethyst](https://github.com/AngelAuraMC/Amethyst-iOS) (GPL-3.0). JIT by [StikJIT](https://github.com/StikDebug/StikJIT) (MPL-2.0). Device pairing by [idevice](https://github.com/jkcoxson/idevice) (MIT). Fonts: Pixelify Sans, Geist and Geist Mono ([SIL OFL 1.1](docs/fonts/OFL.txt)). Pixel art is original. Full third-party list and license details: [NOTICE.txt](NOTICE.txt).
 
 ---
 

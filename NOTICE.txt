@@ -1,16 +1,49 @@
-Cofre is GPL-3.0-or-later. Our code is Copyright Ignacio Juarez and contributors.
+Cofre
+Copyright Ignacio Juarez and contributors.
 
-Third-party components:
-- Air / Amethyst-iOS-MyRemastered: GPL-3.0, see upstream/air and its license.
-- StikJIT: MPL-2.0, see upstream/stikjit and its license.
-- idevice crate: MIT, see tools/llave/core and Cargo.lock.
-- Fonts: OFL-1.1, see app/UI resources and font license files.
-- StikDebug is a separate fallback app under AGPL-3.0; its code is not embedded in Cofre.
+License: Cofre's own code (app/, extensions/, tools/, scripts/, docs/) is licensed under the GNU General Public
+License, version 3 or (at your option) any later version. Cofre is built on Air, which is GPL-3.0 (version 3 only, no
+"or later" grant), so the app as built and distributed is licensed under GPL-3.0. The full text is in LICENSE.
 
-Brand disclaimer: Cofre is an independent project and is not affiliated with Apple, Mojang, Microsoft, Air, Amethyst, StikDebug, or StikJIT.
+Third-party components shipped in the app (Cofre.ipa):
+- Air / Amethyst-iOS-MyRemastered: GPL-3.0. https://github.com/herbrine8403/Amethyst-iOS-MyRemastered
+  (pinned in upstream/air). Air grew from Amethyst (https://github.com/AngelAuraMC/Amethyst-iOS, GPL-3.0) and
+  PojavLauncher. Air bundles further components listed in its README "Third-Party Components" table, including:
+  - MoltenVK: Apache-2.0. https://github.com/KhronosGroup/MoltenVK
+  - LWJGL 3: BSD-3-Clause. https://github.com/LWJGL/lwjgl3 (Air ships PojavLauncherTeam's fork, also BSD-3-Clause)
+  - SDL 3: Zlib. https://github.com/libsdl-org/SDL
+  - MobileGlues: LGPL-2.1. https://github.com/MobileGL-Dev/MobileGlues
+  - The Java runtime (Azul Zulu, GPL-2.0 with the Classpath Exception), openal-soft (LGPL), GL4ES, Mesa, MetalANGLE,
+    shaderc and others; see upstream/air/README.md.
+  - Air's Metal renderer files: JavaApp/libs/others/metallum_agent.jar and Frameworks/libmetallum.dylib. They contain
+    Metallum / MetalUniversal code (MIT, below). Air ships them prebuilt; its repository has no source for the agent
+    classes or the dylib. scripts/repair-metallum-agent.py adds Cofre's own classes from app/Glue/MetallumAgent
+    (GPL-3.0-or-later) to the jar at build time.
+- StikJIT: MPL-2.0. https://github.com/StikDebug/StikJIT (pinned in upstream/stikjit). Its source files stay under
+  MPL-2.0; they are copied in at build time by scripts/stikjit-sources.sh. CofreTXM.js is original Cofre code and
+  does not copy StikDebug (AGPL-3.0) code.
+- Fonts: Pixelify Sans, Geist and Geist Mono, SIL Open Font License 1.1. See OFL.txt next to the fonts in app/UI and
+  docs/fonts.
+
+Used by the Mac pairing helper (Llave):
+- idevice crate: MIT. https://github.com/jkcoxson/idevice (see tools/llave/core, Cargo.lock and tools/llave/NOTICE).
+
+Built from source by Cofre scripts, not committed and not part of the app bundle:
+- Metallum: MIT, Copyright (c) 2026 kokodio. https://github.com/kokodio/metallum. scripts/metallum.sh builds it at
+  pinned commits 467d312 (26.3) and a12ffb3 (26.2) with patches/metallum; each jar keeps LICENSE_metallum.
+- metal-jvm: MIT. https://github.com/kokodio/metal-jvm. Nested unmodified in the Metallum jar, as upstream does.
+- Graft: LGPL-3.0. https://github.com/kkorenn/Graft. scripts/graft.sh builds v1.1.1 (4386b98) with patches/graft.
+
+Downloaded by the user at runtime, not redistributed by Cofre:
+- MetalUniversal: MIT. https://github.com/EternityQwQ/MetalUniversal (a fork of Metallum; release 1.0.4).
+- Mods in presets (Sodium, Lithium, Iris and others) come from Modrinth or GitHub with sha512 pins. Each keeps its own
+  license, recorded in app/UI/Sources/CofreKit/Resources/presets.json.
+
+Not included: StikDebug (AGPL-3.0) is a separate app. Its code is not embedded in Cofre.
+
+Brand disclaimer: Cofre is an independent project and is not affiliated with Apple, Mojang, Microsoft, Air, Amethyst,
+StikDebug, or StikJIT. Not an official Minecraft product.
 Source, pinned upstream revisions, patches, and build instructions are provided with each release.
-
-StikJIT integration: upstream/stikjit is included under MPL-2.0. Its source files remain under that license; CofreTXM.js is original Cofre code and does not copy StikDebug (AGPL-3.0) code.
 
 Loader and block icons: the Fabric, Quilt, Forge and NeoForge icons in app/UI (PixelGlyph) are Cofre's own 12×12
 pixel drawings that point to each project's mark. No logo file from FabricMC, QuiltMC, MinecraftForge or NeoForged is
