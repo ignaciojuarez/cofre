@@ -7,7 +7,7 @@ files=()
 while IFS= read -r f; do files+=("$ROOT/$f"); done < <(git -C "$ROOT" ls-files 'scripts/*.sh' 'tools/llave/*.sh' 'tools/llave/scripts/*.sh')
 files+=("$ROOT/scripts/upstream-report.sh")
 if ((${#files[@]})); then
-    pipx run shellcheck-py --severity=warning "${files[@]}"
+    pipx run --spec shellcheck-py shellcheck --severity=warning "${files[@]}"
 fi
 if command -v xcrun >/dev/null 2>&1; then
     swift_files=()
