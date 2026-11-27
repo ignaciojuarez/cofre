@@ -19,6 +19,7 @@ This table is generated from [`known-mods.json`](../app/UI/Sources/CofreKit/Reso
 | Exordium | Metal | Exordium changes the OpenGL display path; Metal has no integration for it. | expected |
 | Iris addon | Metal | Iris addons use the OpenGL shader path; the Metal renderer has no integration for them. | expected |
 | Sound Physics Remastered | Any renderer | PC-only: doesn't run on iPhone/iPad. | expected |
+| Controlify | Any renderer | Crashes on iPhone/iPad: its SDL backend creates FFM upcall stubs (SIGBUS in `UpcallStub::create`). | device (iPhone 17 Pro, 2026-11-26) |
 | Simple Voice Chat | Any renderer | PC-only: doesn't run on iPhone/iPad. | expected |
 | Plasmo Voice | Any renderer | PC-only: doesn't run on iPhone/iPad. | expected |
 | ReplayMod | Any renderer | PC-only: doesn't run on iPhone/iPad. | expected |
