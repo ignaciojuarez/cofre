@@ -425,6 +425,10 @@ public final class TouchOverlayModel {
             case .look(let dx, let dy):
                 let d = settings.lookDelta(dx: dx, dy: dy, pixelsPerPoint: pixelsPerPoint)
                 input?.look(deltaX: d.x, deltaY: d.y)
+            case .use where mouseButton == nil && input?.hasWorldTapMod == true:
+                // Bedrock: the game attacks a mob under the crosshair, else uses or places (TouchMod).
+                input?.press(.worldTap)
+                input?.release(.worldTap)
             case .use:
                 let button = mouseButton ?? .right
                 input?.mouseButton(button, down: true)

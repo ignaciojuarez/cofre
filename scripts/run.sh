@@ -116,6 +116,8 @@ if (( BUILD )); then
   rm -rf "$APP/PlugIns"
   mkdir -p "$APP/PlugIns"
   cp -R "$SIGNING/build/Build/Products/Debug-iphoneos/PacketTunnel.appex" "$APP/PlugIns/PacketTunnel.appex"
+  bt_step "Build Cofre Touch mod"
+  "$ROOT/scripts/cofre-touch.sh" "$APP/cofre-touch.jar" || bt_die "could not build the Cofre Touch mod"
   "$ROOT/scripts/slim-app.sh" "$APP"
   python3 "$ROOT/scripts/sign-development.py"
 fi

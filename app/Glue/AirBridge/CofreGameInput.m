@@ -46,6 +46,7 @@ static int CofreKeyCode(const char *name) {
     if (strcmp(name, "DOWN") == 0) return GLFW_KEY_DPAD_DOWN;
     if (strcmp(name, "LEFT") == 0) return GLFW_KEY_DPAD_LEFT;
     if (strcmp(name, "RIGHT") == 0) return GLFW_KEY_DPAD_RIGHT;
+    if (strcmp(name, "PAUSE") == 0) return GLFW_KEY_PAUSE;
     if (name[0] >= '0' && name[0] <= '9' && name[1] == '\0') return GLFW_KEY_0 + name[0] - '0';
     if (name[0] >= 'A' && name[0] <= 'Z' && name[1] == '\0') return GLFW_KEY_A + name[0] - 'A';
     // F1–F12 are contiguous in GLFW.

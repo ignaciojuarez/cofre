@@ -302,6 +302,46 @@ final class TouchControlsTests: XCTestCase {
     }
 
     @MainActor
+    func testWorldTapSendsTheTapKeyOnlyWithTheModAndHoldStillBreaks() async {
+        var settings = TouchControlSettings()
+        settings.holdToBreak = 0.1
+        let spy = SpyInput()
+        let m = TouchOverlayModel(input: spy, settings: settings)
+        let p = CGPoint(x: 500, y: 100)
+
+        // Vanilla: a tap is a right click.
+        m.worldBegan(at: p, size: phone)
+        m.worldEnded()
+        XCTAssertEqual(spy.mouseEvents, ["right+", "right-"])
+        XCTAssertFalse(spy.events.contains("+PAUSE"))
+
+        // With Cofre Touch the game picks attack or use, so the tap is the tap key, not a click.
+        spy.hasWorldTapMod = true
+        spy.mouseEvents = []
+        m.worldBegan(at: p, size: phone)
+        m.worldEnded()
+        XCTAssertEqual(spy.mouseEvents, [])
+        XCTAssertEqual(spy.events.filter { $0.hasSuffix("PAUSE") }, ["+PAUSE", "-PAUSE"])
+
+        // Holding still still breaks with the left button, and a drag still looks.
+        m.worldBegan(at: p, size: phone)
+        try? await Task.sleep(for: .milliseconds(200))
+        m.worldEnded()
+        XCTAssertEqual(spy.mouseEvents, ["left+", "left-"])
+        m.worldBegan(at: p, size: phone)
+        m.worldMoved(to: CGPoint(x: 520, y: 100))
+        m.worldEnded()
+        XCTAssertEqual(spy.lookEvents.count, 1)
+        XCTAssertEqual(spy.events.filter { $0.hasSuffix("PAUSE") }.count, 2)
+
+        // Action buttons keep their mouse buttons.
+        m.settings.actionButtons = true
+        m.buttonDown(.use)
+        m.buttonUp(.use)
+        XCTAssertEqual(spy.mouseEvents, ["left+", "left-", "right+", "right-"])
+    }
+
+    @MainActor
     func testQuickTrayHideHUDTogglesF1AndLeavesOnlyPause() {
         let spy = SpyInput()
         let m = TouchOverlayModel(input: spy, settings: TouchControlSettings())
@@ -417,6 +457,7 @@ private final class SpyInput: GameInputService {
     var events: [String] = []
     var mouseEvents: [String] = []
     var lookEvents: [String] = []
+    var hasWorldTapMod = false
     func press(_ key: CofreInputKey) { events.append("+\(key.rawValue)") }
     func release(_ key: CofreInputKey) { events.append("-\(key.rawValue)") }
     func noteTouchInput() { events.append("touch") }

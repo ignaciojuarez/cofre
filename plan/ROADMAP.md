@@ -107,6 +107,7 @@ Z's variations, recommended picks taken (all approved):
   - keyboard only when needed, with ⌨ toggling it;
   - Cofre owns the hotbar;
   - the old controls editor and Air's two-finger keyboard gesture are gone.
+- 🧪 Built, device check pending: Bedrock world tap on Fabric 26.2/26.3 and NeoForge + Connector. A tap attacks the mob under the crosshair, otherwise it uses or places (`TouchMod`, `tools/cofre-touch`). Vanilla keeps right click.
 - 💤 Later:
   - edit the layout in place;
   - two-finger pick block;

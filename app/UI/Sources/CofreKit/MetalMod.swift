@@ -54,12 +54,8 @@ public enum MetalMod {
 
     /// The same, from the launch's version metadata (a loader version inherits from the game version).
     public static func agentJVMFlags(metadata: [String: Any], gameDirectory: URL?) -> [String] {
-        let libraries = (metadata["libraries"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
-        let loader = Instance.Loader.resolve(
-            requested: nil, legacy: metadata["loader"] as? String, versionID: metadata["id"] as? String ?? "",
-            libraries: libraries)
         let gameVersion = metadata["inheritsFrom"] as? String ?? metadata["id"] as? String ?? ""
-        return agentJVMFlags(gameVersion: gameVersion, loader: loader, gameDirectory: gameDirectory)
+        return agentJVMFlags(gameVersion: gameVersion, loader: .launched(metadata), gameDirectory: gameDirectory)
     }
 
     public static func pins(for loader: Instance.Loader) -> [CofrePreset.Mod] {

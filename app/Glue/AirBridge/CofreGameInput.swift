@@ -155,6 +155,9 @@ public final class CofreGameInput: NSObject, GameInputService {
 
     public func scroll(steps: Int) { bridge?.gameInputScroll(steps) }
 
+    /// Set at each launch from `TouchMod.install`.
+    public var hasWorldTapMod = false
+
     public func press(_ key: CofreInputKey) { keyCall(key, down: true) }
     public func release(_ key: CofreInputKey) { keyCall(key, down: false) }
 

@@ -81,6 +81,14 @@ public extension Instance.Loader {
         return .vanilla
     }
 
+    /// The loader a launch's version metadata runs (a loader version lists its libraries).
+    static func launched(_ metadata: [String: Any]) -> Self {
+        let libraries = (metadata["libraries"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
+        return resolve(
+            requested: nil, legacy: metadata["loader"] as? String, versionID: metadata["id"] as? String ?? "",
+            libraries: libraries)
+    }
+
     func matches(libraries: [String]) -> Bool {
         let artifacts: [String] = switch self {
         case .fabric: ["net.fabricmc:fabric-loader"]

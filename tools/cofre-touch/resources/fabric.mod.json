@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "cofre_touch",
+  "version": "1.0.0",
+  "name": "Cofre Touch",
+  "description": "Cofre's world tap: attacks the entity under the crosshair, otherwise uses or places. Bundled and installed by Cofre.",
+  "license": "GPL-3.0-only",
+  "contact": { "sources": "https://github.com/ignaciojuarez/cofre" },
+  "environment": "client",
+  "mixins": ["cofre_touch.mixins.json"],
+  "depends": { "fabricloader": ">=0.16", "minecraft": ">=26.2" }
+}

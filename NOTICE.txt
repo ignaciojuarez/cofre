@@ -22,6 +22,9 @@ Third-party components shipped in the app (Cofre.ipa):
 - StikJIT: MPL-2.0. https://github.com/StikDebug/StikJIT (pinned in upstream/stikjit). Its source files stay under
   MPL-2.0; they are copied in at build time by scripts/stikjit-sources.sh. CofreTXM.js is original Cofre code and
   does not copy StikDebug (AGPL-3.0) code.
+- Cofre Touch (tools/cofre-touch, shipped as cofre-touch.jar and copied into Fabric/NeoForge mods folders): Cofre's
+  own code, GPL-3.0-or-later. scripts/cofre-touch.sh compiles it against Mojang's client jar and the Mixin
+  annotations (MIT); neither is bundled.
 - Fonts: Pixelify Sans, Geist and Geist Mono, SIL Open Font License 1.1. See OFL.txt next to the fonts in app/UI and
   docs/fonts.
 

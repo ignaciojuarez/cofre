@@ -28,6 +28,13 @@ public final class CofreCoreEntry: NSObject {
         let jvm = options.jvmFlags(javaMajor: requiredJava(from: metadata), gameDirectory: gameDirectory)
             + MetalMod.agentJVMFlags(metadata: metadata, gameDirectory: gameDirectory)
         let game = GraphicsBackendArguments.arguments(renderer: RendererID(rawValue: renderer))
+        let loader = Instance.Loader.launched(metadata)
+        let tapMod = gameDirectory.map {
+            TouchMod.install(Bundle.main.url(forResource: "cofre-touch", withExtension: "jar"), gameDirectory: $0,
+                             loader: loader)
+        } ?? false
+        CofreGameInput.shared.hasWorldTapMod = tapMod
+        NSLog("[Cofre] touch mod loader=%@ installed=%d", loader.rawValue, tapMod ? 1 : 0)
         return ["jvm": jvm, "game": game, "threadQoS": options.threadQoS]
     }
     /// The ObjC engine applies this value; all renderer decisions stay in Swift. Empty for a Minecraft version Cofre
