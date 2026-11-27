@@ -28,6 +28,8 @@ public final class TouchOverlayModel {
     var knob = CGSize.zero
     var stickKeys: Set<CofreInputKey> = []
     var world: WorldTouch?
+    /// Where the current look-zone finger started; a new start point means a new finger.
+    @ObservationIgnored var lookStart: CGPoint?
     /// Independent button gestures let camera look and movement continue while Attack or Use is held.
     var actionTouches: [TouchControl: WorldTouch] = [:]
     /// This finger started on the hotbar: it picked a slot and does nothing else until it lifts.
@@ -493,12 +495,18 @@ public struct TouchOverlayView: View {
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .named("cofreOverlay"))
                     .onChanged { v in
-                        if model.world == nil && !model.touchOnHotbar && v.translation == .zero {
-                            model.worldBegan(at: v.startLocation, size: size)
+                        // Begin on the first update even if the finger already moved: under load SwiftUI's first
+                        // update can carry movement, and waiting for a zero translation dropped the whole touch.
+                        if v.startLocation != model.lookStart {
+                            model.lookStart = v.startLocation
+                            if !model.touchOnHotbar { model.worldBegan(at: v.startLocation, size: size) }
                         }
                         model.worldMoved(to: v.location)
                     }
-                    .onEnded { _ in model.worldEnded() }
+                    .onEnded { _ in
+                        model.lookStart = nil
+                        model.worldEnded()
+                    }
             )
             .position(x: zone.midX, y: zone.midY)
             .accessibilityHidden(true)
