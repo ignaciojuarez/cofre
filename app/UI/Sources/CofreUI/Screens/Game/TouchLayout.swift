@@ -40,8 +40,17 @@ public struct TouchControlSettings: Codable, Equatable, Sendable {
     public var holdToBreak = WorldTouch.defaultHold
     /// Bedrock-style Attack and Use buttons replace world taps and holds.
     public var actionButtons = false
+    /// Moved and resized controls ("Edit layout"), per device size class (`TouchSizeClass` raw value).
+    public var layouts: [String: TouchCustomLayout] = [:]
+    /// Settings › Controls asked for the layout editor; the in-game overlay opens it and clears this.
+    public var editLayoutRequested = false
 
     public init() {}
+
+    /// The custom layout for a window of this size, if the player made one.
+    public func layout(for size: CGSize) -> TouchCustomLayout? {
+        layouts[TouchSizeClass.of(size).rawValue].flatMap { $0.placements.isEmpty ? nil : $0 }
+    }
 
     /// Missing keys keep their defaults, so a setting added later doesn't reset the saved ones.
     public init(from decoder: Decoder) throws {
@@ -58,6 +67,8 @@ public struct TouchControlSettings: Codable, Equatable, Sendable {
         stickArea = try c.decodeIfPresent(Double.self, forKey: .stickArea) ?? d.stickArea
         holdToBreak = try c.decodeIfPresent(Double.self, forKey: .holdToBreak) ?? d.holdToBreak
         actionButtons = try c.decodeIfPresent(Bool.self, forKey: .actionButtons) ?? d.actionButtons
+        layouts = (try? c.decodeIfPresent([String: TouchCustomLayout].self, forKey: .layouts)) ?? d.layouts
+        editLayoutRequested = try c.decodeIfPresent(Bool.self, forKey: .editLayoutRequested) ?? false
     }
 
     public static let idleOpacity = 0.35
@@ -89,6 +100,58 @@ public struct TouchControlSettings: Codable, Equatable, Sendable {
 
 public enum TouchControl: String, CaseIterable, Sendable {
     case stick, jump, sneak, attack, use, pause, chat, inventory, menu, keyboard, close
+
+    /// What "Edit layout" can move (game-screen buttons follow the panel instead).
+    public var movable: Bool { self != .keyboard && self != .close }
+
+    public var title: String {
+        switch self {
+        case .stick: String(localized: "Joystick")
+        case .jump: String(localized: "Jump")
+        case .sneak: String(localized: "Sneak")
+        case .attack: String(localized: "Attack")
+        case .use: String(localized: "Use")
+        case .pause: String(localized: "Menu")
+        case .chat: String(localized: "Chat")
+        case .inventory: String(localized: "Inventory")
+        case .menu: String(localized: "More")
+        case .keyboard: String(localized: "Keyboard")
+        case .close: String(localized: "Close")
+        }
+    }
+}
+
+/// Phones and iPads keep separate custom layouts; the game is landscape only.
+public enum TouchSizeClass: String, Codable, Sendable {
+    case phone, pad
+    public static func of(_ size: CGSize) -> Self { min(size.width, size.height) >= 600 ? .pad : .phone }
+}
+
+/// One moved control: its center as a fraction of the safe area (so it fits every phone of the class), a size
+/// multiplier on the style's default, and an opacity relative to the overlay's (nil = 100%).
+public struct ControlPlacement: Codable, Equatable, Sendable {
+    public var x: Double, y: Double
+    public var scale: Double = 1
+    public var opacity: Double?
+    public static let scales = 0.5...2.0, opacities = 0.2...1.0
+
+    public init(x: Double, y: Double, scale: Double = 1, opacity: Double? = nil) {
+        self.x = x
+        self.y = y
+        self.scale = scale
+        self.opacity = opacity
+    }
+}
+
+/// The player's layout for one size class: placements by `TouchControl` raw value. Controls without one stay where
+/// the style puts them; unknown names (from a newer build) are kept but ignored.
+public struct TouchCustomLayout: Codable, Equatable, Sendable {
+    public var placements: [String: ControlPlacement] = [:]
+    public init(placements: [String: ControlPlacement] = [:]) { self.placements = placements }
+    public subscript(_ c: TouchControl) -> ControlPlacement? {
+        get { placements[c.rawValue] }
+        set { placements[c.rawValue] = newValue }
+    }
 }
 
 /// What the player is doing, when a state source exists. Only changes glyphs (rule U3).
@@ -273,6 +336,75 @@ public enum TouchLayout {
         return leftHanded
             ? CGRect(x: 0, y: 0, width: stick.minX, height: size.height)
             : CGRect(x: stick.maxX, y: 0, width: size.width - stick.maxX, height: size.height)
+    }
+
+    // MARK: Custom layout ("Edit layout")
+
+    /// Where controls may sit: inside the notch and home-indicator insets, with an 8 pt margin.
+    public static func safeArea(size: CGSize, insets: EdgeInsetsValue) -> CGRect {
+        CGRect(
+            x: insets.left + 8, y: insets.top + 8, width: max(0, size.width - insets.left - insets.right - 16),
+            height: max(0, size.height - insets.top - insets.bottom - 16))
+    }
+
+    /// Light grid the editor snaps to.
+    public static let grid: CGFloat = 8
+
+    public static func snap(_ p: CGPoint, grid g: CGFloat = grid) -> CGPoint {
+        CGPoint(x: (p.x / g).rounded() * g, y: (p.y / g).rounded() * g)
+    }
+
+    /// Moves `r` the least needed to sit fully inside `area` (centered if it can't fit).
+    public static func clamp(_ r: CGRect, into area: CGRect) -> CGRect {
+        func axis(_ origin: CGFloat, _ length: CGFloat, _ lo: CGFloat, _ span: CGFloat) -> CGFloat {
+            length >= span ? lo + (span - length) / 2 : min(max(origin, lo), lo + span - length)
+        }
+        return CGRect(
+            x: axis(r.minX, r.width, area.minX, area.width), y: axis(r.minY, r.height, area.minY, area.height),
+            width: r.width, height: r.height)
+    }
+
+    /// Applies the player's placements to the style's frames: new center and size, clamped into the safe area.
+    public static func customized(
+        _ frames: [TouchControl: CGRect], layout: TouchCustomLayout?, size: CGSize, insets: EdgeInsetsValue
+    ) -> [TouchControl: CGRect] {
+        guard let layout else { return frames }
+        let safe = safeArea(size: size, insets: insets)
+        var out = frames
+        for (c, base) in frames where c.movable {
+            guard let p = layout[c] else { continue }
+            let scale = min(max(p.scale, ControlPlacement.scales.lowerBound), ControlPlacement.scales.upperBound)
+            let side = min(base.width * scale, safe.width, safe.height)
+            let h = base.height / max(base.width, 1) * side
+            let center = CGPoint(x: safe.minX + p.x * safe.width, y: safe.minY + p.y * safe.height)
+            out[c] = clamp(CGRect(x: center.x - side / 2, y: center.y - h / 2, width: side, height: h), into: safe)
+        }
+        return out
+    }
+
+    /// The placement that puts a control's center at `center` (snapped to the grid, kept inside the safe area).
+    public static func placement(
+        center: CGPoint, side: CGFloat, scale: Double, opacity: Double?, size: CGSize, insets: EdgeInsetsValue
+    ) -> ControlPlacement {
+        let safe = safeArea(size: size, insets: insets)
+        let snapped = snap(center)
+        let r = clamp(CGRect(x: snapped.x - side / 2, y: snapped.y - side / 2, width: side, height: side), into: safe)
+        return ControlPlacement(
+            x: safe.width > 0 ? Double((r.midX - safe.minX) / safe.width) : 0.5,
+            y: safe.height > 0 ? Double((r.midY - safe.minY) / safe.height) : 0.5, scale: scale, opacity: opacity)
+    }
+
+    /// Controls whose frames overlap another shown control (the editor outlines them in red).
+    public static func overlapping(_ frames: [TouchControl: CGRect], shown: [TouchControl]) -> Set<TouchControl> {
+        var out: Set<TouchControl> = []
+        let rects = shown.compactMap { c in frames[c].map { (c, $0.insetBy(dx: 1, dy: 1)) } }
+        for (i, a) in rects.enumerated() {
+            for b in rects[(i + 1)...] where a.1.intersects(b.1) {
+                out.insert(a.0)
+                out.insert(b.0)
+            }
+        }
+        return out
     }
 
     /// Rule U5: every target gets at least 44×44 pt.

@@ -149,6 +149,15 @@ Controller and keyboard-and-mouse options (bindings, deadzone) stay in their own
 | Review renders | `TouchOverlayPreview.swift`, PreviewHost `-screen touch -touch c\|a\|b\|ipad\|settings\|sheet` |
 | Air hosting | `CofreGameOverlayHost` asks `CofreCoreEntry.touchOverlay` for the controller; R's debug buttons are gone |
 
+**Edit layout** (Bedrock's Customize controls) opens from ⋮ › Edit (the tile that used to open the quick-menu editor; the editor's toolbar links to it) and from Settings › Controls. Settings sets `editLayoutRequested`, and the overlay opens the editor once the player is in a world. The editor:
+
+- sends Esc to pause the game, dims it, and takes every touch, so nothing reaches the game;
+- drag moves any world control (stick, jump, sneak, attack, use, pause/menu, chat, inventory);
+- pinch or the Size slider resizes (0.5–2×); Opacity is relative to the overlay's;
+- Reset restores the style; Done saves and closes the pause menu again.
+
+Positions snap to an 8 pt grid and clamp into the safe area (notch and home indicator insets plus 8 pt). Overlapping controls get a red outline and an "Overlapping" warning. Placements store the center as a fraction of the safe area, so one layout fits every phone. They're saved per size class (`phone`, or `pad` when the short side is ≥ 600 pt) in `TouchControlSettings.layouts`. Old settings decode with no layouts, and a layouts value from a newer build is dropped without losing the rest. Moving the stick moves its resting spot; the touch area is still the Stick area strip. The game-screen ✕ and ⌨ follow the panel instead (`plan/touch-bedrock.md` §6).
+
 The optional **Action buttons** setting adds Bedrock-style Attack and Use controls beside the jump/sneak column. With
 Cofre Touch they hold the Insert / Print Screen gesture keys and show the mod's context icons (pickaxe, sword, eat,
 bow, place, open…). Without the mod they're the left and right mouse buttons with generic icons. World gestures

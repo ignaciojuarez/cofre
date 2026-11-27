@@ -12,6 +12,7 @@
         @State private var override = CofreInputMode.auto
         @State private var current = CofreInputMode.touch
         @State private var quickMenu = false
+        @State private var editRequested = false
 
         var body: some View {
             let backend = store.services.backend
@@ -51,6 +52,16 @@
                 }
             }
             ListSection("Touch", spacing: 4) {
+                BlockButton("Edit layout") {
+                    var disk = TouchControlSettings.load()
+                    disk.editLayoutRequested = true
+                    disk.save()
+                    editRequested = true
+                }
+                if editRequested {
+                    Text("The editor opens over your game the next time you're in a world (or now, if you're playing).")
+                        .cofreFont(.label).foregroundStyle(Color.cofre.muted).padding(.horizontal, 2)
+                }
                 BlockButton("Quick menu") { quickMenu = true }
                 BlockSlider("Button size", value: $settings.buttonScale, in: 0.6...1.5, step: 0.05, defaultValue: defaults.buttonScale) {
                     "\(Int(($0 * 100).rounded()))%"
@@ -79,6 +90,7 @@
                     var fresh = TouchControlSettings()
                     fresh.lookSensitivity = settings.lookSensitivity
                     fresh.invertY = settings.invertY
+                    fresh.save()  // clears the edited layouts too
                     settings = fresh
                 }
             }
@@ -97,7 +109,14 @@
                             store.save(p)
                         }))
             }
-            .onChange(of: settings) { _, new in new.save() }
+            .onChange(of: settings) { _, new in
+                // The in-game editor owns layouts and the edit request; keep what it saved.
+                var merged = new
+                let disk = TouchControlSettings.load()
+                merged.layouts = disk.layouts
+                merged.editLayoutRequested = disk.editLayoutRequested
+                merged.save()
+            }
             .sheet(isPresented: $quickMenu) { QuickTrayEditorView() }
         }
 

@@ -111,8 +111,8 @@ Z's variations, recommended picks taken (all approved):
   - Cofre sends raw tap, hold and button gestures; the Cofre Touch mod applies Bedrock's rules: tap hits mobs and uses blocks; hold breaks, eats, draws or interacts; sneak raises a shield; held attack repeats on mobs.
   - The action buttons show live context icons and an interact chip (Trade, Ride, Feed…) over UDP. Vanilla keeps right click / left hold.
   - 💤 Later: Bedrock's 2 s hotbar press to drop a stack.
+- 🧪 Built, hands-on check pending: **Edit layout** (Bedrock's Customize controls), from ⋮ › Edit or Settings › Controls. It pauses the game; drag to move (8 pt grid, kept in the safe area), pinch or slide to resize, set per-control opacity, Reset, Done. Overlaps are outlined in red. Saved per size class (phone/pad) in `TouchControlSettings.layouts`.
 - 💤 Later:
-  - edit the layout in place;
   - two-finger pick block;
   - Minimal's swipe-up hotbar;
   - flying, swimming and riding icons (Cofre Touch's state channel can now carry them);

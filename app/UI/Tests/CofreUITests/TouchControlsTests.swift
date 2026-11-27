@@ -413,6 +413,131 @@ final class TouchControlsTests: XCTestCase {
         XCTAssertEqual(TouchIcon.use(future), .hand)
     }
 
+    // MARK: Edit layout
+
+    func testOldSettingsDecodeWithoutLayoutsAndNewOnesRoundTrip() throws {
+        let old = Data(#"{"style":"classic","opacity":0.5,"actionButtons":true}"#.utf8)
+        let s = try JSONDecoder().decode(TouchControlSettings.self, from: old)
+        XCTAssertEqual(s.style, .classic)
+        XCTAssertTrue(s.layouts.isEmpty)
+        XCTAssertFalse(s.editLayoutRequested)
+        XCTAssertNil(s.layout(for: phone))
+
+        var custom = s
+        custom.layouts["phone"] = TouchCustomLayout(placements: ["jump": ControlPlacement(x: 0.5, y: 0.5, scale: 1.5)])
+        let back = try JSONDecoder().decode(TouchControlSettings.self, from: JSONEncoder().encode(custom))
+        XCTAssertEqual(back, custom)
+        XCTAssertEqual(back.layout(for: phone)?[.jump]?.scale, 1.5)
+        XCTAssertNil(back.layout(for: CGSize(width: 1194, height: 834)), "the iPad layout is separate")
+
+        // A layouts value this build can't read (newer format) is dropped, not the whole settings.
+        let newer = Data(#"{"style":"minimal","layouts":{"phone":"v9"}}"#.utf8)
+        let n = try JSONDecoder().decode(TouchControlSettings.self, from: newer)
+        XCTAssertEqual(n.style, .minimal)
+        XCTAssertTrue(n.layouts.isEmpty)
+    }
+
+    func testSizeClassSplitsPhoneAndPad() {
+        XCTAssertEqual(TouchSizeClass.of(phone), .phone)
+        XCTAssertEqual(TouchSizeClass.of(CGSize(width: 1133, height: 744)), .pad, "iPad mini landscape")
+        XCTAssertEqual(TouchSizeClass.of(CGSize(width: 1376, height: 1032)), .pad)
+    }
+
+    func testClampSnapAndPlacementStayInsideTheSafeArea() {
+        let safe = TouchLayout.safeArea(size: phone, insets: phoneInsets)
+        XCTAssertEqual(safe, CGRect(x: 70, y: 8, width: 734, height: 365))
+        XCTAssertEqual(TouchLayout.snap(CGPoint(x: 13, y: 27)), CGPoint(x: 16, y: 24))
+        XCTAssertEqual(
+            TouchLayout.clamp(CGRect(x: -50, y: 390, width: 60, height: 60), into: safe),
+            CGRect(x: 70, y: 313, width: 60, height: 60))
+        XCTAssertEqual(
+            TouchLayout.clamp(CGRect(x: 0, y: 0, width: 900, height: 20), into: safe).midX, safe.midX,
+            "too wide: centered")
+
+        // Dragged into the notch: lands against the safe edge, as a fraction of the safe area.
+        let p = TouchLayout.placement(
+            center: CGPoint(x: 5, y: 395), side: 60, scale: 1, opacity: nil, size: phone, insets: phoneInsets)
+        let f = TouchLayout.customized(
+            [.jump: CGRect(x: 700, y: 300, width: 60, height: 60)], layout: TouchCustomLayout(placements: ["jump": p]),
+            size: phone, insets: phoneInsets)
+        XCTAssertEqual(f[.jump], CGRect(x: 70, y: 313, width: 60, height: 60))
+        XCTAssertTrue(safe.contains(f[.jump]!))
+    }
+
+    func testCustomizedMovesResizesAndClampsOnlyPlacedControls() {
+        let base: [TouchControl: CGRect] = [
+            .jump: CGRect(x: 700, y: 300, width: 60, height: 60), .sneak: CGRect(x: 600, y: 300, width: 46, height: 46),
+            .close: CGRect(x: 10, y: 10, width: 32, height: 32),
+        ]
+        var layout = TouchCustomLayout()
+        layout[.jump] = ControlPlacement(x: 0.5, y: 0.5, scale: 2)
+        layout[.close] = ControlPlacement(x: 0.9, y: 0.9)
+        layout.placements["laser"] = ControlPlacement(x: 0, y: 0)
+        layout[.sneak] = ControlPlacement(x: 1, y: 1, scale: 9)
+        let f = TouchLayout.customized(base, layout: layout, size: phone, insets: phoneInsets)
+        let safe = TouchLayout.safeArea(size: phone, insets: phoneInsets)
+        XCTAssertEqual(f[.jump]!.width, 120)
+        XCTAssertEqual(f[.jump]!.midX, safe.midX, accuracy: 0.01)
+        XCTAssertEqual(f[.jump]!.midY, safe.midY, accuracy: 0.01)
+        XCTAssertEqual(f[.sneak]!.width, 92, "scale clamps to 2×")
+        XCTAssertEqual(f[.sneak]!.maxX, safe.maxX, accuracy: 0.01, "pushed back inside")
+        XCTAssertEqual(f[.close], base[.close], "screen buttons follow the panel, not the layout")
+    }
+
+    func testDefaultsDontOverlapAndOverlapsAreFound() {
+        let hotbar = TouchLayout.hotbar(in: phone, screen: .world, defaultPixelsPerPoint: 3)
+        for style in TouchLayoutStyle.allCases {
+            let shown = TouchLayout.controls(style: style, screen: .world, mode: .touch, actionButtons: true)
+            let f = TouchLayout.frames(
+                style: style, size: phone, insets: phoneInsets, scale: 1, leftHanded: false, hotbar: hotbar,
+                actionButtons: true)
+            XCTAssertEqual(TouchLayout.overlapping(f, shown: shown), [], "\(style)")
+        }
+        let f: [TouchControl: CGRect] = [
+            .jump: CGRect(x: 0, y: 0, width: 50, height: 50), .use: CGRect(x: 40, y: 40, width: 50, height: 50),
+            .sneak: CGRect(x: 50, y: 0, width: 50, height: 50),
+        ]
+        XCTAssertEqual(TouchLayout.overlapping(f, shown: [.jump, .use, .sneak]), [.jump, .use, .sneak])
+        XCTAssertEqual(TouchLayout.overlapping(f, shown: [.jump, .sneak]), [], "touching edges don't count")
+    }
+
+    @MainActor
+    func testEditModeSendsNothingCapturesEverythingAndSavesOnDone() {
+        let spy = SpyInput()
+        var settings = TouchControlSettings()
+        settings.actionButtons = true
+        let m = TouchOverlayModel(input: spy, settings: settings)
+        m.insets = phoneInsets
+        m.lastSize = phone
+        m.beginEditing()
+        XCTAssertTrue(m.editing)
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }, ["+ESC", "-ESC"], "the game pauses")
+        XCTAssertTrue(m.captures(CGPoint(x: 437, y: 200), in: phone), "no touch reaches the game")
+        XCTAssertNil(m.hint)
+        XCTAssertTrue(m.editableControls.contains(.attack))
+
+        m.moveControl(.jump, center: CGPoint(x: 437, y: 190), in: phone)
+        XCTAssertEqual(m.frames(in: phone)[.jump]!.midX, 440, accuracy: 0.6, "snapped to the 8 pt grid")
+        m.setScale(.jump, 1.5, in: phone)
+        XCTAssertEqual(m.frames(in: phone)[.jump]!.width, 90, accuracy: 0.01)
+        m.setOpacity(.sneak, 0.5, in: phone)
+        XCTAssertEqual(m.controlOpacity(.sneak), 0.5)
+        XCTAssertNotNil(m.draft[.sneak], "opacity alone pins the control where it is")
+        XCTAssertNil(m.settings.layout(for: phone), "nothing saved before Done")
+
+        m.screen = GameScreenState(inWorld: false)
+        m.finishEditing(save: true)
+        XCTAssertFalse(m.editing)
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }.suffix(2), ["+ESC", "-ESC"], "Done resumes")
+        XCTAssertEqual(m.settings.layout(for: phone)?[.jump]?.scale, 1.5)
+
+        m.beginEditing()
+        m.resetLayout()
+        m.finishEditing(save: true)
+        XCTAssertNil(m.settings.layout(for: phone), "Reset + Done restores the style")
+        TouchControlSettings().save()  // finishEditing saved to the standard defaults
+    }
+
     // MARK: Game-screen buttons on the panel (Bedrock)
 
     func testPanelGuiPixelsBecomePoints() {

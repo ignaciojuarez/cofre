@@ -43,6 +43,14 @@ public final class TouchOverlayModel {
     /// Minimal: this jump press already turned into a sneak swipe.
     var swiped = false
     var pixelsPerPoint: CGFloat = 3
+    /// "Edit layout": controls move instead of sending input; `draft` is saved on Done.
+    public internal(set) var editing = false
+    var selected: TouchControl?
+    var draft = TouchCustomLayout()
+    /// The overlay's size, for the size class and placement math (the view keeps it current).
+    @ObservationIgnored var lastSize = CGSize(width: 874, height: 402)
+    /// Edit mode opened the pause menu, so Done closes it again.
+    @ObservationIgnored private var pausedForEditing = false
 
     let input: (any GameInputService)?
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
@@ -78,6 +86,7 @@ public final class TouchOverlayModel {
                 guard let self else { return }
                 let fresh = TouchControlSettings.load()
                 if fresh != self.settings { self.settings = fresh }
+                self.openRequestedEditor()
                 let tray = QuickTraySettings.load()
                 if tray != self.traySettings { self.traySettings = tray }
             }
@@ -112,6 +121,94 @@ public final class TouchOverlayModel {
     func setScreen(_ screen: GameScreenState) {
         if !screen.inWorld { releaseAll() }
         self.screen = screen
+        openRequestedEditor()
+    }
+
+    // MARK: Edit layout
+
+    /// Settings › Controls asked for the editor: open it once the player is in a world.
+    func openRequestedEditor() {
+        guard settings.editLayoutRequested, screen.inWorld, mode == .touch || mode == .auto else { return }
+        settings.editLayoutRequested = false
+        settings.save()
+        beginEditing()
+    }
+
+    /// Everything the style shows in the world, the action buttons included.
+    var editableControls: [TouchControl] {
+        TouchLayout.controls(
+            style: settings.style, screen: .world, mode: .touch, actionButtons: settings.actionButtons)
+    }
+
+    private var sizeKey: String { TouchSizeClass.of(lastSize).rawValue }
+
+    /// Releases everything and pauses the game (Esc opens the pause menu) while the player arranges controls.
+    public func beginEditing() {
+        guard !editing else { return }
+        releaseAll()
+        draft = settings.layouts[sizeKey] ?? TouchCustomLayout()
+        selected = nil
+        if screen.inWorld {
+            tap(.escape)
+            pausedForEditing = true
+        }
+        editing = true
+    }
+
+    public func finishEditing(save: Bool) {
+        guard editing else { return }
+        if save {
+            settings.layouts[sizeKey] = draft.placements.isEmpty ? nil : draft
+            settings.save()
+        }
+        editing = false
+        selected = nil
+        if pausedForEditing, !screen.inWorld { tap(.escape) }
+        pausedForEditing = false
+    }
+
+    /// Back to the style's positions (saved on Done).
+    func resetLayout() {
+        draft = TouchCustomLayout()
+    }
+
+    /// The style's own frames, before the player's placements.
+    func styleFrames(in size: CGSize) -> [TouchControl: CGRect] {
+        TouchLayout.frames(
+            style: settings.style, size: size, insets: insets,
+            scale: TouchLayout.scale(for: size, buttonScale: settings.buttonScale), leftHanded: settings.leftHanded,
+            hotbar: hotbar(in: size), actionButtons: settings.actionButtons)
+    }
+
+    /// Drag: the control's center follows the finger, snapped to the grid and kept on screen.
+    func moveControl(_ c: TouchControl, center: CGPoint, in size: CGSize) {
+        guard c.movable, let base = styleFrames(in: size)[c] else { return }
+        let old = draft[c]
+        let scale = old?.scale ?? 1
+        draft[c] = TouchLayout.placement(
+            center: center, side: base.width * scale, scale: scale, opacity: old?.opacity, size: size, insets: insets)
+    }
+
+    /// Slider or pinch. A control not moved yet keeps its current center.
+    func setScale(_ c: TouchControl, _ scale: Double, in size: CGSize) {
+        guard c.movable, let base = styleFrames(in: size)[c], let now = frames(in: size)[c] else { return }
+        let clamped = min(max(scale, ControlPlacement.scales.lowerBound), ControlPlacement.scales.upperBound)
+        draft[c] = TouchLayout.placement(
+            center: CGPoint(x: now.midX, y: now.midY), side: base.width * clamped, scale: clamped,
+            opacity: draft[c]?.opacity, size: size, insets: insets)
+    }
+
+    func setOpacity(_ c: TouchControl, _ opacity: Double?, in size: CGSize) {
+        guard c.movable else { return }
+        if draft[c] == nil { setScale(c, 1, in: size) }
+        draft[c]?.opacity = opacity.map {
+            min(max($0, ControlPlacement.opacities.lowerBound), ControlPlacement.opacities.upperBound)
+        }
+    }
+
+    /// Per-control opacity, relative to the overlay's.
+    func controlOpacity(_ c: TouchControl) -> Double {
+        (editing ? draft[c] : settings.layout(for: lastSize)?[c])?.opacity ?? 1
     }
 
     // MARK: Derived
@@ -142,7 +239,7 @@ public final class TouchOverlayModel {
 
     /// Bedrock's interact chip above the hotbar: the action for the entity under the crosshair (Trade, Ride…).
     public var hint: String? {
-        guard gestureMod, screen.inWorld, !hudHidden, !controls.isEmpty, touchState?.screenOpen != true else {
+        guard gestureMod, !editing, screen.inWorld, !hudHidden, !controls.isEmpty, touchState?.screenOpen != true else {
             return nil
         }
         return touchState?.hint
@@ -162,9 +259,8 @@ public final class TouchOverlayModel {
 
     func frames(in size: CGSize) -> [TouchControl: CGRect] {
         let k = TouchLayout.scale(for: size, buttonScale: settings.buttonScale)
-        var f = TouchLayout.frames(
-            style: settings.style, size: size, insets: insets, scale: k, leftHanded: settings.leftHanded,
-            hotbar: hotbar(in: size), actionButtons: settings.actionButtons)
+        var f = TouchLayout.customized(
+            styleFrames(in: size), layout: editing ? draft : settings.layout(for: size), size: size, insets: insets)
         f.merge(TouchLayout.screenButtons(panel: panel(), size: size, insets: insets, scale: k)) { $1 }
         return f
     }
@@ -175,6 +271,7 @@ public final class TouchOverlayModel {
 
     /// Hit test for the UIKit host: which touches the overlay keeps (the rest go to the game's menus).
     public func captures(_ p: CGPoint, in size: CGSize) -> Bool {
+        if editing { return true }
         let shown = controls
         guard !shown.isEmpty else { return false }
         // In the world every touch is ours, the hotbar included; on game screens only our buttons are.
@@ -508,6 +605,30 @@ public struct TouchOverlayView: View {
             let k = TouchLayout.scale(for: size, buttonScale: model.settings.buttonScale)
             let shown = model.controls
             ZStack(alignment: .topLeading) {
+                if model.editing {
+                    TouchLayoutEditor(model: model, size: size, quickMenu: { showQuickMenu = true }) { glyph($0) }
+                } else {
+                    play(size: size, frames: f, k: k, shown: shown)
+                }
+            }
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .coordinateSpace(name: "cofreOverlay")
+            .opacity(model.editing ? 1 : model.opacity)
+            .animation(
+                reduceMotion ? nil : .easeOut(duration: model.idle ? 0.4 : TouchControlSettings.restoreDuration),
+                value: model.opacity)
+            .onAppear { model.lastSize = size }
+            .onChange(of: size) { _, new in model.lastSize = new }
+        }
+        .ignoresSafeArea()
+        .onAppear { model.pixelsPerPoint = displayScale }
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: model.hapticTick)
+        .sheet(isPresented: $showQuickMenu) { QuickTrayEditorView() }
+    }
+
+    /// Normal play: look surface, stick, buttons, chip and tray.
+    @ViewBuilder
+    private func play(size: CGSize, frames f: [TouchControl: CGRect], k: CGFloat, shown: [TouchControl]) -> some View {
                 if model.screen.inWorld && !shown.isEmpty { lookSurface(size: size) }
                 if shown.contains(.stick), let rest = f[.stick] { stick(rest: rest, size: size) }
                 ForEach(shown.filter { $0 != .stick }, id: \.self) { c in
@@ -526,18 +647,6 @@ public struct TouchOverlayView: View {
                         .position(x: anchor.midX, y: anchor.maxY + 30)
                         .accessibilityLabel("Release quick actions")
                 }
-            }
-            .frame(width: size.width, height: size.height, alignment: .topLeading)
-            .coordinateSpace(name: "cofreOverlay")
-            .opacity(model.opacity)
-            .animation(
-                reduceMotion ? nil : .easeOut(duration: model.idle ? 0.4 : TouchControlSettings.restoreDuration),
-                value: model.opacity)
-        }
-        .ignoresSafeArea()
-        .onAppear { model.pixelsPerPoint = displayScale }
-        .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: model.hapticTick)
-        .sheet(isPresented: $showQuickMenu) { QuickTrayEditorView() }
     }
 
     private func lookSurface(size: CGSize) -> some View {
@@ -596,12 +705,13 @@ public struct TouchOverlayView: View {
                 size: rest.width, knob: model.knob, sprinting: model.stickKeys.contains(.sprint),
                 faint: model.idle && model.stickCenter == nil
             )
+            .opacity(model.controlOpacity(.stick))
             .position(center)
             .allowsHitTesting(false)
         }
     }
 
-    private func glyph(_ c: TouchControl) -> OverlayGlyph {
+    func glyph(_ c: TouchControl) -> OverlayGlyph {
         switch c {
         case .jump: OverlayGlyph(TouchLayout.jumpGlyph(model.context))
         case .sneak: OverlayGlyph(TouchLayout.sneakGlyph(model.context))
@@ -667,6 +777,7 @@ public struct TouchOverlayView: View {
             flat: docked || (c == .inventory),
             label: c == .sneak && model.context == .riding ? String(localized: "Dismount") : nil
         )
+        .opacity(model.controlOpacity(c))
         .frame(width: hit.width, height: hit.height)
         .contentShape(Rectangle())
         .gesture(
@@ -708,8 +819,9 @@ public struct TouchOverlayView: View {
                 model.trayOpen = false
             },
             edit: {
+                // ⋮ › Edit: arrange the controls; the editor links to the quick menu.
                 model.editTray()
-                showQuickMenu = true
+                model.beginEditing()
             }
         )
         .fixedSize()
