@@ -398,17 +398,19 @@ final class TouchControlsTests: XCTestCase {
     }
 
     func testActionButtonIconsFollowTheStateAndFallBackToGeneric() throws {
-        XCTAssertNil(TouchIcon.attack(nil), "no state (vanilla): generic Attack")
-        XCTAssertNil(TouchIcon.use(nil), "no state: generic Use")
+        XCTAssertEqual(TouchIcon.attack(nil), .sword, "no state (vanilla): Bedrock's generic sword")
+        XCTAssertEqual(TouchIcon.use(nil), .hand, "no state: interact hand")
         let mining = try XCTUnwrap(TouchState(datagram: "v=1 t=block m=pickaxe g=survival a=pickaxe u=use"))
         XCTAssertEqual(TouchIcon.attack(mining), .pickaxe)
-        XCTAssertNil(TouchIcon.use(mining), "nothing to use: generic")
+        XCTAssertEqual(TouchIcon.use(mining), .hand, "nothing to use: generic hand")
+        XCTAssertTrue(TouchIcon.isContext(mining.attackIcon))
+        XCTAssertFalse(TouchIcon.isContext(mining.useIcon), "\"use\" is the generic icon")
         let eating = try XCTUnwrap(TouchState(datagram: "v=1 t=none m=food e=1 g=survival a=sword u=eat"))
         XCTAssertEqual(TouchIcon.use(eating), .eat)
-        XCTAssertEqual(TouchIcon.use(eating)?.title, "Eat")
+        XCTAssertEqual(TouchIcon.use(eating).title, "Eat")
         let future = try XCTUnwrap(TouchState(datagram: "v=1 a=laser u=teleport"))
-        XCTAssertNil(TouchIcon.attack(future), "an icon this build doesn't know is generic")
-        XCTAssertNil(TouchIcon.use(future))
+        XCTAssertEqual(TouchIcon.attack(future), .sword, "an icon this build doesn't know is generic")
+        XCTAssertEqual(TouchIcon.use(future), .hand)
     }
 
     func testEveryContextIconIsANineByNineDrawing() {

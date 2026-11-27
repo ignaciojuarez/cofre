@@ -3,7 +3,7 @@ import SwiftUI
 // Visual pieces of the in-game overlay: Cofre's square block in dark glass, pixel glyphs (plan/touch-controls.md).
 
 enum OverlayGlyph {
-    case jump, sneak, attack, use, flyUp, flyDown, swimUp, swimDown, chat, pause, dots, moreVertical, menu, close, keyboard, dismount, eye,
+    case jump, sneak, flyUp, flyDown, swimUp, swimDown, chat, pause, dots, moreVertical, menu, close, keyboard, dismount, eye,
         players, drop, swap, hide, edit
     /// A context icon on Attack or Use (Cofre Touch).
     case icon(TouchIcon)
@@ -23,9 +23,8 @@ enum OverlayGlyph {
     var rows: [String] {
         switch self {
         case .jump: ["...W...", "..WWW..", ".WWWWW.", "WWWWWWW", "..WWW..", "..WWW..", "..WWW.."]
-        case .sneak: ["..WWW..", "..WWW..", "..WWW..", "WWWWWWW", ".WWWWW.", "..WWW..", "WWWWWWW"]
-        case .attack: ["....W..", "...WW..", "..WWW..", ".WWWW..", "WWWWW..", "...W...", "...W..."]
-        case .use: ["...W...", "...W...", "W..W..W", ".WWWWW.", "W..W..W", "...W...", "...W..."]
+        // Jump's arrow turned down onto the floor: crouch.
+        case .sneak: ["..WWW..", "..WWW..", "WWWWWWW", ".WWWWW.", "..WWW..", "...W...", ".......", "WWWWWWW"]
         case .flyUp: ["...W...", "..WWW..", ".WW.WW.", "WW...WW", "...W...", "..WWW..", ".WW.WW.", "WW...WW"]
         case .flyDown: ["WW...WW", ".WW.WW.", "..WWW..", "...W...", "WW...WW", ".WW.WW.", "..WWW..", "...W..."]
         case .swimUp: ["...W...", "..WWW..", ".WWWWW.", "..WWW..", ".......", "W.W.W.W", ".W.W.W."]
@@ -58,7 +57,9 @@ struct OverlayButton: View {
     var label: String?
 
     var body: some View {
-        let px = max(2, (size * 0.5 / CGFloat(glyph.rows.first?.count ?? 7)).rounded(.down))
+        // Context icons fill the face like Bedrock's action buttons; the small control glyphs stay at half.
+        let fill: CGFloat = if case .icon = glyph { 0.7 } else { 0.5 }
+        let px = max(2, (size * fill / CGFloat(glyph.rows.first?.count ?? 7)).rounded(.down))
         ZStack {
             Rectangle().fill(
                 on ? Color.cofre.face.opacity(0.9) : Color.black.opacity(pressed ? 0.6 : flat ? 0.55 : 0.4))

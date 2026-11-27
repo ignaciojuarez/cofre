@@ -590,8 +590,8 @@ public struct TouchOverlayView: View {
         switch c {
         case .jump: OverlayGlyph(TouchLayout.jumpGlyph(model.context))
         case .sneak: OverlayGlyph(TouchLayout.sneakGlyph(model.context))
-        case .attack: TouchIcon.attack(model.touchState).map(OverlayGlyph.icon) ?? .attack
-        case .use: TouchIcon.use(model.touchState).map(OverlayGlyph.icon) ?? .use
+        case .attack: .icon(TouchIcon.attack(model.touchState))
+        case .use: .icon(TouchIcon.use(model.touchState))
         case .pause: .moreVertical
         case .chat: .chat
         case .inventory: .dots
@@ -605,8 +605,8 @@ public struct TouchOverlayView: View {
     /// What Attack or Use would do now, from Cofre Touch's icon.
     private func actionTitle(_ c: TouchControl) -> String? {
         switch c {
-        case .attack: TouchIcon.attack(model.touchState)?.title
-        case .use: TouchIcon.use(model.touchState)?.title
+        case .attack where TouchIcon.isContext(model.touchState?.attackIcon): TouchIcon.attack(model.touchState).title
+        case .use where TouchIcon.isContext(model.touchState?.useIcon): TouchIcon.use(model.touchState).title
         default: nil
         }
     }

@@ -11,15 +11,19 @@ public enum TouchIcon: String, CaseIterable, Sendable {
     case bucket, bonemeal, fire, egg, `throw`, fish, lead, tag
     case trade, ride, feed
 
-    /// The Attack button's icon for this state; generic without one (vanilla) or for a name this build doesn't know.
-    public static func attack(_ state: TouchState?) -> TouchIcon? {
-        state.flatMap { TouchIcon(rawValue: $0.attackIcon) }
+    /// The Attack button's icon for this state. Without one (vanilla), or for a name this build doesn't know, it's
+    /// Bedrock's generic Attack: a sword.
+    public static func attack(_ state: TouchState?) -> TouchIcon {
+        state.flatMap { TouchIcon(rawValue: $0.attackIcon) } ?? .sword
     }
 
-    /// The Use button's icon; nil means the generic Use glyph.
-    public static func use(_ state: TouchState?) -> TouchIcon? {
-        state.flatMap { TouchIcon(rawValue: $0.useIcon) }
+    /// The Use button's icon; the generic one is a hand (interact).
+    public static func use(_ state: TouchState?) -> TouchIcon {
+        state.flatMap { TouchIcon(rawValue: $0.useIcon) } ?? .hand
     }
+
+    /// The mod named an icon for this button (so the label says what it does, not just Attack or Use).
+    public static func isContext(_ name: String?) -> Bool { name.flatMap(TouchIcon.init(rawValue:)) != nil }
 
     /// Spoken with the button (VoiceOver value).
     public var title: String {
