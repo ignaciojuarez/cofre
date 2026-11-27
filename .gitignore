@@ -26,3 +26,14 @@ artifacts/
 *.pfx
 *.cer
 .DS_Store
+
+# Editor state and local secrets
+xcuserdata/
+.swiftpm/
+.env*
+*.pem
+*.key
+!plan/server-join/examples/signed/test-keypair/public.key
+*.xcent
+*.jar
+*.dylib
