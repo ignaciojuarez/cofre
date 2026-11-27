@@ -84,6 +84,7 @@ public final class CofreTouch {
             return;
         }
         Facts f = facts(mc, player);
+        boolean attackWasHeld = holdTarget == mc.options.keyAttack || attackTarget == mc.options.keyAttack;
 
         while (TAP.consumeClick()) {
             touchSeen = true;
@@ -117,8 +118,9 @@ public final class CofreTouch {
             if (k != null && k != HOLD) k.setDown(true);
         }
 
+        // Not in the tick the press starts: that press already clicked once.
         HitResult hit = mc.hitResult;
-        if ((holdTarget == mc.options.keyAttack || attackTarget == mc.options.keyAttack)
+        if (attackWasHeld && (holdTarget == mc.options.keyAttack || attackTarget == mc.options.keyAttack)
             && TouchRules.repeatAttack(f.target(), f.living(), player.getAttackStrengthScale(0.5f))
             && !player.isUsingItem() && hit != null) {
             click(mc.options.keyAttack);
@@ -129,6 +131,7 @@ public final class CofreTouch {
             f.main(), f.off());
         if (shield && shieldTarget == null) shieldTarget = press(mc.options.keyUse);
         else if (shield) shieldTarget.setDown(true);
+        else if (holdTarget == mc.options.keyUse || useTarget == mc.options.keyUse) shieldTarget = null;
         else shieldTarget = release(shieldTarget);
     }
 
@@ -137,8 +140,8 @@ public final class CofreTouch {
         boolean clicked = consume(gesture);
         if (held == null && (clicked || gesture.isDown())) {
             touchSeen = true;
-            click(target);
             if (gesture.isDown()) return press(target);
+            click(target);
             return null;
         }
         if (held != null && !gesture.isDown()) return release(held);
