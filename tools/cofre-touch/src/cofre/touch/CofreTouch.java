@@ -121,8 +121,8 @@ public final class CofreTouch {
         }
         if (holdTarget != null && !HOLD.isDown()) holdTarget = release(holdTarget);
 
-        attackTarget = button(ATTACK, attackTarget, mc.options.keyAttack);
-        useTarget = button(USE, useTarget, mc.options.keyUse);
+        attackTarget = button(ATTACK, attackTarget, mc.options.keyAttack, f);
+        useTarget = button(USE, useTarget, mc.options.keyUse, f);
 
         // Keep every held press down: closing a screen or losing focus re-reads the real keys and lifts them.
         for (KeyMapping k : new KeyMapping[] {holdTarget, attackTarget, useTarget}) {
@@ -147,10 +147,11 @@ public final class CofreTouch {
     }
 
     /// An action button: a down holds the player's mapping, a tap shorter than a tick still clicks it once.
-    private static KeyMapping button(KeyMapping gesture, KeyMapping held, KeyMapping target) {
+    private static KeyMapping button(KeyMapping gesture, KeyMapping held, KeyMapping target, Facts f) {
         boolean clicked = consume(gesture);
         if (held == null && (clicked || gesture.isDown())) {
             touchSeen = true;
+            log(gesture == ATTACK ? "attack button" : "use button", gesture.isDown() ? "PRESS" : "CLICK", f);
             if (gesture.isDown()) return press(target);
             click(target);
             return null;
@@ -182,7 +183,7 @@ public final class CofreTouch {
 
     private static int logged;
 
-    private static void log(String gesture, Act act, Facts f) {
+    private static void log(String gesture, Object act, Facts f) {
         // Enough to check a play session in latestlog.txt without flooding it.
         if (logged++ < 200) {
             System.out.println("[CofreTouch] " + gesture + " -> " + act + " target=" + f.target() + " main=" + f.main()

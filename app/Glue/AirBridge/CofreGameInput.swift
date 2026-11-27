@@ -202,7 +202,7 @@ public final class CofreGameInput: NSObject, GameInputService {
     private func listenForTouchState() {
         guard stateSource == nil else { return }
         let fd = socket(AF_INET, SOCK_DGRAM, 0)
-        guard fd >= 0 else { return NSLog("[Cofre] touch state unavailable errno=%d", errno) }
+        guard fd >= 0 else { return Self.gameLog("[Cofre] touch state unavailable errno=\(errno)") }
         var addr = sockaddr_in()
         addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         addr.sin_family = sa_family_t(AF_INET)
@@ -214,7 +214,7 @@ public final class CofreGameInput: NSObject, GameInputService {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
         guard bound == 0, fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else {
-            NSLog("[Cofre] touch state unavailable errno=%d", errno)
+            Self.gameLog("[Cofre] touch state unavailable errno=\(errno)")
             close(fd)
             return
         }
@@ -230,14 +230,20 @@ public final class CofreGameInput: NSObject, GameInputService {
         source.setCancelHandler { close(fd) }
         source.resume()
         stateSource = source
-        NSLog("[Cofre] touch state listening port=%d", Int(TouchState.port))
+        Self.gameLog("[Cofre] touch state listening port=\(TouchState.port)")
+    }
+
+    /// Into latestlog.txt while the game runs: Air sends stdout there (its NSLog is printf), but not Swift's NSLog.
+    static func gameLog(_ line: String) {
+        print(line)
+        fflush(stdout)
     }
 
     private func received(_ datagram: String) {
         guard let state = TouchState(datagram: datagram) else { return }
         if !stateConnected {
             stateConnected = true
-            NSLog("[Cofre] touch state connected first=%@", datagram)
+            Self.gameLog("[Cofre] touch state connected first=\(datagram)")
         }
         touchStateAt = Date()
         guard state != touchState else { return }

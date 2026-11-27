@@ -861,7 +861,9 @@ public struct TouchOverlayView: View {
             host.didMove(toParent: self)
             model.pixelsPerPoint = view.window?.screen.scale ?? 3
             model.start()
-            NSLog("[Cofre] touch overlay ready style=%@", model.settings.style.rawValue)
+            // stdout: Air sends it to latestlog.txt while the game runs (Swift's NSLog doesn't get there).
+            print("[Cofre] touch overlay ready style=\(model.settings.style.rawValue) buttons=\(model.settings.actionButtons)")
+            fflush(stdout)
         }
 
         public override func viewSafeAreaInsetsDidChange() {

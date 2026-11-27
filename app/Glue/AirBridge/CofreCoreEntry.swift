@@ -34,7 +34,7 @@ public final class CofreCoreEntry: NSObject {
                              loader: loader)
         } ?? false
         CofreGameInput.shared.hasWorldTapMod = tapMod
-        NSLog("[Cofre] touch mod loader=%@ installed=%d", loader.rawValue, tapMod ? 1 : 0)
+        CofreGameInput.gameLog("[Cofre] touch mod loader=\(loader.rawValue) installed=\(tapMod ? 1 : 0)")
         return ["jvm": jvm, "game": game, "threadQoS": options.threadQoS]
     }
     /// The ObjC engine applies this value; all renderer decisions stay in Swift. Empty for a Minecraft version Cofre

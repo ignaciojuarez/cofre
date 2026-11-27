@@ -120,7 +120,7 @@ Format version 1 is one line of `key=value` pairs. Unknown keys are ignored, and
 | `tf` | `1` while chat, a sign, or a focused text field takes typing |
 | `xs` | `1` on container screens when JEI, EMI or REI is installed (their search box focus isn't visible) |
 
-Log markers: `[CofreTouch] state channel udp 127.0.0.1:47821 first=…` from the mod, and `[Cofre] touch state listening port=47821` then `[Cofre] touch state connected first=…` from Cofre. Each gesture decision logs `[CofreTouch] tap -> ATTACK target=ENTITY main=sword`, the first 200 per session.
+Log markers: `[CofreTouch] state channel udp 127.0.0.1:47821 first=…` from the mod, and `[Cofre] touch state listening port=47821` then `[Cofre] touch state connected first=…` from Cofre. Each gesture decision logs, e.g. `[CofreTouch] tap -> ATTACK target=ENTITY main=sword` or `[CofreTouch] use button -> PRESS target=BLOCK main=block` (the first 200 per session). Cofre's Swift markers go to stdout (`CofreGameInput.gameLog`): Air sends stdout to `latestlog.txt` while the game runs, but Swift's `NSLog` doesn't get there.
 
 ## 5. Icons (`TouchIcons.swift`)
 
