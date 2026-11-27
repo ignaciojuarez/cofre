@@ -3,7 +3,7 @@
 ## Decisions (user, 2026-10-31)
 
 - Ship Metal presets: **Vanilla+ 26.3**, **Fabric Performance 26.2**, and the experimental **NeoForge · Metal 26.2** Connector kit. No OpenGL-only presets.
-- Controller: **Controlify** by default.
+- Controller: none by default. Controlify crashes on iOS: its SDL backend creates FFM upcall stubs, which SIGBUS in `UpcallStub::create`.
 - Inventory Profiles Next: **optional checkbox at creation**, off by default.
 
 

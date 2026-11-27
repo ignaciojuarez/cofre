@@ -1111,7 +1111,8 @@ static NSData *CofreDownloadInstaller(NSString *urlString, NSError **error) {
         NSLog(@"[Cofre] sign-in returned callback=%d error=%ld", callbackURL != nil,
               (long)error.code);
         NSString *code = nil;
-        for (NSURLQueryItem *item in
+        if (callbackURL)
+          for (NSURLQueryItem *item in
              [NSURLComponents componentsWithURL:callbackURL
                         resolvingAgainstBaseURL:NO]
                  .queryItems)

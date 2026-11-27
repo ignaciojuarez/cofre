@@ -10,7 +10,7 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(PresetCatalog.presets.first(where: { $0.loader == .vanilla })?.status, .recommended)
         let fabric = try XCTUnwrap(PresetCatalog.presets.first { $0.loader == .fabric })
         XCTAssertEqual(fabric.status, .experimental)
-        XCTAssertEqual(fabric.pinnedMods.count, 9)
+        XCTAssertEqual(fabric.pinnedMods.count, 8)
         XCTAssertTrue(fabric.pinnedMods.allSatisfy { $0.sha512.count == 128 })
         XCTAssertTrue(fabric.pinnedMods.allSatisfy { $0.project != "w79ASAJD" })
         XCTAssertEqual(fabric.optionalMods.first?.license, "AGPL-3.0-or-later")
@@ -23,13 +23,13 @@ final class PresetsTests: XCTestCase {
         let neo = try XCTUnwrap(PresetCatalog.presets.first { $0.loader == .neoforge })
         XCTAssertEqual(neo.status, .experimental)
         XCTAssertEqual(neo.loaderVersion, "26.2.0.93")
-        XCTAssertEqual(neo.pinnedMods.count, 9)
+        XCTAssertEqual(neo.pinnedMods.count, 8)
         XCTAssertEqual(neo.pinnedMods.filter { $0.url != nil }, [MetalMod.pin])
         XCTAssertEqual(
             Set(neo.pinnedMods.map(\.slug)),
             [
                 "metaluniversal", "connector", "forgified-fabric-api", "launchpad", "ferrite-core",
-                "lithium", "mouse-tweaks", "controlify", "jei",
+                "lithium", "mouse-tweaks", "jei",
             ])
         XCTAssertEqual(neo.options(forPhysicalMemoryMB: 4096).renderDistance, 5)
         XCTAssertEqual(neo.options(forPhysicalMemoryMB: 4096).simulationDistance, 4)

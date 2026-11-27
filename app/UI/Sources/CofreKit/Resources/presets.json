@@ -36,8 +36,7 @@
         { "project": "uXXizFIs", "slug": "ferrite-core", "version": "d5ddUdiB", "file": "ferritecore-9.0.0-fabric.jar", "sha512": "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584", "license": "MIT" },
         { "project": "fQEb0iXm", "slug": "krypton", "version": "5WeL0Nkz", "file": "krypton-0.3.1.jar", "sha512": "b8d9af34cd0050493afb8a6232cb8f785daa9d8887b7045f6e6a53c6bb9b5ffc4318fd9b0347a940eacfeba4773f10cb80ae0be1e79ce4c1888f96eda21e564e", "license": "LGPL-3.0-only" },
         { "project": "aC3cM3Vq", "slug": "mouse-tweaks", "version": "jOiTBIaB", "file": "MouseTweaks-fabric-mc26.2-2.31.jar", "sha512": "bc77723465dc4aef7a3a8fa2fea3641df1e6ba7cc8a2d86cd2659ef65ca661f6a763d3997fdaed1f8ff6c78a4c6061f8074160ca3162a29021735779a6c55e46", "license": "BSD-3-Clause" },
-        { "project": "mOgUt4GM", "slug": "modmenu", "version": "iRo7AZXf", "file": "modmenu-20.0.3.jar", "sha512": "c8224aa7a460d0c56ccb9978a112e4ad0d3eb17e2796e0c468a2392d220749f4f602838a11b3666145462c26078a879ab8a2fc177aa440f58e189c92a0088d6e", "license": "MIT" },
-        { "project": "DOUdJVEm", "slug": "controlify", "version": "VDw4mGkG", "file": "controlify-3.5.3+mc26.2-universal.jar", "sha512": "fa590eeebeb7ce4be828456dd796dd786919b7a8c664a4e509fc1c4a82414a349c598a5c968e4b4974abcdb3db1d32d03a7f38a532d924308a5b382bdf28437a", "license": "LGPL-3.0-or-later" }
+        { "project": "mOgUt4GM", "slug": "modmenu", "version": "iRo7AZXf", "file": "modmenu-20.0.3.jar", "sha512": "c8224aa7a460d0c56ccb9978a112e4ad0d3eb17e2796e0c468a2392d220749f4f602838a11b3666145462c26078a879ab8a2fc177aa440f58e189c92a0088d6e", "license": "MIT" }
       ],
       "optionalMods": [
         { "project": "O7RBXm3n", "slug": "inventory-profiles-next", "version": "oQFRysLk", "file": "InventoryProfilesNext-fabric-26.2-2.3.8.jar", "sha512": "70a69de47d4fbba7a18e5a681e33ce08941393e5c3afbe02f6a4cd47ada0207177e25a5cf3f2f98bbcfc7943e3f78fcf527b5b714fc70e36af393a4ed9105121", "license": "AGPL-3.0-or-later" }
@@ -65,7 +64,6 @@
         { "project": "uXXizFIs", "slug": "ferrite-core", "version": "LtVvw4uS", "file": "ferritecore-9.0.0-neoforge.jar", "sha512": "e96a99ac5539f56a1f4cd109d62b668ebd5283f0068491ede956f52e67023beba7abe2e40021499352ffc41ead950bebcabce7792352249a1b45c5dccb3cf99c", "license": "MIT" },
         { "project": "gvQqBUqZ", "slug": "lithium", "version": "J9CowDXK", "file": "lithium-neoforge-0.25.3+mc26.2.jar", "sha512": "56f5299bc84084f2112abf61ea58bad101a7495cc8a1db3df0963494bce096e474c0bde0975831c30ec15c5c977451a31f82de90a09b769c94df91dbcb9b9286", "license": "LGPL-3.0-only" },
         { "project": "aC3cM3Vq", "slug": "mouse-tweaks", "version": "rokwij6O", "file": "MouseTweaks-neoforge-mc26.2-2.31.jar", "sha512": "2cc9fbf44a704bfcec9a6744ff1c8025c22c6675196e25fbeae213d4e30872478763ffc82e902f0b19cfb7fdd8c4295407dab57f22911e34f299df1b1ed20379", "license": "BSD-3-Clause" },
-        { "project": "DOUdJVEm", "slug": "controlify", "version": "VDw4mGkG", "file": "controlify-3.5.3+mc26.2-universal.jar", "sha512": "fa590eeebeb7ce4be828456dd796dd786919b7a8c664a4e509fc1c4a82414a349c598a5c968e4b4974abcdb3db1d32d03a7f38a532d924308a5b382bdf28437a", "license": "LGPL-3.0-or-later" },
         { "project": "u6dRKJwZ", "slug": "jei", "version": "lU7Sz0zI", "file": "jei-26.2-neoforge-30.48.0.244.jar", "sha512": "eb9c66808518b5f78e624dfd38c8a541daa19948f0269e42c3d9e6c24f72a8f401124572c1f6be8c711c491301df7a441c7d9db12da1943b8717971e73ede5a9", "license": "MIT" }
       ],
       "optionalMods": [],
