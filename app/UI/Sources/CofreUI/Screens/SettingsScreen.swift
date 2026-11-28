@@ -217,9 +217,10 @@
     /// Touch, input mode and look live in `ControlsPane` (Screens/Game).
     struct ControllerContent: View {
         @Environment(CofreStore.self) private var store
-        @Environment(NavModel.self) private var nav
+        /// In game, under `ControlsPane` (which already has Gyro aim): titled, without its own Gyro toggle.
+        var inGame = false
         var body: some View {
-            ListSection(spacing: 4) {
+            ListSection(inGame ? "Controller" : nil, spacing: 4) {
                 HStack {
                     Text("Layout").cofreFont(.rowTitle).foregroundStyle(Color.cofre.ink)
                     Spacer()
@@ -228,7 +229,7 @@
                         options: ["Default", "Compact", "Builder"].map { ($0, $0) }
                     ).compactStyle()
                 }.padding(.horizontal, 11).frame(minHeight: 44).block(.panel)
-                ToggleRow("Gyro aim", isOn: prefBinding(store, nil, \.gyroAim))
+                if !inGame { ToggleRow("Gyro aim", isOn: prefBinding(store, nil, \.gyroAim)) }
                 if store.can(.controllerNavigation) { HintStrip() }
             }
         }

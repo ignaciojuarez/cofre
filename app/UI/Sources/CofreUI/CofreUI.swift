@@ -5,6 +5,9 @@ import SwiftUI
 
     /// Entry points for the shell. See README.md.
     public enum CofreUI {
+        /// The launcher's store, so the in-game Controls sheet edits the same preferences Settings does.
+        @MainActor static weak var store: CofreStore?
+
         /// Registers fonts and applies the UIKit theme for Air's leftover screens. Safe to call more than once.
         @MainActor public static func bootstrap() {
             CofreFonts.register()
@@ -17,6 +20,7 @@ import SwiftUI
         {
             bootstrap()
             let store = CofreStore(services: services)
+            Self.store = store
             let host = UIHostingController(rootView: CofreRootView(store: store, nav: nav ?? NavModel()))
             host.view.backgroundColor = .cofre.page
             host.overrideUserInterfaceStyle = .dark

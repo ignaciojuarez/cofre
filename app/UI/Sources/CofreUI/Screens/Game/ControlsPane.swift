@@ -129,6 +129,30 @@
         }
     }
 
+    /// ⋮ › Edit › Controls: Settings' Touch and Controller panes over the paused game, bound to the same settings.
+    struct GameControlsSheet: View {
+        @Environment(\.dismiss) private var dismiss
+
+        var body: some View {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text("Controls").cofreFont(.title2).foregroundStyle(Color.cofre.ink)
+                        Spacer()
+                        BlockButton("Done", role: .primary, size: .small) { dismiss() }
+                    }
+                    ControlsPane()
+                    ControllerContent(inGame: true)
+                    // Air reads gyro and the pad mapping once, when the game view loads.
+                    Text("Changes apply right away, except Gyro aim and the controller layout: those apply the next time you start the game.")
+                        .cofreFont(.label).foregroundStyle(Color.cofre.muted).padding(.horizontal, 2)
+                }
+                .padding(16)
+            }
+            .background(Color.cofre.page)
+        }
+    }
+
     /// A live mini render of the overlay in that style, over the stand-in game.
     private struct LayoutTile: View {
         let style: TouchLayoutStyle, selected: Bool

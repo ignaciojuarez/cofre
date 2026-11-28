@@ -149,7 +149,9 @@ Controller and keyboard-and-mouse options (bindings, deadzone) stay in their own
 | Review renders | `TouchOverlayPreview.swift`, PreviewHost `-screen touch -touch c\|a\|b\|ipad\|settings\|sheet` |
 | Air hosting | `CofreGameOverlayHost` asks `CofreCoreEntry.touchOverlay` for the controller; R's debug buttons are gone |
 
-**Edit layout** (Bedrock's Customize controls) opens from ⋮ › Edit (the tile that used to open the quick-menu editor; the editor's toolbar links to it) and from Settings › Controls. Settings sets `editLayoutRequested`, and the overlay opens the editor once the player is in a world. The editor:
+**⋮ › Edit** asks what to edit: On-screen buttons (the layout editor below), Quick menu, or Controls (Settings' Touch and Controller panes in a sheet, same settings). Sheets pause the game until closed. Everything applies live except Gyro aim and the controller layout, which Air reads when the game view loads (next launch).
+
+**Edit layout** (Bedrock's Customize controls) opens from ⋮ › Edit › On-screen buttons (the editor's toolbar links to the quick menu) and from Settings › Controls. Settings sets `editLayoutRequested`, and the overlay opens the editor once the player is in a world. The editor:
 
 - sends Esc to pause the game, dims it, and takes every touch, so nothing reaches the game;
 - drag moves any world control (stick, jump, sneak, attack, use, pause/menu, chat, inventory);
