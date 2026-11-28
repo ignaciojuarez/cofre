@@ -72,37 +72,40 @@ public enum MetalMod {
         enabledIDs(in: gameDirectory, loader: .fabric).contains(modID)
     }
 
-    /// The Fabric kit needs MetalUniversal. NeoForge additionally needs its Connector/Forgified API/Launchpad bridge.
+    /// The Fabric kit needs MetalUniversal. NeoForge needs either a native NeoForge build of it, or the Fabric build
+    /// plus its Connector/Forgified API/Launchpad bridge.
     public static func isEnabled(in gameDirectory: URL, loader: Instance.Loader) -> Bool {
         let ids = enabledIDs(in: gameDirectory, loader: loader)
-        let required = loader == .neoforge ? neoForgeKitIDs.union([modID]) : [modID]
-        return required.allSatisfy(ids.contains)
+        guard loader == .neoforge else { return ids.contains(modID) }
+        return enabledIDs(in: gameDirectory, loader: loader, neoForgeOnly: true).contains(modID)
+            || neoForgeKitIDs.union([modID]).isSubset(of: ids)
     }
 
-    public static func enabledIDs(in gameDirectory: URL, loader: Instance.Loader) -> Set<String> {
+    /// `neoForgeOnly`: only ids a jar declares in its NeoForge metadata, not its `fabric.mod.json`.
+    public static func enabledIDs(in gameDirectory: URL, loader: Instance.Loader, neoForgeOnly: Bool = false) -> Set<String> {
         let store = ContentStore(gameDirectory: gameDirectory)
         return Set(
-            ((try? store.list(.mods)) ?? []).filter(\.enabled).flatMap { modIDs(in: store.url(of: $0), loader: loader) }
-        )
+            ((try? store.list(.mods)) ?? []).filter(\.enabled).flatMap { m -> Set<String> in
+                let found = modIDs(in: store.url(of: m), loader: loader)
+                return neoForgeOnly ? found.toml : found.toml.union(found.fabric)
+            })
     }
 
     /// Jars are read once per path, size and date: Settings asks on every redraw.
-    nonisolated(unsafe) private static var seen: [String: Set<String>] = [:]
+    nonisolated(unsafe) private static var seen: [String: (toml: Set<String>, fabric: Set<String>)] = [:]
     private static let lock = NSLock()
 
-    private static func modIDs(in jar: URL, loader: Instance.Loader) -> Set<String> {
+    private static func modIDs(in jar: URL, loader: Instance.Loader) -> (toml: Set<String>, fabric: Set<String>) {
         guard jar.pathExtension.lowercased() == "jar",
             let values = try? jar.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-        else { return [] }
+        else { return ([], []) }
         let key =
             "\(loader.rawValue)|\(jar.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)"
         if let known = lock.withLock({ seen[key] }) { return known }
         let found =
-            (try? Data(contentsOf: jar, options: .alwaysMapped)).map { data -> Set<String> in
+            (try? Data(contentsOf: jar, options: .alwaysMapped)).map { data -> (toml: Set<String>, fabric: Set<String>) in
+                let toml = Set(ModsToml.read(data, neoForge: loader == .neoforge, nested: true)?.modIDs ?? [])
                 var ids = Set<String>()
-                if let toml = ModsToml.read(data, neoForge: loader == .neoforge, nested: true) {
-                    ids.formUnion(toml.modIDs)
-                }
                 if let entry = (try? Zip.entries(in: data))?.first(where: { $0.path == "fabric.mod.json" }),
                     let json = try? Zip.data(of: entry, in: data),
                     let object = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
@@ -110,8 +113,8 @@ public enum MetalMod {
                 {
                     ids.insert(id)
                 }
-                return ids
-            } ?? []
+                return (toml, ids)
+            } ?? ([], [])
         lock.withLock { seen[key] = found }
         return found
     }
