@@ -601,7 +601,7 @@
         private static func summary(_ i: Instance) -> InstanceSummary {
             let loader = i.loader
             // Air's "latest-release" alias resolves to the newest release at launch.
-            let game = ["latest-release": "Latest release", "latest-snapshot": "Latest snapshot"][i.gameVersion] ?? i.gameVersion
+            let game = VersionManifest.aliasLabels[i.gameVersion] ?? i.gameVersion
             var summary = InstanceSummary(id: i.id, name: i.name, loader: loader, gameVersion: game,
                                    loaderVersion: i.loaderVersion, javaVersion: i.javaVersion.map(String.init),
                                    icon: InstanceIcon.resolve(png: nil, picked: i.icon, id: i.id, loader: loader),
