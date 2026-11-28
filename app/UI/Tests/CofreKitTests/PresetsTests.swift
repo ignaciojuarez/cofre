@@ -6,7 +6,7 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(
             Set(PresetCatalog.presets.map(\.id)),
             ["vanilla-plus-metal-26.3", "fabric-performance-metal-26.2", "neoforge-metal-26.2"])
-        try PresetCatalog.validate(.init(schema: 1, presets: PresetCatalog.presets))
+        try PresetCatalog.validate(.init(schema: 1, mods: PresetCatalog.modInfo, presets: PresetCatalog.presets))
         XCTAssertEqual(PresetCatalog.presets.first(where: { $0.loader == .vanilla })?.status, .recommended)
         let fabric = try XCTUnwrap(PresetCatalog.presets.first { $0.loader == .fabric })
         XCTAssertEqual(fabric.status, .experimental)
@@ -29,6 +29,36 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(neo.options(forPhysicalMemoryMB: 4096).renderDistance, 5)
         XCTAssertEqual(neo.options(forPhysicalMemoryMB: 4096).simulationDistance, 4)
         XCTAssertTrue(MetalMod.supports(gameVersion: neo.gameVersion, loader: neo.loader))
+    }
+
+    /// The chooser states each capability both ways; vanilla has no Cofre Touch and no shaders, every preset takes a
+    /// controller (Air maps pads for any instance).
+    func testCapabilitiesPerPreset() throws {
+        func caps(_ loader: Instance.Loader) throws -> [String] {
+            let c = try XCTUnwrap(PresetCatalog.presets.first { $0.loader == loader }).capabilities
+            return ["\(c.smartTouch)", "\(c.controller)", "\(c.shaders)", "\(c.modCount)", c.renderer]
+        }
+        XCTAssertEqual(try caps(.vanilla), ["false", "true", "false", "0", "metal"])
+        XCTAssertEqual(try caps(.fabric), ["true", "true", "true", "9", "metal"])
+        XCTAssertEqual(try caps(.neoforge), ["true", "true", "true", "7", "metal"])
+        XCTAssertFalse(TouchMod.supports(.quilt))
+    }
+
+    func testEveryPresetModHasANameSummaryAndHTTPSIcon() throws {
+        for preset in PresetCatalog.presets {
+            XCTAssertFalse((preset.about ?? "").isEmpty, preset.id)
+            for mod in preset.pinnedMods + preset.optionalMods {
+                let info = try XCTUnwrap(PresetCatalog.modInfo[mod.slug], "\(preset.id) \(mod.slug)")
+                XCTAssertFalse(info.summary.isEmpty)
+                // Modrinth mods show their icon; Cofre's own jar has none.
+                if mod.isPinnedFile { XCTAssertNil(info.icon) } else { XCTAssertEqual(info.icon?.scheme, "https") }
+            }
+        }
+        var missing = PresetCatalog.modInfo
+        missing["iris"] = nil
+        XCTAssertThrowsError(
+            try PresetCatalog.validate(.init(schema: 1, mods: missing, presets: PresetCatalog.presets))
+        ) { XCTAssertEqual($0 as? PresetCatalog.CatalogValidationError, .missingModInfo("fabric-performance-metal-26.2", "iris")) }
     }
 
     /// Sodium, then Iris: Iris-NeoForge's Modrinth listing names the wrong Sodium, so Sodium must already be there.

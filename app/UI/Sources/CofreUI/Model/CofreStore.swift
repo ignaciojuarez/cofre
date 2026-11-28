@@ -511,21 +511,37 @@
                     try await backend.seedPresetOptions(
                         instanceID: made.id, options: preset.options(forPhysicalMemoryMB: memory), physicalMB: memory)
                 }
-                for mod in preset.pinnedMods + (includeOptional ? preset.optionalMods : []) {
-                    // Off Modrinth (Cofre's Metal mod): a pinned file. Previews have no folder to put it in.
-                    if mod.isPinnedFile {
-                        if let dir = gameDirectory(made.id) { try await installPinned(mod, in: dir) }
-                        continue
-                    }
-                    let plan = try await backend.installPlan(
-                        projectID: mod.project, versionID: mod.version, kind: .mods, instanceID: made.id)
-                    guard plan.blocked == nil else { throw PresetInstallError.blocked(mod.slug) }
-                    for try await _ in backend.install(plan, picking: [], instanceID: made.id) {}
-                }
+                try await installPresetMods(preset.pinnedMods + (includeOptional ? preset.optionalMods : []), into: made.id)
                 return made
             } catch {
                 lastError = error.localizedDescription
                 return nil
+            }
+        }
+
+        /// Custom New instance: a preset's optional mods (its version and loader) on a fresh instance. On failure the
+        /// instance stays and the error shows.
+        public func addOptionalMods(_ mods: [CofrePreset.Mod], to instanceID: String) async -> Bool {
+            do {
+                try await installPresetMods(mods, into: instanceID)
+                return true
+            } catch {
+                lastError = error.localizedDescription
+                return false
+            }
+        }
+
+        private func installPresetMods(_ mods: [CofrePreset.Mod], into instanceID: String) async throws {
+            for mod in mods {
+                // Off Modrinth (Cofre's Metal mod): a pinned file. Previews have no folder to put it in.
+                if mod.isPinnedFile {
+                    if let dir = gameDirectory(instanceID) { try await installPinned(mod, in: dir) }
+                    continue
+                }
+                let plan = try await backend.installPlan(
+                    projectID: mod.project, versionID: mod.version, kind: .mods, instanceID: instanceID)
+                guard plan.blocked == nil else { throw PresetInstallError.blocked(mod.slug) }
+                for try await _ in backend.install(plan, picking: [], instanceID: instanceID) {}
             }
         }
 
