@@ -14,6 +14,10 @@ public struct KnownMod: Codable, Hashable, Sendable, Identifiable {
     public let scope: Scope
     public let loaders: Set<Instance.Loader>?
     public let gameVersions: Set<String>?
+    /// Applies only when the instance loads one of these mod ids (e.g. the bridge that causes the clash).
+    public let withMods: [String]?
+    /// Doesn't apply when the instance loads one of these mod ids (e.g. a Metal mod that integrates it).
+    public let unlessMods: [String]?
     public let severity: Severity
     public let reason: String
     public let evidence: Evidence
@@ -24,6 +28,7 @@ public struct KnownMod: Codable, Hashable, Sendable, Identifiable {
     public init(
         ids: [String] = [], slugs: [String] = [], fileNamePrefixes: [String] = [], namePatterns: [String] = [],
         name: String, scope: Scope, loaders: Set<Instance.Loader>? = nil, gameVersions: Set<String>? = nil,
+        withMods: [String]? = nil, unlessMods: [String]? = nil,
         severity: Severity, reason: String, evidence: Evidence, evidenceRef: String? = nil
     ) {
         self.ids = ids
@@ -34,19 +39,27 @@ public struct KnownMod: Codable, Hashable, Sendable, Identifiable {
         self.scope = scope
         self.loaders = loaders
         self.gameVersions = gameVersions
+        self.withMods = withMods
+        self.unlessMods = unlessMods
         self.severity = severity
         self.reason = reason
         self.evidence = evidence
         self.evidenceRef = evidenceRef
     }
 
+    /// `modIDs`: what the instance loads. Unknown (nil) ignores `withMods`/`unlessMods`, so the rule still warns.
     public func matches(
         id: String, name: String, fileName: String?, gameVersion: String,
-        renderer: String, loader: Instance.Loader
+        renderer: String, loader: Instance.Loader, modIDs: Set<String>? = nil
     ) -> Bool {
         guard matchesIdentity(id: id, name: name, fileName: fileName) else { return false }
         if let loaders, !loaders.isEmpty, !loaders.contains(loader) { return false }
         if let gameVersions, !gameVersions.isEmpty, !gameVersions.contains(gameVersion) { return false }
+        if let modIDs {
+            let loaded = Set(modIDs.map(Self.normalized))
+            if let withMods, !withMods.isEmpty, loaded.isDisjoint(with: withMods.map(Self.normalized)) { return false }
+            if let unlessMods, !loaded.isDisjoint(with: unlessMods.map(Self.normalized)) { return false }
+        }
         switch scope {
         case .metal: guard ContentCompatibility.rendererName(renderer) == "Metal" else { return false }
         case .anyRenderer: break
@@ -110,11 +123,12 @@ public enum KnownModsCatalog {
 
     public static func match(
         id: String, name: String, fileName: String? = nil, gameVersion: String,
-        renderer: String, loader: Instance.Loader
+        renderer: String, loader: Instance.Loader, modIDs: Set<String>? = nil
     ) -> KnownMod? {
         entries.filter {
             $0.matches(
-                id: id, name: name, fileName: fileName, gameVersion: gameVersion, renderer: renderer, loader: loader)
+                id: id, name: name, fileName: fileName, gameVersion: gameVersion, renderer: renderer, loader: loader,
+                modIDs: modIDs)
         }.max { lhs, rhs in
             lhs.identitySpecificity(id: id, name: name, fileName: fileName)
                 < rhs.identitySpecificity(id: id, name: name, fileName: fileName)

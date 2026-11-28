@@ -25,6 +25,10 @@ def where(mod: dict) -> str:
     versions = mod.get("gameVersions")
     if versions:
         conditions.append(", ".join(versions))
+    if mod.get("withMods"):
+        conditions.append("with " + " or ".join(mod["withMods"]))
+    if mod.get("unlessMods"):
+        conditions.append("unless " + " or ".join(mod["unlessMods"]))
     return value + (" (" + "; ".join(conditions) + ")" if conditions else "")
 
 

@@ -20,19 +20,20 @@ final class ContentCompatibilityTests: XCTestCase {
     }
     private func issue(
         _ name: String, _ kind: ContentKind = .mods, _ game: String, _ renderer: String,
-        _ loader: Instance.Loader = .unknown
+        _ loader: Instance.Loader = .unknown, mods: Set<String>? = nil
     )
         -> CompatibilityIssue?
     {
         ContentCompatibility.issue(
-            id: name, name: name, kind: kind, gameVersion: game, renderer: renderer, manifest: manifest, loader: loader)
+            id: name, name: name, kind: kind, gameVersion: game, renderer: renderer, manifest: manifest, loader: loader,
+            modIDs: mods)
     }
 
     func testMetalFlagsModsEvenOnManifestVersions() throws {
         let iris = try XCTUnwrap(issue("iris-fabric-1.8.0+mc26.3", .mods, "26.3", "metallum"))
         XCTAssertEqual(iris.badge, "Not on Metal · 26.3")
         XCTAssertEqual(iris.title, "Iris doesn't run here")
-        XCTAssertEqual(iris.reason, "Iris needs OpenGL; Metal runs without shaders for now.")
+        XCTAssertEqual(iris.reason, "Iris needs OpenGL with this Metal mod. Cofre's own 26.2 Metal mod runs shaders.")
         XCTAssertNotNil(issue("Iris Shaders", .mods, "26.2", "metallum"))
         // MetalUniversal on Fabric 26.2 renders with Sodium (iPad mini, 57 FPS in world).
         XCTAssertNil(issue("sodium-fabric-0.9.0+mc26.2", .mods, "26.2", "libmetallum.dylib"))
@@ -59,7 +60,7 @@ final class ContentCompatibilityTests: XCTestCase {
         XCTAssertEqual(vk.title, "Shaders don't run here")
         XCTAssertNotNil(issue("BSL", .shaders, "26.3", "metallum"))
         XCTAssertEqual(
-            issue("BSL", .shaders, "26.2", "metallum")?.reason, "Iris needs OpenGL; Metal runs without shaders for now."
+            issue("BSL", .shaders, "26.2", "metallum")?.reason, ContentCompatibility.irisOnMetal
         )
         XCTAssertNil(issue("BSL", .shaders, "26.3", "air"))
         XCTAssertNil(issue("Faithful", .resourcePacks, "26.3", "metallum"))
@@ -127,6 +128,59 @@ final class ContentCompatibilityTests: XCTestCase {
         XCTAssertEqual(
             issue("embeddium", .mods, "26.2", "metallum", .neoforge)?.reason,
             ContentCompatibility.neoForgeMetalGL)
+    }
+
+    func testCofresMetalModRunsIrisAndShaderPacks() throws {
+        let kit: Set<String> = ["metallum", MetalMod.shaderModID, "sodium", "iris"]
+        for loader in [Instance.Loader.fabric, .neoforge] {
+            XCTAssertNil(issue("iris-fabric-1.11.2+mc26.2", .mods, "26.2", "metallum", loader, mods: kit))
+            XCTAssertNil(issue("BSL", .shaders, "26.2", "metallum", loader, mods: kit))
+            // Stock MetalUniversal (no shader mixins), or nothing known about the folder, still warns.
+            XCTAssertNotNil(issue("iris-fabric-1.11.2+mc26.2", .mods, "26.2", "metallum", loader, mods: ["metallum"]))
+            XCTAssertNotNil(issue("BSL", .shaders, "26.2", "metallum", loader, mods: ["metallum", "iris"]))
+            XCTAssertNotNil(issue("BSL", .shaders, "26.2", "metallum", loader))
+        }
+        // Iris addons stay flagged; Vulkan still refuses Iris.
+        XCTAssertNotNil(issue("iris-flywheel-compat", .mods, "26.2", "metallum", .fabric, mods: kit))
+        XCTAssertNotNil(issue("iris-fabric-1.11.2+mc26.2", .mods, "26.2", "vulkan", .fabric, mods: kit))
+    }
+
+    func testSodiumOnNeoForgeMetalIsFlaggedOnlyWithTheConnectorBridge() throws {
+        let native: Set<String> = ["metallum", MetalMod.shaderModID, "sodium", "iris"]
+        XCTAssertNil(issue("sodium-neoforge-0.9.1+mc26.2", .mods, "26.2", "metallum", .neoforge, mods: native))
+        for bridge in ["connector", "fabric_api", "fabric_renderer_indigo"] {
+            XCTAssertNotNil(
+                issue("sodium-neoforge-0.9.1+mc26.2", .mods, "26.2", "metallum", .neoforge, mods: native.union([bridge])),
+                bridge)
+        }
+    }
+
+    func testPlayCheckReadsTheShaderCapableMetalJar() throws {
+        func jar(_ path: String, _ entries: [String: String]) throws {
+            try Zip.write(
+                entries.sorted { $0.key < $1.key }.map { entry in (path: entry.key, data: { Data(entry.value.utf8) }) },
+                to: root.appendingPathComponent(path))
+        }
+        let fabric = #"{"schemaVersion":1,"id":"metallum","version":"1.0.2"}"#
+        try jar("mods/metallum-iris-fabric.jar", ["fabric.mod.json": fabric, "com/metallum/mixin/iris/A.class": ""])
+        try write("mods/iris-fabric-1.11.2+mc26.2.jar")
+        try write("shaderpacks/BSL.zip")
+        try write("config/iris.properties", "enableShaders=true\nshaderPack=BSL.zip\n")
+        XCTAssertEqual(
+            ContentCompatibility.playIssues(
+                gameDirectory: root, gameVersion: "26.2", renderer: "metallum", manifest: manifest, loader: .fabric),
+            [])
+        // The Iris build only loads on 26.2.
+        XCTAssertEqual(
+            ContentCompatibility.playIssues(
+                gameDirectory: root, gameVersion: "26.3", renderer: "metallum", manifest: manifest, loader: .fabric
+            ).map(\.modName), ["Iris"])
+        // Stock MetalUniversal has no shader mixins.
+        try jar("mods/metallum-iris-fabric.jar", ["fabric.mod.json": fabric])
+        XCTAssertEqual(
+            ContentCompatibility.playIssues(
+                gameDirectory: root, gameVersion: "26.2", renderer: "metallum", manifest: manifest, loader: .fabric
+            ).map(\.modName), ["Iris"])
     }
 
     func testDistantHorizonsIsFlaggedOnMetalOnly() throws {

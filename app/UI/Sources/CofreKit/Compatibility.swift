@@ -178,9 +178,8 @@ public struct CompatibilityIssue: Hashable, Sendable {
 }
 
 /// Which mods and shader packs can't run with an instance's renderer. Metal
-/// runs mods only through the validated MetalUniversal 26.2 kits, with Sodium
-/// only on Fabric; NeoForge's OpenGL renderer mods stay flagged. Shader packs
-/// need Iris, which needs OpenGL: neither Metal nor Vulkan runs them.
+/// runs mods only through the 26.2 MetalUniversal kits. Shader packs need Iris:
+/// on Metal only Cofre's MetalUniversal-Iris build runs it; Vulkan never does.
 public enum ContentCompatibility {
     public static func rendererName(_ renderer: String) -> String? {
         switch RendererPolicy.normalized(RendererID(rawValue: renderer)) {
@@ -199,11 +198,15 @@ public enum ContentCompatibility {
             .first { key.contains(KnownMod.normalized($0.key)) }.map { ($0.key, $0.value) }
     }
 
+    /// `modIDs`: what the instance loads (`MetalMod.loadedIDs`), for rules that depend on other mods; nil when
+    /// unknown, which keeps those rules warning.
     public static func issue(id: String, name: String, kind: ContentKind, gameVersion: String, renderer: String,
-                             manifest: RendererManifest, loader: Instance.Loader = .unknown) -> CompatibilityIssue? {
+                             manifest: RendererManifest, loader: Instance.Loader = .unknown,
+                             modIDs: Set<String>? = nil) -> CompatibilityIssue? {
         let label = name.isEmpty ? id : name
         if kind == .mods, let known = KnownModsCatalog.match(
-            id: id, name: name, fileName: name, gameVersion: gameVersion, renderer: renderer, loader: loader) {
+            id: id, name: name, fileName: name, gameVersion: gameVersion, renderer: renderer, loader: loader,
+            modIDs: modIDs) {
             let shown = known.scope == .anyRenderer ? pcOnlyRenderer : (rendererName(renderer) ?? renderer)
             return CompatibilityIssue(
                 modID: id, modName: known.name, gameVersion: gameVersion,
@@ -216,6 +219,9 @@ public enum ContentCompatibility {
         }
         switch (kind, shown) {
         case (.shaders, "Metal"):
+            // A pack runs wherever Iris does.
+            guard KnownModsCatalog.match(id: "iris", name: "Iris", gameVersion: gameVersion, renderer: renderer,
+                                         loader: loader, modIDs: modIDs) != nil else { return nil }
             return make(irisOnMetal)
         case (.shaders, "Vulkan"):
             return make(reason(for: "Iris", scope: .vulkan))
@@ -228,9 +234,10 @@ public enum ContentCompatibility {
                                   manifest: RendererManifest, loader: Instance.Loader = .unknown) -> [CompatibilityIssue] {
         let store = ContentStore(gameDirectory: gameDirectory)
         let mods = ((try? store.list(.mods)) ?? []).filter(\.enabled)
+        let ids = MetalMod.loadedIDs(in: gameDirectory, loader: loader, gameVersion: gameVersion)
         var out = mods.compactMap { m in
             issue(id: m.id, name: m.name, kind: .mods, gameVersion: gameVersion, renderer: renderer, manifest: manifest,
-                  loader: loader)
+                  loader: loader, modIDs: ids)
                 .map { var i = $0; i.file = m.id; return i }
         }
         // A pack only runs with a shader mod on; if that mod is already flagged, turning it off covers the pack.
@@ -239,7 +246,7 @@ public enum ContentCompatibility {
         if let shaderMod, !out.contains(where: { $0.file == shaderMod.id }),
             let pack = ((try? store.list(.shaders)) ?? []).first(where: \.inUse),
             var i = issue(id: pack.id, name: pack.name, kind: .shaders, gameVersion: gameVersion, renderer: renderer,
-                          manifest: manifest, loader: loader) {
+                          manifest: manifest, loader: loader, modIDs: ids) {
             i.file = pack.id
             out.append(i)
         }
@@ -256,7 +263,7 @@ public enum ContentCompatibility {
         }
     }
 
-    /// Stock Iris fails on Metal with "No GLCapabilities instance set".
+    /// Iris fails on stock MetalUniversal with "No GLCapabilities instance set".
     public static var irisOnMetal: String { reason(for: "Iris", scope: .metal) }
     public static var neoForgeMetalGL: String { reason(for: "Embeddium", scope: .metal, loader: .neoforge) }
     public static var distantHorizonsOnMetal: String { reason(for: "Distant Horizons", scope: .metal) }
