@@ -18,10 +18,12 @@ public struct CofrePreset: Codable, Hashable, Identifiable, Sendable {
         public let license: String
         /// A direct download for a file that isn't on Modrinth; `project` and `version` then only label it.
         public let url: String?
+        /// A jar Cofre builds and ships in the app (`file` at the bundle root); `project` and `version` only label it.
+        public let bundled: Bool?
 
         public init(
             project: String, slug: String, version: String, file: String, sha512: String, license: String,
-            url: String? = nil
+            url: String? = nil, bundled: Bool? = nil
         ) {
             self.project = project
             self.slug = slug
@@ -30,7 +32,11 @@ public struct CofrePreset: Codable, Hashable, Identifiable, Sendable {
             self.sha512 = sha512
             self.license = license
             self.url = url
+            self.bundled = bundled
         }
+
+        /// Not on Modrinth: a pinned download or a jar from the app bundle.
+        public var isPinnedFile: Bool { url != nil || bundled == true }
     }
 
     public struct FirstCreateOptions: Codable, Hashable, Sendable {

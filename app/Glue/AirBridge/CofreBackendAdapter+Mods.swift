@@ -523,8 +523,10 @@ struct CofreModVersion {
                     MetalMod.supports(gameVersion: target.game, loader: target.loader)
                         && MetalMod.isEnabled(in: $0.deletingLastPathComponent().deletingLastPathComponent(), loader: target.loader)
                 } == true
+                // The Metal mod (and Fabric API on Fabric) stays; leftover Connector bridge jars can go.
                 if kitEnabled, let modID = items[i].modID?.lowercased() {
-                    let kitIDs = Set([MetalMod.modID, "fabric_api", "fabric-api", "forgified_fabric_api", "forgified-fabric-api", "connector", "launchpad"])
+                    let kitIDs: Set<String> =
+                        target.loader == .fabric ? [MetalMod.modID, "fabric_api", "fabric-api"] : [MetalMod.modID]
                     items[i].protectedFromRemoval = kitIDs.contains(modID)
                 }
             }

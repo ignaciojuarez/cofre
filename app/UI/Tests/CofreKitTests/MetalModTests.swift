@@ -68,21 +68,49 @@ final class MetalModTests: XCTestCase {
         XCTAssertFalse(MetalMod.supports(gameVersion: "26.2", loader: .vanilla))
     }
 
-    func testPinIsTheDeviceValidatedJar() {
-        XCTAssertEqual(MetalMod.pin.file, "metallum-1.0.4.jar")
-        XCTAssertEqual(MetalMod.pin.sha512.count, 128)
-        XCTAssertEqual(
-            MetalMod.pin.url,
-            "https://github.com/EternityQwQ/MetalUniversal/releases/download/MetalUniversal_1.0.4/metallum-1.0.4.jar")
+    func testEachLoaderGetsCofresBundledBuild() {
+        XCTAssertEqual(MetalMod.pin(for: .fabric), MetalMod.fabricPin)
+        XCTAssertEqual(MetalMod.pin(for: .neoforge), MetalMod.neoForgePin)
+        for pin in [MetalMod.fabricPin, MetalMod.neoForgePin] {
+            XCTAssertEqual(pin.bundled, true)
+            XCTAssertNil(pin.url)
+            XCTAssertEqual(pin.sha512.count, 128)
+        }
+        XCTAssertEqual(MetalMod.fabricPin.file, "metallum-iris-fabric.jar")
+        XCTAssertEqual(MetalMod.neoForgePin.file, "metallum-iris-neoforge.jar")
     }
 
-    func testNeoForgeNeedsTheCompleteConnectorKit() throws {
+    func testTheIrisBuildReportsItsShaderID() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let mods = root.appendingPathComponent("mods")
+        try FileManager.default.createDirectory(at: mods, withIntermediateDirectories: true)
+        try Self.jar(id: "metallum").write(to: mods.appendingPathComponent("metallum-1.0.4.jar"))
+        XCTAssertFalse(MetalMod.loadedIDs(in: root, loader: .fabric, gameVersion: "26.2").contains(MetalMod.shaderModID))
+        try FileManager.default.removeItem(at: mods.appendingPathComponent("metallum-1.0.4.jar"))
+        let toml = """
+            modLoader="javafml"
+            [[mods]]
+            modId="metallum"
+            version="1.0.2"
+            """
+        try Zip.write(
+            [
+                (path: "META-INF/neoforge.mods.toml", data: { Data(toml.utf8) }),
+                (path: "com/metallum/mixin/iris/GlShaderMixin.class", data: { Data() }),
+            ], to: mods.appendingPathComponent("metallum-iris-neoforge.jar"))
+        XCTAssertTrue(MetalMod.isEnabled(in: root, loader: .neoforge))
+        XCTAssertTrue(MetalMod.loadedIDs(in: root, loader: .neoforge, gameVersion: "26.2").contains(MetalMod.shaderModID))
+        XCTAssertFalse(MetalMod.loadedIDs(in: root, loader: .neoforge, gameVersion: "26.3").contains(MetalMod.shaderModID))
+    }
+
+    func testOlderNeoForgeInstancesKeepTheCompleteConnectorKit() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let mods = root.appendingPathComponent("mods")
         try FileManager.default.createDirectory(at: mods, withIntermediateDirectories: true)
         try Self.jar(id: "metallum").write(to: mods.appendingPathComponent("metallum.jar"))
-        for id in MetalMod.neoForgeKitIDs {
+        for id in MetalMod.legacyNeoForgeBridgeIDs {
             try Self.neoForgeJar(id: id).write(to: mods.appendingPathComponent("\(id).jar"))
         }
         XCTAssertTrue(MetalMod.isEnabled(in: root, loader: .neoforge))
