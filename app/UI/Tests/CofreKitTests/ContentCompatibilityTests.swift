@@ -121,8 +121,7 @@ final class ContentCompatibilityTests: XCTestCase {
         XCTAssertNotNil(issue("iris-neoforge-1.8.0", .mods, "26.2", "metallum", .neoforge))
         XCTAssertNotNil(issue("oculus", .mods, "26.2", "libmetallum.dylib", .neoforge))
         XCTAssertNotNil(issue("embeddium", .mods, "26.2", "libmetallum.dylib", .neoforge))
-        // Device-verified: Sodium-NeoForge 0.9.1 runs on the Connector Metal kit with a 64-mod pack.
-        XCTAssertNil(issue("sodium-neoforge-0.9.1+mc26.2", .mods, "26.2", "metallum", .neoforge))
+        XCTAssertNotNil(issue("sodium-neoforge-0.9.2+mc26.2", .mods, "26.2", "metallum", .neoforge))
         XCTAssertNil(issue("JEI", .mods, "26.2", "metallum", .neoforge))
         XCTAssertNil(issue("sodium-fabric-0.9.0+mc26.2", .mods, "26.2", "metallum", .fabric))
         XCTAssertEqual(
@@ -196,12 +195,12 @@ final class ContentCompatibilityTests: XCTestCase {
                 id: "sodium", name: "Sodium", kind: .mods, gameVersion: "26.2", renderer: "metallum",
                 manifest: manifest, loader: .fabric),
             "validated Fabric 26.2 Sodium stays allowed on Metal")
-        let neo = try XCTUnwrap(issue("embeddium-1.0.jar", .mods, "26.2", "metallum", .neoforge))
+        let neo = try XCTUnwrap(issue("sodium-neoforge-0.9.2.jar", .mods, "26.2", "metallum", .neoforge))
         XCTAssertEqual(neo.severity, .broken)
         let slug = try XCTUnwrap(
             KnownModsCatalog.match(
-                id: "embeddium", name: "Embeddium", gameVersion: "26.2", renderer: "metallum", loader: .neoforge))
-        XCTAssertEqual(slug.name, "Embeddium")
+                id: "sodium", name: "Sodium", gameVersion: "26.2", renderer: "metallum", loader: .neoforge))
+        XCTAssertEqual(slug.name, "Sodium")
         let file = try XCTUnwrap(
             issue("DistantHorizons-3.3.3-26.2-fabric-neoforge.jar", .mods, "26.2", "metallum", .neoforge))
         XCTAssertEqual(file.modName, "Distant Horizons")
@@ -209,7 +208,7 @@ final class ContentCompatibilityTests: XCTestCase {
     }
 
     func testKnownModRendererAndLoaderConditions() throws {
-        let neo = try XCTUnwrap(issue("embeddium", .mods, "26.2", "metallum", .neoforge))
+        let neo = try XCTUnwrap(issue("sodium", .mods, "26.2", "metallum", .neoforge))
         XCTAssertEqual(neo.severity, .broken)
         XCTAssertNotNil(issue("iris", .mods, "26.3", "vulkan", .fabric))
         let pc = try XCTUnwrap(issue("physics-mod-3.0.20", .mods, "26.3", "vulkan", .fabric))

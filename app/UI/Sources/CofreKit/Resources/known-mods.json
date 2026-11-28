@@ -62,6 +62,19 @@
       "evidenceRef": "plan/reviews/metal-mods.md"
     },
     {
+      "ids": ["sodium"],
+      "slugs": ["sodium"],
+      "fileNamePrefixes": ["sodium-"],
+      "namePatterns": ["sodium"],
+      "name": "Sodium",
+      "scope": "metal",
+      "loaders": ["neoforge"],
+      "severity": "broken",
+      "reason": "Sodium for NeoForge turns off Fabric's renderer without replacing it; the game crashes when some blocks or mobs draw.",
+      "evidence": "device",
+      "evidenceRef": "plan/reviews/metal-mods.md"
+    },
+    {
       "ids": ["optifine", "optifabric"],
       "slugs": ["optifine", "optifabric"],
       "fileNamePrefixes": ["optifine-", "optifabric-"],
