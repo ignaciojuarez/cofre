@@ -20,14 +20,14 @@ public enum MetalMod {
         project: "PigeonCoders/MetalUniversal-Iris", slug: "metaluniversal-iris", version: "1.0.2-iris+9e2a675.cofre1",
         file: "metallum-iris-fabric.jar",
         sha512:
-            "4994ff22df93ec4a9961944190f9fe8b3cb5e7c2d76c50b5ac26581970d4471b42fe7bb6a596b286fdd04c3b28a64586f69069acf761a32c0033dff0391feac5",
+            "89aa4489f107a38bf6af80765fc105c41495ed8fbf99c917739e8ad0f8b8b9bdec5b89dd6c3238634382a456fd9d6712f2bcbb96bdf355e7ce6790857e7f9a33",
         license: "MIT", bundled: true)
     /// Cofre's native NeoForge port of the same mod (no Connector), bundled in the app.
     public static let neoForgePin = CofrePreset.Mod(
         project: "PigeonCoders/MetalUniversal-Iris", slug: "metaluniversal-iris", version: "1.0.2+neoforge.cofre1",
         file: "metallum-iris-neoforge.jar",
         sha512:
-            "7847f678e13335c5c5caac3d821bc4c6413afe1a03a4755fe87b0b5143b978bf47a344b17ca8e547c032eae07f310c92d27a6ca071d5863e4c263b5182f546fc",
+            "7d7bdf1e10024e613601ed06e3f6e8d91dfa1b3e0e338df026634f81c4e8c60ebdae735af6edfaf6e79c30f4ddba9f976bf5cb2a9eb185fc1387ca8e2a5a73d8",
         license: "MIT", bundled: true)
 
     /// Air's Metal agent injects its own Metallum on Fabric 26.3 because MetalUniversal stops at 26.2. With Cofre
