@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 RELEASE_URL="https://github.com/ignaciojuarez/cofre/releases/latest/download/Llave.app.zip"
-RELEASE_SHA256="3c0fe0a29b283056fcd08361c57ca410cc57cbcc88614edec020bcdd7c717383"
+RELEASE_SHA256="10131ef0514f386628b3702e9343cb65d03885ab2ccc39645a3bc00d3628e0e3"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 [ "$(uname -s)" = Darwin ] || { echo "Llave requires macOS." >&2; exit 1; }
 case "$(uname -m)" in arm64|x86_64) ;; *) echo "Llave requires an arm64 or x86_64 Mac." >&2; exit 1;; esac
