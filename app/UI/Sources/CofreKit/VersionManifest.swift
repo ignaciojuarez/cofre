@@ -28,9 +28,13 @@ public struct VersionManifest: Decodable, Sendable {
     /// Cofre runs Minecraft 26.2 and newer: the versions with a Metal (Cofre Metallum) and a Vulkan route. Older
     /// ones need OpenGL translation, which doesn't run well on a phone, so Cofre doesn't offer or launch them.
     public static let minimumSupported = "26.2"
+    /// Air's version aliases and how the UI names them.
+    public static let aliasLabels = ["latest-release": "Latest release", "latest-snapshot": "Latest snapshot"]
+
+    /// `id` may be an alias or its label: instance summaries carry the label.
     public static func isSupported(_ id: String) -> Bool {
         // Air's default profile follows the newest release or snapshot, which is always past the minimum.
-        if id == "latest-release" || id == "latest-snapshot" { return true }
+        if aliasLabels.keys.contains(id) || aliasLabels.values.contains(id) { return true }
         let parts = id.split(separator: ".").map { Int($0.prefix(while: \.isNumber)) ?? 0 }
         guard parts.count > 1 else { return false }
         return parts[0] > 26 || (parts[0] == 26 && parts[1] >= 2)
