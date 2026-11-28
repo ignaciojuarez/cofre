@@ -144,17 +144,19 @@ final class ContentCompatibilityTests: XCTestCase {
 
     func testDesktopNativeModsArePCOnlyOnAnyRenderer() throws {
         for (file, name) in [
-            ("sound-physics-remastered-neoforge-1.5.2+26.2", "Sound Physics Remastered"),
             ("voicechat-neoforge-26.2-2.6.6", "Simple Voice Chat"),
             ("plasmovoice-neoforge-26.2-2.1.4", "Plasmo Voice"),
         ] {
             for renderer in ["libmetallum.dylib", "mobileglues", "zink", "auto"] {
                 let found = try XCTUnwrap(issue(file, .mods, "26.2", renderer, .neoforge), "\(file) on \(renderer)")
                 XCTAssertEqual(found.modName, name)
-                XCTAssertEqual(found.reason, "PC-only: doesn't run on iPhone/iPad.")
                 XCTAssertEqual(found.badge, "PC-only")
             }
         }
+        // Device-verified on NeoForge: it uses OpenAL effects, which iOS's OpenAL Soft has.
+        XCTAssertNil(issue("sound-physics-remastered-neoforge-1.5.2+26.2", .mods, "26.2", "libmetallum.dylib", .neoforge))
+        // Recording works; only video export needs FFmpeg.
+        XCTAssertNil(issue("replaymod", .mods, "26.3", "vulkan", .fabric))
         XCTAssertEqual(
             ContentCompatibility.issue(
                 id: "9eGKb6K1", name: "Simple Voice Chat", kind: .mods, gameVersion: "1.21.1", renderer: "mobileglues",
@@ -171,7 +173,7 @@ final class ContentCompatibilityTests: XCTestCase {
         let issues = ContentCompatibility.playIssues(
             gameDirectory: root, gameVersion: "26.2", renderer: "libmetallum.dylib", manifest: manifest,
             loader: .neoforge)
-        XCTAssertEqual(issues.map(\.modName), ["Distant Horizons", "Sound Physics Remastered"])
+        XCTAssertEqual(issues.map(\.modName), ["Distant Horizons"])
         try ContentCompatibility.turnOff(issues, gameDirectory: root)
         XCTAssertTrue(
             ContentCompatibility.playIssues(
@@ -209,7 +211,7 @@ final class ContentCompatibilityTests: XCTestCase {
         let neo = try XCTUnwrap(issue("sodium", .mods, "26.2", "metallum", .neoforge))
         XCTAssertEqual(neo.severity, .broken)
         XCTAssertNotNil(issue("iris", .mods, "26.3", "vulkan", .fabric))
-        let pc = try XCTUnwrap(issue("replaymod", .mods, "26.3", "vulkan", .fabric))
+        let pc = try XCTUnwrap(issue("physics-mod-3.0.20", .mods, "26.3", "vulkan", .fabric))
         XCTAssertEqual(pc.badge, "PC-only")
     }
 }
