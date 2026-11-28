@@ -49,7 +49,11 @@ public final class TouchOverlayModel {
     var draft = TouchCustomLayout()
     /// The overlay's size, for the size class and placement math (the view keeps it current).
     @ObservationIgnored var lastSize = CGSize(width: 874, height: 402)
-    /// Edit mode opened the pause menu, so Done closes it again.
+    /// ⋮ › Edit: the small "what to edit" chooser is up.
+    var choosingEdit = false
+    /// The settings sheet over the paused game (quick menu or controls).
+    var editSheet: EditTarget?
+    /// The editor or a sheet opened the pause menu, so closing it closes the menu again.
     @ObservationIgnored private var pausedForEditing = false
 
     let input: (any GameInputService)?
@@ -142,17 +146,42 @@ public final class TouchOverlayModel {
 
     private var sizeKey: String { TouchSizeClass.of(lastSize).rawValue }
 
+    /// ⋮ › Edit: ask what to edit.
+    func chooseEdit() {
+        editTray()
+        choosingEdit = true
+    }
+
+    /// The chooser's pick: buttons open the layout editor; the rest open a sheet over the paused game.
+    func edit(_ target: EditTarget) {
+        choosingEdit = false
+        guard target != .buttons else { return beginEditing() }
+        releaseAll()
+        pauseGame()
+        editSheet = target
+    }
+
     /// Releases everything and pauses the game (Esc opens the pause menu) while the player arranges controls.
     public func beginEditing() {
         guard !editing else { return }
         releaseAll()
         draft = settings.layouts[sizeKey] ?? TouchCustomLayout()
         selected = nil
-        if screen.inWorld {
-            tap(.escape)
-            pausedForEditing = true
-        }
+        pauseGame()
         editing = true
+    }
+
+    private func pauseGame() {
+        guard screen.inWorld, !pausedForEditing else { return }
+        tap(.escape)
+        pausedForEditing = true
+    }
+
+    /// Back to the world once neither the editor nor a sheet is open (a sheet over the editor keeps it paused).
+    func resumeGame() {
+        guard !editing, editSheet == nil else { return }
+        if pausedForEditing, !screen.inWorld { tap(.escape) }
+        pausedForEditing = false
     }
 
     public func finishEditing(save: Bool) {
@@ -163,8 +192,7 @@ public final class TouchOverlayModel {
         }
         editing = false
         selected = nil
-        if pausedForEditing, !screen.inWorld { tap(.escape) }
-        pausedForEditing = false
+        resumeGame()
     }
 
     /// Back to the style's positions (saved on Done).
@@ -271,7 +299,7 @@ public final class TouchOverlayModel {
 
     /// Hit test for the UIKit host: which touches the overlay keeps (the rest go to the game's menus).
     public func captures(_ p: CGPoint, in size: CGSize) -> Bool {
-        if editing { return true }
+        if editing || choosingEdit { return true }
         let shown = controls
         guard !shown.isEmpty else { return false }
         // In the world every touch is ours, the hotbar included; on game screens only our buttons are.
@@ -592,7 +620,6 @@ public final class TouchOverlayModel {
 
 public struct TouchOverlayView: View {
     @Bindable var model: TouchOverlayModel
-    @State private var showQuickMenu = false
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -606,7 +633,7 @@ public struct TouchOverlayView: View {
             let shown = model.controls
             ZStack(alignment: .topLeading) {
                 if model.editing {
-                    TouchLayoutEditor(model: model, size: size, quickMenu: { showQuickMenu = true }) { glyph($0) }
+                    TouchLayoutEditor(model: model, size: size, quickMenu: { model.editSheet = .quickMenu }) { glyph($0) }
                 } else {
                     play(size: size, frames: f, k: k, shown: shown)
                 }
@@ -623,7 +650,16 @@ public struct TouchOverlayView: View {
         .ignoresSafeArea()
         .onAppear { model.pixelsPerPoint = displayScale }
         .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: model.hapticTick)
-        .sheet(isPresented: $showQuickMenu) { QuickTrayEditorView() }
+        .sheet(item: $model.editSheet, onDismiss: { model.resumeGame() }) { target in
+            switch target {
+            case .quickMenu: QuickTrayEditorView()
+            case .controls:
+                #if canImport(UIKit)
+                    if let store = CofreUI.store { GameControlsSheet().environment(store) }
+                #endif
+            case .buttons: EmptyView()
+            }
+        }
     }
 
     /// Normal play: look surface, stick, buttons, chip and tray.
@@ -638,6 +674,7 @@ public struct TouchOverlayView: View {
                 if model.trayOpen, let anchor = f[model.settings.style == .minimal ? .menu : .pause] {
                     tray(anchor: anchor, size: size, k: k)
                 }
+                if model.choosingEdit { editChooser() }
                 if !model.latchedTrayActions.isEmpty, let anchor = f[model.settings.style == .minimal ? .menu : .pause] {
                     Button("Release") { model.releaseLatchedTrayActions() }
                         .font(.cofre(.chip)).foregroundStyle(Color.cofre.ink)
@@ -808,6 +845,49 @@ public struct TouchOverlayView: View {
         .position(x: hit.midX, y: hit.midY)
     }
 
+    /// ⋮ › Edit: on-screen buttons, quick menu or controls. Tapping outside or × closes it.
+    private func editChooser() -> some View {
+        var targets: [EditTarget] = [.buttons, .quickMenu]
+        #if canImport(UIKit)
+            if CofreUI.store != nil { targets.append(.controls) }
+        #endif
+        return ZStack {
+            Color.black.opacity(0.35)
+                .contentShape(Rectangle())
+                .onTapGesture { model.choosingEdit = false }
+                .accessibilityHidden(true)
+            VStack(spacing: 8) {
+                Text("Edit").font(.cofre(.chip)).foregroundStyle(Color.cofre.muted)
+                HStack(spacing: 6) {
+                    ForEach(targets) { t in
+                        Button { model.edit(t) } label: {
+                            VStack(spacing: 3) {
+                                OverlayButton(glyph: t.glyph, size: 40)
+                                Text(t.title).font(.cofre(.label)).foregroundStyle(Color.cofre.ink).fixedSize()
+                            }
+                            .frame(minWidth: 88, minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(10)
+            .background(Color.black.opacity(0.6))
+            .overlay { Rectangle().strokeBorder(Color.white.opacity(0.35), lineWidth: 2) }
+            // Pinned like a game screen's ×: right-aligned, just above the panel.
+            .overlay(alignment: .topTrailing) {
+                Button { model.choosingEdit = false } label: {
+                    OverlayButton(glyph: .close, size: 32).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Close"))
+                .alignmentGuide(.top) { $0[.bottom] - 4 }
+                .alignmentGuide(.trailing) { $0[.trailing] - 6 }
+            }
+        }
+    }
+
     private func tray(anchor: CGRect, size: CGSize, k: CGFloat) -> some View {
         let left = model.settings.leftHanded
         return QuickTray(
@@ -818,11 +898,7 @@ public struct TouchOverlayView: View {
                 model.trayActionUp(action)
                 model.trayOpen = false
             },
-            edit: {
-                // ⋮ › Edit: arrange the controls; the editor links to the quick menu.
-                model.editTray()
-                model.beginEditing()
-            }
+            edit: { model.chooseEdit() }
         )
         .fixedSize()
         .padding(.top, anchor.maxY + 8)
@@ -896,3 +972,25 @@ public struct TouchOverlayView: View {
         }
     }
 #endif
+
+/// What ⋮ › Edit can open.
+enum EditTarget: Identifiable {
+    case buttons, quickMenu, controls
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .buttons: "On-screen buttons"
+        case .quickMenu: "Quick menu"
+        case .controls: "Controls"
+        }
+    }
+
+    var glyph: OverlayGlyph {
+        switch self {
+        case .buttons: .jump
+        case .quickMenu: .moreVertical
+        case .controls: .eye
+        }
+    }
+}

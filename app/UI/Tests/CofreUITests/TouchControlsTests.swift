@@ -538,6 +538,45 @@ final class TouchControlsTests: XCTestCase {
         TouchControlSettings().save()  // finishEditing saved to the standard defaults
     }
 
+    @MainActor
+    func testEditAsksWhatToEditAndSheetsPauseUntilClosed() {
+        let spy = SpyInput()
+        let m = TouchOverlayModel(input: spy, settings: TouchControlSettings())
+        m.lastSize = phone
+        m.trayOpen = true
+        m.chooseEdit()
+        XCTAssertTrue(m.choosingEdit)
+        XCTAssertFalse(m.trayOpen)
+        XCTAssertFalse(m.editing, "nothing opens before a pick")
+        XCTAssertTrue(spy.events.filter { $0 != "touch" }.isEmpty, "the chooser doesn't pause")
+        XCTAssertTrue(m.captures(CGPoint(x: 437, y: 200), in: phone))
+
+        m.edit(.controls)
+        XCTAssertFalse(m.choosingEdit)
+        XCTAssertEqual(m.editSheet, .controls)
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }, ["+ESC", "-ESC"], "the game pauses under the sheet")
+        m.screen = GameScreenState(inWorld: false)
+        m.resumeGame()
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }.count, 2, "still paused while the sheet is up")
+        m.editSheet = nil
+        m.resumeGame()
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }.count, 4, "closing the sheet resumes")
+
+        // Buttons open the layout editor; its Quick menu sheet keeps the game paused until Done.
+        m.screen = .world
+        m.chooseEdit()
+        m.edit(.buttons)
+        XCTAssertTrue(m.editing)
+        XCTAssertNil(m.editSheet)
+        m.screen = GameScreenState(inWorld: false)
+        m.editSheet = .quickMenu
+        m.editSheet = nil
+        m.resumeGame()
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }.count, 6, "the editor is still open")
+        m.finishEditing(save: false)
+        XCTAssertEqual(spy.events.filter { $0 != "touch" }.count, 8)
+    }
+
     // MARK: Game-screen buttons on the panel (Bedrock)
 
     func testPanelGuiPixelsBecomePoints() {
