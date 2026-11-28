@@ -16,6 +16,9 @@
 | After "Don't Trust", unplug and replug: the alert returns. Reset Location & Privacy only if it never does | ✅ (2026-10-29) | PAIRING.md, Llave | Apple [109054](https://support.apple.com/en-us/109054), [108643](https://support.apple.com/en-us/108643) |
 | Macs ask "Allow accessory to connect?" for a new USB device | ✅ | PAIRING.md troubleshooting: click Allow | Apple, [Allow USB and other accessories to connect](https://support.apple.com/102282): Mac laptops with Apple silicon, default "Ask for New Accessories". |
 | Bedrock players need Geyser to join a Java server | ✅ | "only if the server runs Geyser" | Common knowledge; Java and Bedrock use different protocols. |
+| AltStore page (docs/altstore/, 2026-11-28): PAL installs only notarized apps; Classic installs any .ipa, worldwide | ✅ | "In the EU? AltStore PAL only installs notarized apps, so use AltStore Classic" | AltStore, [PAL vs Classic](https://faq.altstore.io/altstore-pal-v.-altstore-classic) |
+| AltStore refreshes apps in the background through AltServer on the same Wi-Fi (or USB); My Apps › Refresh All; 3 active apps | ✅ | Step 4 tiles | AltStore, [AltServer](https://faq.altstore.io/altstore-classic/altserver), [Your AltStore](https://faq.altstore.io/altstore-classic/your-altstore), [Activating apps](https://faq.altstore.io/altstore-classic/activating-apps). "AltStore included" in the 3 is Apple's free-account limit (AltStore is signed with the same Apple ID). |
+| No AltStore source (source.json) | n/a | Not offered | AltStore [refuses installs](https://faq.altstore.io/developers/make-a-source) whose entitlements differ from the source's `appPermissions`, and each version must match the IPA, so a source needs generating from each release's IPA, not placeholders. |
 
 ## From our own plan (not verified outside)
 
