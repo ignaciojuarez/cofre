@@ -33,12 +33,9 @@ final class TouchModTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: mods.path))
     }
 
-    func testNeoForgeNeedsConnector() throws {
+    func testNeoForgeGetsTheJarWithoutConnector() throws {
         try FileManager.default.createDirectory(at: mods, withIntermediateDirectories: true)
         try Data("stale".utf8).write(to: installed)
-        XCTAssertFalse(TouchMod.install(bundled, gameDirectory: root, loader: .neoforge))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: installed.path), "NeoForge can't load it alone")
-        try MetalModTests.neoForgeJar(id: "connector").write(to: mods.appendingPathComponent("connector.jar"))
         XCTAssertTrue(TouchMod.install(bundled, gameDirectory: root, loader: .neoforge))
         XCTAssertEqual(try Data(contentsOf: installed), Data("v1".utf8))
     }

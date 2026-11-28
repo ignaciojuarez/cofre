@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "cofre_touch",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "Cofre Touch",
   "description": "Cofre's Bedrock-style touch: the game turns taps, holds and the action buttons into attack, use, break, eat or interact by what you hold and aim at, and tells Cofre which icons to show. Bundled and installed by Cofre.",
   "license": "GPL-3.0-only",

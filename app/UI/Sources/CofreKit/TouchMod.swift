@@ -2,9 +2,9 @@ import Foundation
 
 /// Cofre Touch (`tools/cofre-touch`, built by `scripts/cofre-touch.sh`): a client mod that turns the overlay's raw
 /// gestures into attack, use, break, eat or interact by Bedrock's rules, which only the game can apply. The app
-/// bundles the jar; each launch copies it into a Fabric instance's mods folder, or a NeoForge one that runs Fabric
-/// mods through Connector. Vanilla and other loaders are never touched; there a tap stays a right click and a hold a
-/// left one.
+/// bundles the jar; each launch copies it into a Fabric or NeoForge instance's mods folder (the jar carries both
+/// loaders' metadata, so NeoForge needs no Connector). Vanilla and other loaders are never touched; there a tap stays a
+/// right click and a hold a left one.
 public enum TouchMod {
     public static let file = "cofre-touch.jar"
     public static let modID = "cofre_touch"
@@ -15,17 +15,7 @@ public enum TouchMod {
     public static func install(_ bundled: URL?, gameDirectory: URL, loader: Instance.Loader) -> Bool {
         let mods = gameDirectory.appendingPathComponent("mods")
         let target = mods.appendingPathComponent(file)
-        switch loader {
-        case .fabric: break
-        case .neoforge:
-            // Without Connector NeoForge can't load a Fabric jar: take ours back out.
-            guard MetalMod.enabledIDs(in: gameDirectory, loader: .neoforge).contains("connector") else {
-                try? FileManager.default.removeItem(at: target)
-                return false
-            }
-        default: return false
-        }
-        guard let bundled, let data = try? Data(contentsOf: bundled),
+        guard loader == .fabric || loader == .neoforge, let bundled, let data = try? Data(contentsOf: bundled),
             !FileManager.default.fileExists(atPath: target.path + ".disabled")
         else { return false }
         if (try? Data(contentsOf: target)) == data { return true }
