@@ -1,0 +1,69 @@
+diff --git a/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java b/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java
+index aa90e81..f2b6cff 100644
+--- a/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java
++++ b/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java
+@@ -238,9 +238,27 @@ public final class GlslangBridge {
+      * shared arena. Passed to glslang via the {@code callbacks.include_local}
+      * field of {@code glslang_input_t} when an include resolver is active.
+      */
+-    private static final MemorySegment INCLUDE_LOCAL_UPCALL;
+-    /** Shared arena holding the upcall stub (kept alive for the JVM lifetime). */
+-    private static final Arena UPCALL_ARENA = Arena.ofShared();
++    // Created on first use, not in the static initializer: no shipped caller passes an include resolver, and on iOS
++    // building an upcall stub writes into the code cache, which faults (SIGBUS in UpcallStub::create).
++    private static final class IncludeUpcall {
++        /** Shared arena holding the upcall stub (kept alive for the JVM lifetime). */
++        private static final Arena UPCALL_ARENA = Arena.ofShared();
++        static final MemorySegment STUB = create();
++
++        private static MemorySegment create() {
++            // Signature: glsl_include_result_t* include_local(void* ctx, const char* header_name,
++            //                                                 const char* includer_name, size_t depth)
++            FunctionDescriptor descriptor = FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS,
++                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG);
++            try {
++                MethodHandle handle = java.lang.invoke.MethodHandles.lookup().findStatic(
++                        GlslangBridge.class, "includeLocalCallback", descriptor.toMethodType());
++                return LINKER.upcallStub(handle, descriptor, UPCALL_ARENA);
++            } catch (NoSuchMethodException | IllegalAccessException e) {
++                throw new IllegalStateException("Failed to link include_local upcall", e);
++            }
++        }
++    }
+ 
+     static {
+         try {
+@@ -273,24 +291,6 @@ public final class GlslangBridge {
+             glslangProgramSpvGetSize = downcall(lookup, "glslang_program_SPIRV_get_size", FunctionDescriptor.of(LONG, ValueLayout.ADDRESS));
+             glslangProgramSpvGet = downcall(lookup, "glslang_program_SPIRV_get", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+             glslangProgramGetInfoLog = downcall(lookup, "glslang_program_get_info_log", FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+-
+-            // Create the include_local upcall stub. Signature:
+-            //   glsl_include_result_t* include_local(void* ctx, const char* header_name,
+-            //                                        const char* includer_name, size_t depth)
+-            MethodHandle includeLocalHandle;
+-            try {
+-                includeLocalHandle = java.lang.invoke.MethodHandles.lookup().findStatic(
+-                        GlslangBridge.class, "includeLocalCallback",
+-                        FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+-                                ValueLayout.ADDRESS, ValueLayout.JAVA_LONG).toMethodType());
+-            } catch (NoSuchMethodException | IllegalAccessException e) {
+-                throw new IllegalStateException("Failed to link include_local upcall", e);
+-            }
+-            INCLUDE_LOCAL_UPCALL = LINKER.upcallStub(
+-                    includeLocalHandle,
+-                    FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+-                            ValueLayout.ADDRESS, ValueLayout.JAVA_LONG),
+-                    UPCALL_ARENA);
+         } catch (IOException e) {
+             throw new IllegalStateException("Failed to load glslang native bridge", e);
+         }
+@@ -425,7 +425,7 @@ public final class GlslangBridge {
+                 // tolerates null system/free callbacks.
+                 if (includeResolver != null) {
+                     input.set(ValueLayout.ADDRESS, CALLBACKS_OFFSET, MemorySegment.NULL);
+-                    input.set(ValueLayout.ADDRESS, INCLUDE_LOCAL_OFFSET, INCLUDE_LOCAL_UPCALL);
++                    input.set(ValueLayout.ADDRESS, INCLUDE_LOCAL_OFFSET, IncludeUpcall.STUB);
+                 }
+ 
+                 MemorySegment shader = MemorySegment.NULL;

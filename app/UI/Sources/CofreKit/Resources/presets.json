@@ -45,7 +45,7 @@
       "sourceDate": "2026-11-28",
       "pinnedMods": [
         { "project": "P7dR8mSH", "slug": "fabric-api", "version": "ewUK83HI", "file": "fabric-api-0.161.0+26.2.jar", "sha512": "2502fa5ade78e9a120b3747bc1a9a2167d6671743bea45bf115d3174c94121aeda87c549446d1a604a9c11fb828de17a551e3514ce42f3e93069dd14bdaee55b", "license": "Apache-2.0" },
-        { "project": "PigeonCoders/MetalUniversal-Iris", "slug": "metaluniversal-iris", "version": "1.0.2-iris+9e2a675.cofre1", "file": "metallum-iris-fabric.jar", "sha512": "4994ff22df93ec4a9961944190f9fe8b3cb5e7c2d76c50b5ac26581970d4471b42fe7bb6a596b286fdd04c3b28a64586f69069acf761a32c0033dff0391feac5", "license": "MIT", "bundled": true },
+        { "project": "PigeonCoders/MetalUniversal-Iris", "slug": "metaluniversal-iris", "version": "1.0.2-iris+9e2a675.cofre1", "file": "metallum-iris-fabric.jar", "sha512": "89aa4489f107a38bf6af80765fc105c41495ed8fbf99c917739e8ad0f8b8b9bdec5b89dd6c3238634382a456fd9d6712f2bcbb96bdf355e7ce6790857e7f9a33", "license": "MIT", "bundled": true },
         { "project": "AANobbMI", "slug": "sodium", "version": "2Yom1N68", "file": "sodium-fabric-0.9.1+mc26.2.jar", "sha512": "627fbf9625a4b94693c789c84a0686ffe558c0b1ecbeccf2602a903caafa9e126548b644282aa9c391dc798930d378724a383bea6b4397c5294d59ba5c0a6936", "license": "Polyform-Shield-1.0.0" },
         { "project": "YL57xq9U", "slug": "iris", "version": "oaD6KQls", "file": "iris-fabric-1.11.2+mc26.2.jar", "sha512": "c1b46bcd1a0068deab3ae364a7229d31e27b7d45aea960e47503b8514354426badf83f354529db35d83e6b55727a53895fb9f13085e51d8148ee6765affac924", "license": "LGPL-3.0-only" },
         { "project": "gvQqBUqZ", "slug": "lithium", "version": "f7vZ0VWU", "file": "lithium-fabric-0.25.3+mc26.2.jar", "sha512": "148b638f3c6229fbaf487120a2344a0af5e411a5aa6533d5db9d75da0a8c0d8304f63eb4cca13f4d03b2c9b4c23d559dd74c1d832422ef8a3087bd005e62a8bd", "license": "LGPL-3.0-only" },
@@ -74,7 +74,7 @@
       "status": "experimental",
       "sourceDate": "2026-11-28",
       "pinnedMods": [
-        { "project": "PigeonCoders/MetalUniversal-Iris", "slug": "metaluniversal-iris", "version": "1.0.2+neoforge.cofre1", "file": "metallum-iris-neoforge.jar", "sha512": "7847f678e13335c5c5caac3d821bc4c6413afe1a03a4755fe87b0b5143b978bf47a344b17ca8e547c032eae07f310c92d27a6ca071d5863e4c263b5182f546fc", "license": "MIT", "bundled": true },
+        { "project": "PigeonCoders/MetalUniversal-Iris", "slug": "metaluniversal-iris", "version": "1.0.2+neoforge.cofre1", "file": "metallum-iris-neoforge.jar", "sha512": "7d7bdf1e10024e613601ed06e3f6e8d91dfa1b3e0e338df026634f81c4e8c60ebdae735af6edfaf6e79c30f4ddba9f976bf5cb2a9eb185fc1387ca8e2a5a73d8", "license": "MIT", "bundled": true },
         { "project": "AANobbMI", "slug": "sodium", "version": "KHPycol7", "file": "sodium-neoforge-0.9.1+mc26.2.jar", "sha512": "93c18ad0c4b3a59009ce652a29fafb1e508d3a36320d8a2a30a97ca1db2cf51bfa90354b711cc3001873caca2e529a5cdf06f99b40abf3c1cbaac7defb316d02", "license": "Polyform-Shield-1.0.0" },
         { "project": "YL57xq9U", "slug": "iris", "version": "bXt6zsZT", "file": "iris-neoforge-1.11.2+mc26.2.jar", "sha512": "4f50647ba9644fd47feb7f1a46c74a34c7ef4a03e06d589243eed0863b8f08f5bc0ebf1e53a7c5e3ed55806204d3d22d50f9ec66d494e352375080e790096fdc", "license": "LGPL-3.0-only" },
         { "project": "uXXizFIs", "slug": "ferrite-core", "version": "LtVvw4uS", "file": "ferritecore-9.0.0-neoforge.jar", "sha512": "e96a99ac5539f56a1f4cd109d62b668ebd5283f0068491ede956f52e67023beba7abe2e40021499352ffc41ead950bebcabce7792352249a1b45c5dccb3cf99c", "license": "MIT" },
