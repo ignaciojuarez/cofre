@@ -80,13 +80,22 @@ public enum MetalMod {
     /// `neoForgeOnly`: only ids a jar declares in its NeoForge metadata, not its `fabric.mod.json`. Includes
     /// `shaderModID` for a MetalUniversal-Iris jar.
     public static func enabledIDs(in gameDirectory: URL, loader: Instance.Loader, neoForgeOnly: Bool = false) -> Set<String> {
+        // Mod rows ask several times each per redraw; one stat of `mods/` instead of listing and checking every jar.
+        // Adding, removing or turning a mod on/off renames a file there, which changes the folder's date.
+        let mods = gameDirectory.appendingPathComponent("mods")
+        let date = (try? mods.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let key = "\(loader.rawValue)|\(neoForgeOnly)|\(mods.path)|\(date?.timeIntervalSince1970 ?? -1)"
+        if let known = lock.withLock({ enabled[key] }) { return known }
         let store = ContentStore(gameDirectory: gameDirectory)
-        return Set(
+        let ids = Set(
             ((try? store.list(.mods)) ?? []).filter(\.enabled).flatMap { m -> Set<String> in
                 let found = modIDs(in: store.url(of: m), loader: loader)
                 return neoForgeOnly ? found.toml : found.toml.union(found.fabric)
             })
+        lock.withLock { enabled[key] = ids }
+        return ids
     }
+    nonisolated(unsafe) private static var enabled: [String: Set<String>] = [:]
 
     /// Jars are read once per path, size and date: Settings asks on every redraw.
     nonisolated(unsafe) private static var seen: [String: (toml: Set<String>, fabric: Set<String>)] = [:]
