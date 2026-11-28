@@ -90,4 +90,15 @@ final class MetalModTests: XCTestCase {
         XCTAssertFalse(MetalMod.isEnabled(in: root, loader: .neoforge))
         XCTAssertTrue(MetalMod.isEnabled(in: root))
     }
+
+    func testANativeNeoForgeBuildNeedsNoConnectorKit() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let mods = root.appendingPathComponent("mods")
+        try FileManager.default.createDirectory(at: mods, withIntermediateDirectories: true)
+        try Self.jar(id: "metallum").write(to: mods.appendingPathComponent("metallum-fabric.jar"))
+        XCTAssertFalse(MetalMod.isEnabled(in: root, loader: .neoforge), "the Fabric build alone needs the bridge")
+        try Self.neoForgeJar(id: "metallum").write(to: mods.appendingPathComponent("metallum-neoforge.jar"))
+        XCTAssertTrue(MetalMod.isEnabled(in: root, loader: .neoforge))
+    }
 }
