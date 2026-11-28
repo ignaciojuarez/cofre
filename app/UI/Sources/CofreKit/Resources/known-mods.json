@@ -62,19 +62,6 @@
       "evidenceRef": "plan/reviews/metal-mods.md"
     },
     {
-      "ids": ["sodium"],
-      "slugs": ["sodium"],
-      "fileNamePrefixes": ["sodium-"],
-      "namePatterns": ["sodium"],
-      "name": "Sodium",
-      "scope": "metal",
-      "loaders": ["neoforge"],
-      "severity": "broken",
-      "reason": "This NeoForge renderer uses OpenGL; the 26.2 Metal kit has not validated it.",
-      "evidence": "expected",
-      "evidenceRef": "plan/reviews/metal-mods.md"
-    },
-    {
       "ids": ["optifine", "optifabric"],
       "slugs": ["optifine", "optifabric"],
       "fileNamePrefixes": ["optifine-", "optifabric-"],
