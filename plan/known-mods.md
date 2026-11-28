@@ -9,7 +9,6 @@ This table is generated from [`known-mods.json`](../app/UI/Sources/CofreKit/Reso
 | Oculus | Metal | Oculus uses OpenGL; the Metal renderer has no integration for it. | expected |
 | Embeddium | Metal (fabric, forge, quilt, vanilla, unknown) | Embeddium uses OpenGL; the Metal renderer has no integration for it. | expected |
 | Embeddium | Metal (neoforge) | This NeoForge renderer uses OpenGL; the 26.2 Metal kit has not validated it. | expected |
-| Sodium | Metal (neoforge) | This NeoForge renderer uses OpenGL; the 26.2 Metal kit has not validated it. | expected |
 | OptiFine / OptiFabric | Metal | OptiFine uses OpenGL; the Metal renderer has no integration for it. | expected |
 | ImmediatelyFast | Metal | ImmediatelyFast changes OpenGL render buffers; Metal has no integration for it. | expected |
 | Voxy | Metal | Voxy owns an OpenGL renderer; the Metal renderer has no integration for it. | expected |

@@ -258,7 +258,7 @@ public enum ContentCompatibility {
 
     /// Stock Iris fails on Metal with "No GLCapabilities instance set".
     public static var irisOnMetal: String { reason(for: "Iris", scope: .metal) }
-    public static var neoForgeMetalGL: String { reason(for: "Sodium", scope: .metal, loader: .neoforge) }
+    public static var neoForgeMetalGL: String { reason(for: "Embeddium", scope: .metal, loader: .neoforge) }
     public static var distantHorizonsOnMetal: String { reason(for: "Distant Horizons", scope: .metal) }
     /// `CompatibilityIssue.renderer` for a mod that runs on no renderer here; its badge reads "PC-only".
     public static let pcOnlyRenderer = "PC"
