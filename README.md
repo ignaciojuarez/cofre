@@ -110,11 +110,12 @@ stay in the list so you can export or delete them.
 | | Minecraft | Loader | Graphics | FPS in a world* |
 |---|---|---|---|---|
 | ⭐ | **26.2** | **Fabric** | Metal (MetalUniversal + Sodium) | ~57 |
-| ⭐ | **26.2** | **NeoForge** | Metal (through Sinytra Connector) | ~55 |
+| ⭐ | **26.2** | **NeoForge** | Metal (MetalUniversal) | ~55 |
 | ✅ | 26.2, 26.3 | Vanilla | Metal | 60 (screen limit) |
 | 🧪 | 26.2+ | other loaders and versions | Vulkan (Mojang's renderer through MoltenVK) | not measured yet |
 
-\* iPad mini 6 (60 Hz screen) unless noted. Shaders don't work with Metal or Vulkan yet.
+\* iPad mini 6 (60 Hz screen) unless noted. Shaders don't work on Vulkan. On 26.2 Metal, Cofre's Metal mod now includes
+Iris shader support, but that isn't tested on a device yet.
 
 ## Help
 
