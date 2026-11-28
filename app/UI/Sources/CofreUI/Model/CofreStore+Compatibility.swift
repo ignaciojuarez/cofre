@@ -150,8 +150,10 @@
         {
             guard let i = instance ?? modsInstance else { return nil }
             return ModCompatibility.issue(
-                id: id, name: name, kind: kind, gameVersion: i.gameVersion, renderer: renderer(for: i), loader: i.loader
-            )
+                id: id, name: name, kind: kind, gameVersion: i.gameVersion, renderer: renderer(for: i), loader: i.loader,
+                modIDs: gameDirectory(i.id).map {
+                    MetalMod.loadedIDs(in: $0, loader: i.loader, gameVersion: i.gameVersion)
+                })
         }
 
         public func compatibilityIssue(for item: InstalledItem, instance: InstanceSummary? = nil)

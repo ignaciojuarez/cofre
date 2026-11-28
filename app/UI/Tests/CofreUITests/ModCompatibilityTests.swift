@@ -19,7 +19,7 @@ final class ModCompatibilityTests: XCTestCase {
     func testModsDoNotOfferMetalEvenOnManifestVersions() {
         XCTAssertEqual(
             ModCompatibility.entry(for: "iris")?.issue(gameVersion: "26.2", renderer: "metallum")?.reason,
-            "Iris needs OpenGL; Metal runs without shaders for now.")
+            ContentCompatibility.irisOnMetal)
         XCTAssertNotNil(ModCompatibility.entry(for: "iris")?.issue(gameVersion: "26.3", renderer: "metallum"))
         XCTAssertEqual(
             ModCompatibility.entry(for: "sodium")?.issue(gameVersion: "26.3", renderer: "metallum")?.reason,

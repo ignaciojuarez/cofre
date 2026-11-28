@@ -39,9 +39,9 @@ public struct ModCompatibility: Hashable, Sendable {
     nonisolated(unsafe) public static var metalVersions: Set<String> = manifest.gameVersions
     /// A project or installed file with the renderer an instance runs.
     public static func issue(id: String, name: String, kind: ContentKind, gameVersion: String, renderer: String,
-                             loader: Instance.Loader = .unknown) -> ModCompatibilityIssue? {
+                             loader: Instance.Loader = .unknown, modIDs: Set<String>? = nil) -> ModCompatibilityIssue? {
         ContentCompatibility.issue(id: id, name: name, kind: kind, gameVersion: gameVersion, renderer: renderer,
-                                   manifest: manifest, loader: loader)
+                                   manifest: manifest, loader: loader, modIDs: modIDs)
     }
     public static func issue(id: String, name: String, kind: ContentKind, gameVersion: String, renderer: RendererID,
                              loader: Instance.Loader = .unknown) -> ModCompatibilityIssue? {
