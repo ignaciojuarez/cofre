@@ -133,7 +133,8 @@
                         nav.instance = inst.id
                     } label: {
                         Row(inst.name, isSelected: selected) {
-                            HStack(spacing: 6) {
+                            // Wraps instead of widening the row ("Vanilla Latest release" + "Unsupported").
+                            FlowRow(spacing: 6) {
                                 Badge(loader: inst.loader, version: inst.gameVersion)
                                 if !inst.isSupported { Badge("Unsupported", tone: .danger) }
                                 Text(verbatim: inst.sizeLine).cofreFont(.caption).foregroundStyle(Color.cofre.muted)
