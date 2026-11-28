@@ -163,17 +163,6 @@
       "evidence": "expected"
     },
     {
-      "ids": ["soundphysicsremastered"],
-      "slugs": ["sound-physics-remastered"],
-      "fileNamePrefixes": ["sound-physics-remastered-"],
-      "namePatterns": ["sound physics remastered"],
-      "name": "Sound Physics Remastered",
-      "scope": "anyRenderer",
-      "severity": "broken",
-      "reason": "PC-only: doesn't run on iPhone/iPad.",
-      "evidence": "expected"
-    },
-    {
       "ids": ["controlify"],
       "slugs": ["controlify"],
       "fileNamePrefixes": ["controlify-"],
@@ -193,7 +182,7 @@
       "name": "Simple Voice Chat",
       "scope": "anyRenderer",
       "severity": "broken",
-      "reason": "PC-only: doesn't run on iPhone/iPad.",
+      "reason": "Voice likely won't work: its audio code is built for PC. The game still runs.",
       "evidence": "expected"
     },
     {
@@ -204,18 +193,7 @@
       "name": "Plasmo Voice",
       "scope": "anyRenderer",
       "severity": "broken",
-      "reason": "PC-only: doesn't run on iPhone/iPad.",
-      "evidence": "expected"
-    },
-    {
-      "ids": ["replaymod"],
-      "slugs": ["replaymod"],
-      "fileNamePrefixes": ["replaymod-"],
-      "namePatterns": ["replaymod", "replay mod"],
-      "name": "ReplayMod",
-      "scope": "anyRenderer",
-      "severity": "broken",
-      "reason": "PC-only: doesn't run on iPhone/iPad.",
+      "reason": "Its voice library has no iPhone/iPad build.",
       "evidence": "expected"
     },
     {
@@ -226,7 +204,7 @@
       "name": "Physics Mod",
       "scope": "anyRenderer",
       "severity": "broken",
-      "reason": "PC-only: doesn't run on iPhone/iPad.",
+      "reason": "Its physics engine ships PC-only native code.",
       "evidence": "expected"
     },
     {
