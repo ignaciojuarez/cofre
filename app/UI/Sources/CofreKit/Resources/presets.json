@@ -1,10 +1,24 @@
 {
   "schema": 1,
+  "mods": {
+    "metaluniversal-iris": { "name": "Cofre Metal mod", "summary": "Draws the game with Apple Metal instead of OpenGL." },
+    "fabric-api": { "name": "Fabric API", "summary": "Library that other Fabric mods need.", "icon": "https://cdn.modrinth.com/data/P7dR8mSH/icon.png" },
+    "sodium": { "name": "Sodium", "summary": "Faster rendering and smoother frame rates.", "icon": "https://cdn.modrinth.com/data/AANobbMI/295862f4724dc3f78df3447ad6072b2dcd3ef0c9_96.webp" },
+    "iris": { "name": "Iris", "summary": "Loads shader packs for lighting and shadows.", "icon": "https://cdn.modrinth.com/data/YL57xq9U/18d0e7f076d3d6ed5bedd472b853909aac5da202_96.webp" },
+    "lithium": { "name": "Lithium", "summary": "Faster game logic: mobs, blocks and ticks.", "icon": "https://cdn.modrinth.com/data/gvQqBUqZ/bcc8686c13af0143adf4285d741256af824f70b7_96.webp" },
+    "ferrite-core": { "name": "FerriteCore", "summary": "Uses less memory.", "icon": "https://cdn.modrinth.com/data/uXXizFIs/222a126f26f8f9ae1eb339f3b767677f18bff31f_96.webp" },
+    "krypton": { "name": "Krypton", "summary": "Lighter networking for smoother servers.", "icon": "https://cdn.modrinth.com/data/fQEb0iXm/3ea60899d060a9286e03b87bfa9e71d0cbe2dde7_96.webp" },
+    "mouse-tweaks": { "name": "Mouse Tweaks", "summary": "Easier inventory moves and sorting.", "icon": "https://cdn.modrinth.com/data/aC3cM3Vq/6c0eaa4e60a9c87f4766f222ff63286f09da32c0_96.webp" },
+    "modmenu": { "name": "Mod Menu", "summary": "Lists your mods and their settings in game.", "icon": "https://cdn.modrinth.com/data/mOgUt4GM/5a20ed1450a0e1e79a1fe04e61bb4e5878bf1d20.png" },
+    "jei": { "name": "JEI", "summary": "Recipe browser: see how to craft any item.", "icon": "https://cdn.modrinth.com/data/u6dRKJwZ/4a3f18ac0d096c9f8e9176984c44be4e58f94c89_96.webp" },
+    "inventory-profiles-next": { "name": "Inventory Profiles Next", "summary": "Sorts your inventory and refills tools.", "icon": "https://cdn.modrinth.com/data/O7RBXm3n/04cdecd37b4c7409f70d36fcdc85722ebf14aab8_96.webp" }
+  },
   "presets": [
     {
       "id": "vanilla-plus-metal-26.3",
       "name": "Vanilla+ · Metal 26.3",
-      "pitch": "The cleanest, fastest supported Minecraft.",
+      "pitch": "Plain Minecraft on Metal. The most stable choice.",
+      "about": "Minecraft 26.3 as Mojang ships it, drawn with Apple Metal. No mods, so it starts fastest and breaks least.",
       "gameVersion": "26.3",
       "loader": "vanilla",
       "loaderVersion": null,
@@ -21,7 +35,8 @@
     {
       "id": "fabric-performance-metal-26.2",
       "name": "Fabric Performance · Metal 26.2",
-      "pitch": "Sodium and Iris shaders on Cofre's Metal mod, already selected.",
+      "pitch": "Sodium, Iris shaders and speed mods on Fabric.",
+      "about": "Minecraft 26.2 on Fabric with Cofre's Metal mod, Sodium and Iris, plus mods that make the game lighter and faster.",
       "gameVersion": "26.2",
       "loader": "fabric",
       "loaderVersion": "0.20.1",
@@ -50,7 +65,8 @@
     {
       "id": "neoforge-metal-26.2",
       "name": "NeoForge · Metal 26.2",
-      "pitch": "NeoForge with Sodium, Iris and Cofre's native Metal mod.",
+      "pitch": "Sodium, Iris shaders and a recipe browser on NeoForge.",
+      "about": "Minecraft 26.2 on NeoForge with Cofre's Metal mod, Sodium and Iris, plus JEI to look up recipes. A good base for NeoForge mods.",
       "gameVersion": "26.2",
       "loader": "neoforge",
       "loaderVersion": "26.2.0.93",

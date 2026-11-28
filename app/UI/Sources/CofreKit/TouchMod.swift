@@ -9,13 +9,16 @@ public enum TouchMod {
     public static let file = "cofre-touch.jar"
     public static let modID = "cofre_touch"
 
+    /// Whether the jar loads in this loader's instances.
+    public static func supports(_ loader: Instance.Loader) -> Bool { loader == .fabric || loader == .neoforge }
+
     /// Installs or refreshes the bundled jar. Returns whether the game will load it, so the overlay can send
     /// the tap key. A copy the player turned off in Mods stays off.
     @discardableResult
     public static func install(_ bundled: URL?, gameDirectory: URL, loader: Instance.Loader) -> Bool {
         let mods = gameDirectory.appendingPathComponent("mods")
         let target = mods.appendingPathComponent(file)
-        guard loader == .fabric || loader == .neoforge, let bundled, let data = try? Data(contentsOf: bundled),
+        guard supports(loader), let bundled, let data = try? Data(contentsOf: bundled),
             !FileManager.default.fileExists(atPath: target.path + ".disabled")
         else { return false }
         if (try? Data(contentsOf: target)) == data { return true }
