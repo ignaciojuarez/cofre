@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Cofre <cofre@example.invalid>
+Date: Sat, 28 Nov 2026 13:22:18 -0800
+Subject: [PATCH] [COFRE] Load Air's signed Iris-generation Metal bridge on iOS
+
+Reason: On iOS, MetalUniversal-Iris loads Frameworks/libmetallum.dylib, Air's older MetalUniversal bridge, which lacks the compute and 3D-texture symbols the Iris path calls. Air also ships the newer signed bridge as Frameworks/libmetallum_iris.dylib, so try that first and keep the old lookup as the fallback.
+Drop when: upstream loads a bridge with the Iris symbols by default, or Air's libmetallum.dylib gains them.
+---
+ .../client/metal/render/bridge/MetalNativeBridge.java       | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/main/java/com/metallum/client/metal/render/bridge/MetalNativeBridge.java b/src/main/java/com/metallum/client/metal/render/bridge/MetalNativeBridge.java
+index d894348c31698dd22cd8fcf45a2a3c205b0143ae..aa8dd4220cedf963b5c7f0f486c69345eba76101 100644
+--- a/src/main/java/com/metallum/client/metal/render/bridge/MetalNativeBridge.java
++++ b/src/main/java/com/metallum/client/metal/render/bridge/MetalNativeBridge.java
+@@ -699,6 +699,11 @@ public final class MetalNativeBridge {
+      */
+     private static SymbolLookup createIOSSymbolLookup() throws IOException {
+         // 1. Try the app bundle's Frameworks/ directory via java.library.path.
++        try {
++            // Cofre test build: prefer the signed Iris-generation bridge Air ships as
++            // Frameworks/libmetallum_iris.dylib; Frameworks/libmetallum.dylib lacks compute/3D symbols.
++            System.loadLibrary("metallum_iris");
++        } catch (UnsatisfiedLinkError iris) {
+         try {
+             System.loadLibrary("metallum");
+         } catch (UnsatisfiedLinkError first) {
+@@ -708,6 +713,7 @@ public final class MetalNativeBridge {
+                 // Not in Frameworks; fall through.
+             }
+         }
++        }
+         SymbolLookup loader = SymbolLookup.loaderLookup();
+         if (loader.find("metallum_create_system_default_device").isPresent()) {
+             return loader;
