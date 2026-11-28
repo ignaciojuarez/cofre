@@ -31,6 +31,8 @@
 #include <stdatomic.h>
 #include <mach/mach.h>
 #include <string.h>
+#include <pthread.h>
+#include <unistd.h>
 
 void CofreThreadQoSStart(void); // CofreStartup.m
 
@@ -75,8 +77,26 @@ extern void CofreShowOwnedFailure(NSString *detail);
 extern unsigned int pojavGetAndResetFps(void);
 BOOL CofreOwnsLaunchUI(void) { return CofreOwnsRootUI(); }
 void CofreLaunchSurfaceAttached(void) { if (cofreLaunchEventHandler) cofreLaunchEventHandler(CofreLaunchEventSurfaceShown, 0, nil); }
+
+// Air's renderer teardown, called by glfwTerminate through pojavTerminate (bridge_tbl.h; -fcommon global).
+extern void (*br_terminate)(void);
+extern BOOL CofreHandleGameExit(int code);  // CofreStartup.m
+void CofreLaunchGameExited(int code);
+// glfwTerminate is the last step of Minecraft's Quit: the world is saved and "Stopping!" logged. Air's gl_terminate
+// dereferences a NULL bundle on Metal (SIGSEGV, hs_err, a multi-second stall on every Quit), and a clean exit(0)
+// would skip Cofre's exit screen. Java runs once per process, so there's nothing to tear down: show the calm
+// screen and park this thread, as Air's handle_fatal_exit does.
+static void CofreTerminateRenderer(void) {
+  if (pthread_main_np()) return;
+  NSLog(@"[Cofre] game quit at glfwTerminate; renderer teardown skipped");
+  CofreLaunchGameExited(0);
+  CofreHandleGameExit(0);
+  for (;;) sleep(UINT_MAX);
+}
 static void CofreFirstFrame(NSString *source) {
   atomic_store(&cofreLaunchPhase, CofreLaunchPhaseIdle);
+  // The renderer bridge is set up by now; take over its teardown.
+  br_terminate = CofreTerminateRenderer;
   NSLog(@"[Cofre] first-frame source=%@", source);
   if (cofreLaunchEventHandler) cofreLaunchEventHandler(CofreLaunchEventFirstFrame, 1, source);
 }
