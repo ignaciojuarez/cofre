@@ -10,40 +10,41 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(PresetCatalog.presets.first(where: { $0.loader == .vanilla })?.status, .recommended)
         let fabric = try XCTUnwrap(PresetCatalog.presets.first { $0.loader == .fabric })
         XCTAssertEqual(fabric.status, .experimental)
-        XCTAssertEqual(fabric.pinnedMods.count, 8)
+        XCTAssertEqual(fabric.pinnedMods.count, 9)
         XCTAssertTrue(fabric.pinnedMods.allSatisfy { $0.sha512.count == 128 })
         XCTAssertTrue(fabric.pinnedMods.allSatisfy { $0.project != "w79ASAJD" })
         XCTAssertEqual(fabric.optionalMods.first?.license, "AGPL-3.0-or-later")
-        // The Metal path: the stock MetalUniversal jar and the Sodium build it rendered with on the iPad.
-        XCTAssertEqual(fabric.pinnedMods.filter { $0.url != nil }, [MetalMod.pin])
-        let sodium = try XCTUnwrap(fabric.pinnedMods.first { $0.slug == "sodium" })
-        XCTAssertEqual(sodium.version, "3QgJXuSK")
-        XCTAssertEqual(sodium.file, "sodium-fabric-0.9.0+mc26.2.jar")
+        // Each Metal preset ships its own loader's Metal mod, Sodium and Iris, at the versions the mod's mixins target.
+        XCTAssertEqual(fabric.pinnedMods.filter(\.isPinnedFile), [MetalMod.fabricPin])
+        XCTAssertEqual(kit(fabric), ["sodium-fabric-0.9.1+mc26.2.jar", "iris-fabric-1.11.2+mc26.2.jar"])
         XCTAssertTrue(MetalMod.supports(gameVersion: fabric.gameVersion, loader: fabric.loader))
         let neo = try XCTUnwrap(PresetCatalog.presets.first { $0.loader == .neoforge })
         XCTAssertEqual(neo.status, .experimental)
         XCTAssertEqual(neo.loaderVersion, "26.2.0.93")
-        XCTAssertEqual(neo.pinnedMods.count, 8)
-        XCTAssertEqual(neo.pinnedMods.filter { $0.url != nil }, [MetalMod.pin])
+        XCTAssertEqual(neo.pinnedMods.filter(\.isPinnedFile), [MetalMod.neoForgePin])
+        XCTAssertEqual(kit(neo), ["sodium-neoforge-0.9.1+mc26.2.jar", "iris-neoforge-1.11.2+mc26.2.jar"])
         XCTAssertEqual(
             Set(neo.pinnedMods.map(\.slug)),
-            [
-                "metaluniversal", "connector", "forgified-fabric-api", "launchpad", "ferrite-core",
-                "lithium", "mouse-tweaks", "jei",
-            ])
+            ["metaluniversal-iris", "sodium", "iris", "ferrite-core", "lithium", "mouse-tweaks", "jei"])
         XCTAssertEqual(neo.options(forPhysicalMemoryMB: 4096).renderDistance, 5)
         XCTAssertEqual(neo.options(forPhysicalMemoryMB: 4096).simulationDistance, 4)
         XCTAssertTrue(MetalMod.supports(gameVersion: neo.gameVersion, loader: neo.loader))
     }
 
+    /// Sodium, then Iris: Iris-NeoForge's Modrinth listing names the wrong Sodium, so Sodium must already be there.
+    private func kit(_ preset: CofrePreset) -> [String] {
+        preset.pinnedMods.filter { ["sodium", "iris"].contains($0.slug) }.map(\.file)
+    }
+
     func testURLPinsDecodeAndMustBeHTTPS() throws {
         let json = #"""
             {"project": "EternityQwQ/MetalUniversal", "slug": "metaluniversal", "version": "1.0.4",
-             "file": "metallum-1.0.4.jar", "sha512": "\#(MetalMod.pin.sha512)", "license": "MIT",
-             "url": "\#(MetalMod.pin.url!)"}
+             "file": "metallum-1.0.4.jar", "sha512": "\#(MetalMod.fabricPin.sha512)", "license": "MIT",
+             "url": "https://github.com/EternityQwQ/MetalUniversal/releases/download/MetalUniversal_1.0.4/metallum-1.0.4.jar"}
             """#
         let mod = try JSONDecoder().decode(CofrePreset.Mod.self, from: Data(json.utf8))
-        XCTAssertEqual(mod, MetalMod.pin)
+        XCTAssertTrue(mod.isPinnedFile)
+        XCTAssertNil(mod.bundled)
         let modrinth = try JSONDecoder().decode(
             CofrePreset.Mod.self,
             from: JSONEncoder().encode(PresetCatalog.presets.flatMap(\.pinnedMods).first { $0.slug == "lithium" }))

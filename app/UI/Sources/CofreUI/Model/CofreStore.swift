@@ -512,8 +512,8 @@
                         instanceID: made.id, options: preset.options(forPhysicalMemoryMB: memory), physicalMB: memory)
                 }
                 for mod in preset.pinnedMods + (includeOptional ? preset.optionalMods : []) {
-                    // Off Modrinth (MetalUniversal): a pinned download. Previews have no folder to put it in.
-                    if mod.url != nil {
+                    // Off Modrinth (Cofre's Metal mod): a pinned file. Previews have no folder to put it in.
+                    if mod.isPinnedFile {
                         if let dir = gameDirectory(made.id) { try await installPinned(mod, in: dir) }
                         continue
                     }

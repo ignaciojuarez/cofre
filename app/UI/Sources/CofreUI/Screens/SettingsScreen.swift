@@ -170,8 +170,8 @@
                     } label: {
                         Row(installingMetal ? String(localized: "Installing Metal…") : String(localized: "Use Metal (faster)"),
                             subtitle: instance.loader == .neoforge
-                                ? String(localized: "Adds the validated MetalUniversal, Connector, Forgified Fabric API and Launchpad kit. OpenGL-only mods and shaders stay off.")
-                                : String(localized: "Adds MetalUniversal \(MetalMod.pin.version) to this instance's mods. Sodium works; Iris and shader packs don't."),
+                                ? String(localized: "Adds Cofre's NeoForge build of MetalUniversal; no Connector needed. Works with Sodium 0.9.1 and Iris 1.11.2.")
+                                : String(localized: "Adds Cofre's build of MetalUniversal to this instance's mods. Works with Sodium 0.9.1 and Iris 1.11.2."),
                             trailing: { Badge("Recommended", tone: .success) })
                     }
                     .buttonStyle(RowButtonStyle())

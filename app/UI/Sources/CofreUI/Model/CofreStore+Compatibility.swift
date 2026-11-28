@@ -1,6 +1,7 @@
 #if canImport(UIKit)
-    import Foundation
     import CofreKit
+    import CryptoKit
+    import Foundation
 
     // Renderer compatibility for Mods (badges, the Get warning) and Play (the "doesn't run here" sheet). The rules
     // are CofreKit's `ContentCompatibility`; this only picks the instance and its renderer.
@@ -38,15 +39,12 @@
                 (installed[.mods] ?? []).filter(\.enabled).flatMap { [$0.projectID, $0.id] }.compactMap {
                     $0?.lowercased()
                 })
-            let required =
-                instance.loader == .neoforge ? MetalMod.neoForgeKitIDs.union([MetalMod.modID]) : [MetalMod.modID]
-            return required.allSatisfy { id in ids.contains { $0.replacingOccurrences(of: "-", with: "_").contains(id) }
-            }
+            return ids.contains { $0.replacingOccurrences(of: "-", with: "_").contains(MetalMod.modID) }
         }
 
-        /// "Use Metal": the pinned Metal kit into the mods folder (hash-checked), then Auto picks Metal.
+        /// "Use Metal": the loader's bundled Metal mod into the mods folder (hash-checked), then Auto picks Metal.
         public func installMetalMod(_ instance: InstanceSummary) async {
-            let pins = MetalMod.pins(for: instance.loader)
+            let pins = [MetalMod.pin(for: instance.loader)]
             CofreBreadcrumb.log("metal-mod", details: instance.id)
             await run {
                 if let dir = self.gameDirectory(instance.id) {
@@ -67,12 +65,14 @@
             if instance.id == modsInstance?.id, gameDirectory(instance.id) != nil { await loadInstalled(.mods) }
         }
 
-        /// A preset or Metal file that isn't on Modrinth: a direct download checked against its pinned SHA-512.
+        /// A preset or Metal file that isn't on Modrinth: a direct download or a jar from the app bundle, checked
+        /// against its pinned SHA-512.
         func installPinned(_ mod: CofrePreset.Mod, in gameDirectory: URL) async throws {
             try await installPinned([mod], in: gameDirectory)
         }
 
-        /// Downloads every jar into staging, verifies all hashes, then moves the set into `mods/` with rollback.
+        /// Downloads (or copies) every jar into staging, verifies all hashes, then moves the set into `mods/` with
+        /// rollback.
         func installPinned(_ mods: [CofrePreset.Mod], in gameDirectory: URL) async throws {
             let fm = FileManager.default
             let staging = gameDirectory.appendingPathComponent(".cofre-metal-\(UUID().uuidString)", isDirectory: true)
@@ -82,6 +82,10 @@
             var moved: [(destination: URL, backup: URL?)] = []
             do {
                 for mod in mods {
+                    if mod.bundled == true {
+                        try copyBundled(mod, to: stagedMods.appendingPathComponent(mod.file))
+                        continue
+                    }
                     guard let url = mod.url.flatMap(URL.init(string:)) else {
                         throw CocoaError(.fileReadInvalidFileName)
                     }
@@ -116,6 +120,27 @@
                 }
                 try? fm.removeItem(at: staging)
                 throw error
+            }
+        }
+
+        /// A jar Cofre ships in the app (`scripts/metallum-iris.sh`), refused unless it is the pinned build.
+        private func copyBundled(_ mod: CofrePreset.Mod, to destination: URL) throws {
+            guard let source = Bundle.main.url(forResource: mod.file, withExtension: nil) else {
+                throw BundledModError.missing(mod.file)
+            }
+            let data = try Data(contentsOf: source)
+            let digest = SHA512.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            guard digest == mod.sha512.lowercased() else { throw BundledModError.mismatch(mod.file) }
+            try data.write(to: destination)
+        }
+
+        private enum BundledModError: LocalizedError {
+            case missing(String), mismatch(String)
+            var errorDescription: String? {
+                switch self {
+                case .missing(let file): "This build of Cofre doesn't include \(file)."
+                case .mismatch(let file): "\(file) in this build doesn't match the pinned Metal mod."
+                }
             }
         }
 
