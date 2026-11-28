@@ -95,6 +95,7 @@ Z's variations, recommended picks taken (all approved):
 | On MC 26.3, Metal runs no Iris or Sodium (Metallum supports both only on 26.2); Distant Horizons needs GL | Crash naming (`e2fa287`) + AH's warnings |
 | Metallum writes a log line per draw call (7 MB in 3 minutes), which likely costs FPS | Find a log-level switch or filter (performance #4) |
 | Touch overlay checks for "menu open" 10 times a second | An Air hook folded into an existing patch |
+| The 26.2 Metal kits now ship Cofre's MetalUniversal-Iris builds (Fabric, and native NeoForge without Connector) with Sodium 0.9.1 + Iris 1.11.2 (`scripts/metallum-iris.sh`); no device run yet | Device check per loader: preset → `Using graphics backend Metal`, title + world, then a shader pack ([metal-mods](reviews/metal-mods.md)) |
 | Vulkan (Mojang's backend → MoltenVK) is now the only non-Metal renderer: modded instances without the Metal kit, Forge, Quilt and Fabric 26.3 run on it, but it has no device run yet | Device check: `scripts/scenarios/bench-vanilla-26.3-vulkan.json` must log `Using graphics backend Vulkan` |
 | Settings changed in game used to be overwritten at launch | ✅ `0e18921`: the game owns VSync, FPS and language |
 | Game untouchable for 45 s after launch | ✅ `aace89e` + the launch state machine `ff659d2` |
