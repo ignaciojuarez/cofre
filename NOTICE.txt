@@ -25,6 +25,12 @@ Third-party components shipped in the app (Cofre.ipa):
 - Cofre Touch (tools/cofre-touch, shipped as cofre-touch.jar and copied into Fabric/NeoForge mods folders): Cofre's
   own code, GPL-3.0-or-later. scripts/cofre-touch.sh compiles it against Mojang's client jar and the Mixin
   annotations (MIT); neither is bundled.
+- MetalUniversal-Iris: MIT. https://github.com/PigeonCoders/MetalUniversal-Iris (a fork of MetalUniversal, itself a
+  fork of Metallum, below). Shipped as metallum-iris-fabric.jar and metallum-iris-neoforge.jar, which Cofre copies
+  into an instance's mods folder on "Use Metal" or a Metal preset. scripts/metallum-iris.sh builds them at pinned
+  commit 9e2a675 with patches/metallum-iris; each jar keeps LICENSE_metallum. The jars carry the mod's own Metal bridge
+  and SPIRV-Cross (Apache-2.0, https://github.com/KhronosGroup/SPIRV-Cross) dylibs, and for macOS also glslang
+  (BSD-3-Clause and others, https://github.com/KhronosGroup/glslang).
 - Fonts: Pixelify Sans, Geist and Geist Mono, SIL Open Font License 1.1. See OFL.txt next to the fonts in app/UI and
   docs/fonts.
 
@@ -38,7 +44,8 @@ Built from source by Cofre scripts, not committed and not part of the app bundle
 - Graft: LGPL-3.0. https://github.com/kkorenn/Graft. scripts/graft.sh builds v1.1.1 (4386b98) with patches/graft.
 
 Downloaded by the user at runtime, not redistributed by Cofre:
-- MetalUniversal: MIT. https://github.com/EternityQwQ/MetalUniversal (a fork of Metallum; release 1.0.4).
+- MetalUniversal: MIT. https://github.com/EternityQwQ/MetalUniversal (a fork of Metallum; release 1.0.4). Older
+  instances may still have it; new ones get MetalUniversal-Iris (above).
 - Mods in presets (Sodium, Lithium, Iris and others) come from Modrinth or GitHub with sha512 pins. Each keeps its own
   license, recorded in app/UI/Sources/CofreKit/Resources/presets.json.
 

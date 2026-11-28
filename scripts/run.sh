@@ -118,6 +118,8 @@ if (( BUILD )); then
   cp -R "$SIGNING/build/Build/Products/Debug-iphoneos/PacketTunnel.appex" "$APP/PlugIns/PacketTunnel.appex"
   bt_step "Build Cofre Touch mod"
   "$ROOT/scripts/cofre-touch.sh" "$APP/cofre-touch.jar" || bt_die "could not build the Cofre Touch mod"
+  bt_step "Build Metal mods"
+  "$ROOT/scripts/metallum-iris.sh" "$APP" || bt_die "could not build the Metal mods (MetalUniversal-Iris)"
   "$ROOT/scripts/slim-app.sh" "$APP"
   python3 "$ROOT/scripts/sign-development.py"
 fi

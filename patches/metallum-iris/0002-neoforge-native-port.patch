@@ -1,0 +1,3134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Cofre <cofre@example.invalid>
+Date: Sat, 28 Nov 2026 13:33:17 -0800
+Subject: [PATCH] [COFRE] Build MetalUniversal-Iris as a native NeoForge 26.2 mod
+
+Reason: Upstream is Fabric-only, and on NeoForge the Fabric jar needs Connector, Forgified Fabric API and Launchpad, whose Indigo renderer stands aside for Sodium and then crashes ("Attempted to retrieve active rendering plug-in before one was registered"). This swaps the loader glue only: ModDevGradle build, neoforge.mods.toml, an access transformer for the access widener, NeoForge loader lookups in the mixin plugin, no @Environment markers, warn-once no-ops for NeoForge's two extra backend methods, and the weather mixin on NeoForge's render overload. Natives are copied from the Fabric build, without natives/ios/libglslang* and libSPIRV*.
+Drop when: upstream publishes a NeoForge 26.2 build of MetalUniversal-Iris.
+---
+ build.gradle                                  | 770 ++----------------
+ gradle.properties                             |  28 +-
+ settings.gradle                               |   7 +-
+ src/main/java/com/metallum/Metallum.java      |  32 +-
+ .../render/IrisMetalCenterDepthSampler.java   |   3 -
+ .../render/IrisMetalCompiledPrograms.java     |   3 -
+ .../render/IrisMetalComputeResources.java     |   3 -
+ .../metal/render/IrisMetalCustomTextures.java |   3 -
+ .../render/IrisMetalDebugViewBlitter.java     |   3 -
+ .../metal/render/IrisMetalExecutionGraph.java |   3 -
+ .../metal/render/IrisMetalGlslLinker.java     |   3 -
+ .../metal/render/IrisMetalNoiseTexture.java   |   3 -
+ .../metal/render/IrisMetalPbrDefaults.java    |   3 -
+ .../render/IrisMetalPingPongTargets.java      |   3 -
+ .../render/IrisMetalProgramFrontend.java      |   3 -
+ .../render/IrisMetalRenderTargetExtents.java  |   3 -
+ .../metal/render/IrisMetalRenderTargets.java  |   3 -
+ .../render/IrisMetalRuntimeReceipts.java      |   3 -
+ .../metal/render/IrisMetalShadowDepthFix.java |   3 -
+ .../metal/render/IrisMetalShadowRenderer.java |   3 -
+ .../metal/render/IrisMetalShadowTargets.java  |   3 -
+ .../metal/render/IrisMetalUniformValues.java  |   3 -
+ .../metal/render/IrisMetalWhitePixel.java     |   3 -
+ .../metal/render/IrisMetalWorldBridge.java    |   3 -
+ .../metal/render/IrisMetalWorldPrograms.java  |   3 -
+ .../client/metal/render/MetalBackend.java     |   3 -
+ .../metal/render/MetalCommandEncoder.java     |  19 +-
+ .../render/MetalCompiledRenderPipeline.java   |   3 -
+ .../client/metal/render/MetalComputePass.java |   3 -
+ .../metal/render/MetalComputePipeline.java    |   3 -
+ .../render/MetalCrossShaderCompiler.java      |   3 -
+ .../render/MetalDepthMipmapGenerator.java     |   3 -
+ .../metal/render/MetalDestructionQueue.java   |   3 -
+ .../client/metal/render/MetalDevice.java      |   3 -
+ .../client/metal/render/MetalFence.java       |   3 -
+ .../client/metal/render/MetalGpuBuffer.java   |   3 -
+ .../metal/render/MetalGpuQueryPool.java       |   3 -
+ .../client/metal/render/MetalGpuSampler.java  |   3 -
+ .../client/metal/render/MetalGpuTexture.java  |   3 -
+ .../metal/render/MetalGpuTextureView.java     |   3 -
+ .../metal/render/MetalIrisPipelines.java      |   3 -
+ .../client/metal/render/MetalIrisProgram.java |   3 -
+ .../render/MetalIrisProgramRegistry.java      |   3 -
+ .../metal/render/MetalPerformanceProbe.java   |   3 -
+ .../metal/render/MetalPipelineSupport.java    |   3 -
+ .../client/metal/render/MetalProbeReport.java |   4 +-
+ .../client/metal/render/MetalRenderPass.java  |  22 +-
+ .../metal/render/MetalRenderPolicy.java       |   3 -
+ .../client/metal/render/MetalSurface.java     |   3 -
+ .../metal/render/MetalTransientMemory.java    |   3 -
+ .../render/MetalWorldRenderingPipeline.java   |   3 -
+ .../render/ShaderpackSamplerIndexPlan.java    |   3 -
+ .../metal/render/bridge/GlslangBridge.java    |   3 -
+ .../render/bridge/MetalNativeBridge.java      |   3 -
+ .../metal/render/mtl/MTLBlendFactor.java      |   3 -
+ .../metal/render/mtl/MTLBlendOperation.java   |   3 -
+ .../render/mtl/MTLBlitCommandEncoder.java     |   3 -
+ .../metal/render/mtl/MTLColorWriteMask.java   |   3 -
+ .../metal/render/mtl/MTLCommandBuffer.java    |   3 -
+ .../metal/render/mtl/MTLCommandEncoder.java   |   3 -
+ .../metal/render/mtl/MTLCommandQueue.java     |   3 -
+ .../metal/render/mtl/MTLCompareFunction.java  |   3 -
+ .../render/mtl/MTLComputeCommandEncoder.java  |   3 -
+ .../client/metal/render/mtl/MTLCullMode.java  |   3 -
+ .../render/mtl/MTLHazardTrackingMode.java     |   3 -
+ .../client/metal/render/mtl/MTLIndexType.java |   3 -
+ .../metal/render/mtl/MTLPixelFormat.java      |   3 -
+ .../metal/render/mtl/MTLPrimitiveType.java    |   3 -
+ .../render/mtl/MTLRenderCommandEncoder.java   |   3 -
+ .../metal/render/mtl/MTLRenderStages.java     |   3 -
+ .../metal/render/mtl/MTLResourceOptions.java  |   3 -
+ .../render/mtl/MTLSamplerAddressMode.java     |   3 -
+ .../render/mtl/MTLSamplerMinMagFilter.java    |   3 -
+ .../metal/render/mtl/MTLSamplerMipFilter.java |   3 -
+ .../metal/render/mtl/MTLStorageMode.java      |   3 -
+ .../metal/render/mtl/MTLTextureUsage.java     |   3 -
+ .../metal/render/mtl/MTLTriangleFillMode.java |   3 -
+ .../metal/render/mtl/MTLVertexFormat.java     |   3 -
+ .../render/mtl/MTLVertexStepFunction.java     |   3 -
+ .../client/metal/render/mtl/MTLWinding.java   |   3 -
+ .../mixin/MetallumMixinConfigPlugin.java      |  25 +-
+ .../com/metallum/mixin/iris/GLDebugMixin.java |   3 -
+ .../mixin/iris/GlStateManagerMixin.java       |   3 -
+ .../mixin/iris/HorizonRendererMixin.java      |   3 -
+ .../mixin/iris/IrisRenderSystemMixin.java     |   3 -
+ .../mixin/iris/MetalIrisClearMixin.java       |   3 -
+ .../mixin/iris/MetalIrisPipelineMixin.java    |   3 -
+ .../mixin/iris/PreparedRenderTypeMixin.java   |   3 -
+ .../QuadParticleFeatureRendererMixin.java     |   3 -
+ .../mixin/iris/ShaderCreatorMixin.java        |   3 -
+ .../metallum/mixin/iris/ShaderMapMixin.java   |   3 -
+ .../metallum/mixin/iris/SkyRendererMixin.java |   3 -
+ .../iris/WeatherEffectRendererMixin.java      |  17 +-
+ .../resources/META-INF/accesstransformer.cfg  |  10 +
+ .../resources/META-INF/neoforge.mods.toml     |  48 ++
+ src/main/resources/fabric.mod.json            |  39 -
+ src/main/resources/metallum.accesswidener     |  23 -
+ tools/neoforge/MixinTargetCheck.java          | 154 ++++
+ 98 files changed, 349 insertions(+), 1101 deletions(-)
+ create mode 100644 src/main/resources/META-INF/accesstransformer.cfg
+ create mode 100644 src/main/resources/META-INF/neoforge.mods.toml
+ delete mode 100644 src/main/resources/fabric.mod.json
+ delete mode 100644 src/main/resources/metallum.accesswidener
+ create mode 100644 tools/neoforge/MixinTargetCheck.java
+
+diff --git a/build.gradle b/build.gradle
+index e4170014bf0d23c663fcc98763f671215b5cfe81..aa20f30c4069c538eddb4b45a78351310edf459b 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,748 +1,80 @@
++// NeoForge 26.2 build of MetalUniversal-Iris (mod id `metallum`) for Cofre.
++// Native (Fabric) build lives on the upstream branch; this branch only swaps the
++// loader glue. Natives are NOT rebuilt here: src/main/resources/natives/ is
++// populated from the Fabric build (Cofre: scripts/metallum-iris.sh copies them).
+ plugins {
+-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+-	id 'maven-publish'
++	id 'java-library'
++	id 'net.neoforged.moddev' version "${moddev_version}"
+ }
+ 
+ version = project.mod_version
+ group = project.maven_group
++base { archivesName = 'metallum-iris-neoforge' }
+ 
+-loom {
+-	accessWidenerPath = file("src/main/resources/metallum.accesswidener")
+-}
++java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+ 
+ repositories {
+-	maven { url "https://api.modrinth.com/maven" }
+-}
+-
+-dependencies {
+-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+-	
+-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+-	implementation "maven.modrinth:sodium:${project.sodium_version}"
+-
+-	// Iris 26.2 (optional). When Iris is present AND the Metal backend is
+-	// active, the metallum iris intercept mixins (com.metallum.mixin.iris.*)
+-	// take over shaderpack compilation; when Metal is not active those mixins
+-	// are no-ops and Iris uses its normal GL path. implementation (matching
+-	// sodium above) puts Iris on the compile classpath so the @Mixin targets
+-	// (GlShader, ShaderCreator) resolve at compile time and Iris loads in dev
+-	// runs. Note: Loom 1.16-SNAPSHOT (MC 26.2) no longer provides the
+-	// modImplementation configuration; plain Gradle configurations are used.
+-	implementation "maven.modrinth:iris:${project.iris_version}"
+-
+-	// Test: BSL end-to-end GLSL→SPIR-V→MSL compile fixture. JUnit 5 + zip
+-	// extraction only; the test is gated (see BslShaderCompileTest) so it
+-	// no-ops on hosts where the native glslang dylib cannot load.
+-	testImplementation platform('org.junit:junit-bom:5.11.4')
+-	testImplementation 'org.junit.jupiter:junit-jupiter'
+-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+-}
+-
+-// Iris ships its preprocessing stack as Fabric nested jars. A plain JUnit
+-// worker does not expand those jars, so expose the exact embedded binaries to
+-// headless ShaderPack/TransformPatcher tests without adding parallel versions.
+-tasks.register("extractIrisNestedJars", Copy) {
+-	from({
+-		def irisJar = configurations.compileClasspath.files.find {
+-			it.name.startsWith("iris-") && it.name.endsWith(".jar")
+-		}
+-		irisJar != null ? zipTree(irisJar) : []
+-	}) {
+-		include "META-INF/jars/*.jar"
+-	}
+-	eachFile { it.path = it.name }
+-	includeEmptyDirs = false
+-	into layout.buildDirectory.dir("iris-nested-jars")
+-}
+-
+-def irisNestedJars = fileTree("${buildDir}/iris-nested-jars") { include "*.jar" }
+-irisNestedJars.builtBy("extractIrisNestedJars")
+-dependencies {
+-	testRuntimeOnly irisNestedJars
+-}
+-
+-test {
+-	useJUnitPlatform()
+-	testLogging {
+-		exceptionFormat = "full"
+-	}
+-	exclude "**/MetalMrtBackendIntegrationTest.class"
+-	exclude "**/MetalComputeBackendIntegrationTest.class"
+-	exclude "**/MetalGenericVertexAttributeIntegrationTest.class"
+-	exclude "**/IrisMetalPingPongTargetsIntegrationTest.class"
+-	exclude "**/MetalIrisCustomTexturesIntegrationTest.class"
+-	exclude "**/MetalIrisNoiseTextureIntegrationTest.class"
+-	exclude "**/IrisMetalCenterDepthSamplerTest.class"
+-	exclude "**/MellowCustomTexturesIntegrationTest.class"
+-}
+-
+-processResources {
+-	inputs.property "version", project.version
+-
+-	filesMatching("fabric.mod.json") {
+-		expand "version": inputs.properties.version
+-	}
+-}
+-
+-tasks.register("buildMacNative", Exec) {
+-	onlyIf {
+-		org.gradle.internal.os.OperatingSystem.current().isMacOsX()
+-	}
+-
+-	workingDir project.projectDir
+-	doFirst {
+-		file("src/main/resources/natives/macos").mkdirs()
+-	}
+-
+-	commandLine "swiftc",
+-		"-O",
+-		"-whole-module-optimization",
+-		"-emit-library",
+-		"-module-name", "metallum_native",
+-		"-target", "arm64-apple-macosx14.0",
+-		"-framework", "Foundation",
+-		"-framework", "Metal",
+-		"-framework", "QuartzCore",
+-		"-o", "src/main/resources/natives/macos/libmetallum.dylib",
+-		"src/main/native/MetallumNative.swift"
+-}
+-
+-tasks.register("metalComputeBackendIntegrationTest", Test) {
+-	group = "verification"
+-	description = "Runs the macOS compute/SSBO/image/mipmap/compare-sampler GPU readback suite through the production backend."
+-	onlyIf {
+-		org.gradle.internal.os.OperatingSystem.current().isMacOsX()
+-	}
+-	dependsOn tasks.named("buildMacNative")
+-	testClassesDirs = sourceSets.test.output.classesDirs
+-	classpath = sourceSets.test.runtimeClasspath
+-	useJUnitPlatform()
+-	filter {
+-		includeTestsMatching "com.metallum.client.metal.render.MetalComputeBackendIntegrationTest"
+-	}
+-	jvmArgs "--enable-native-access=ALL-UNNAMED"
+-	environment "MTL_DEBUG_LAYER", "1"
+-	environment "MTL_SHADER_VALIDATION", "0"
+-}
+-
+-tasks.register("metalMrtBackendIntegrationTest", Test) {
+-	group = "verification"
+-	description = "Runs the macOS Java RenderPass -> FFM -> Swift MRT GPU readback integration suite."
+-	onlyIf {
+-		org.gradle.internal.os.OperatingSystem.current().isMacOsX()
+-	}
+-	dependsOn tasks.named("buildMacNative")
+-	testClassesDirs = sourceSets.test.output.classesDirs
+-	classpath = sourceSets.test.runtimeClasspath
+-	useJUnitPlatform()
+-	filter {
+-		includeTestsMatching "com.metallum.client.metal.render.MetalMrtBackendIntegrationTest"
+-	}
+-	jvmArgs "--enable-native-access=ALL-UNNAMED"
+-	environment "MTL_DEBUG_LAYER", "1"
+-	environment "MTL_SHADER_VALIDATION", "0"
+-}
+-
+-tasks.register("metalGenericVertexAttributeIntegrationTest", Test) {
+-	group = "verification"
+-	description = "Runs the macOS generic-current vertex attribute GPU readback suite through the production backend."
+-	onlyIf {
+-		org.gradle.internal.os.OperatingSystem.current().isMacOsX()
+-	}
+-	dependsOn tasks.named("buildMacNative")
+-	testClassesDirs = sourceSets.test.output.classesDirs
+-	classpath = sourceSets.test.runtimeClasspath
+-	useJUnitPlatform()
+-	filter {
+-		includeTestsMatching "com.metallum.client.metal.render.MetalGenericVertexAttributeIntegrationTest"
+-	}
+-	jvmArgs "--enable-native-access=ALL-UNNAMED"
+-	environment "MTL_DEBUG_LAYER", "1"
+-	environment "MTL_SHADER_VALIDATION", "0"
+-}
+-
+-tasks.register("metalIrisTargetsIntegrationTest", Test) {
+-	group = "verification"
+-	description = "Runs the macOS Iris generation-owned target lifecycle GPU readback suite."
+-	onlyIf {
+-		org.gradle.internal.os.OperatingSystem.current().isMacOsX()
+-	}
+-	dependsOn tasks.named("buildMacNative")
+-	testClassesDirs = sourceSets.test.output.classesDirs
+-	classpath = sourceSets.test.runtimeClasspath
+-	useJUnitPlatform()
+-	filter {
+-		includeTestsMatching "com.metallum.client.metal.render.IrisMetalPingPongTargetsIntegrationTest"
+-	}
+-	jvmArgs "--enable-native-access=ALL-UNNAMED"
+-	environment "MTL_DEBUG_LAYER", "1"
+-	environment "MTL_SHADER_VALIDATION", "0"
+-}
+-
+-tasks.register("metalIrisTexturesIntegrationTest", Test) {
+-	group = "verification"
+-	description = "Runs the macOS Iris custom/noise texture lifecycle and GPU readback suite."
+-	onlyIf {
+-		org.gradle.internal.os.OperatingSystem.current().isMacOsX()
+-	}
+-	dependsOn tasks.named("buildMacNative")
+-	testClassesDirs = sourceSets.test.output.classesDirs
+-	classpath = sourceSets.test.runtimeClasspath
+-	useJUnitPlatform()
+-	filter {
+-		includeTestsMatching "com.metallum.client.metal.render.MetalIrisCustomTexturesIntegrationTest"
+-		includeTestsMatching "com.metallum.client.metal.render.MetalIrisNoiseTextureIntegrationTest"
+-		includeTestsMatching "com.metallum.client.metal.render.IrisMetalCenterDepthSamplerTest"
+-		includeTestsMatching "com.metallum.client.metal.render.MellowCustomTexturesIntegrationTest"
+-	}
+-	jvmArgs "--enable-native-access=ALL-UNNAMED"
+-	environment "MTL_DEBUG_LAYER", "1"
+-	environment "MTL_SHADER_VALIDATION", "0"
+-}
+-
+-// Builds the Metallum native bridge as a dylib targeting iOS arm64. The
+-// resulting artifact must be embedded in the iOS app bundle's Frameworks
+-// directory and signed with the app's signing identity; iOS forbids loading
+-// unsigned dylibs from writable tmp directories at runtime, so the produced
+-// file is consumed by PojavLauncher's packaging step rather than extracted
+-// from the jar at runtime.
+-//
+-// Requires Xcode with an iOS toolchain. Skipped automatically if the host
+-// is not macOS or if the iOS SDK is unavailable.
+-//
+-// Note: swiftc's `-sdk` flag does NOT resolve SDK names through xcrun the
+-// way `-target` does; passing the literal "iphoneos" makes swiftc look for
+-// a *directory* named "iphoneos" and fail with "no such sysroot directory".
+-// We must resolve the full SDK path ourselves via xcrun and pass that.
+-
+-def iosSdkPath = {
+-	if (!org.gradle.internal.os.OperatingSystem.current().isMacOsX()) {
+-		return null
+-	}
+-	def out = new ByteArrayOutputStream()
+-	def err = new ByteArrayOutputStream()
+-	def proc = ["xcrun", "--sdk", "iphoneos", "--show-sdk-path"].execute()
+-	proc.waitForProcessOutput(out, err)
+-	def path = out.toString().trim()
+-	def errStr = err.toString().trim()
+-	if (proc.exitValue() == 0 && errStr.empty && !path.empty
+-		&& path.contains("iPhoneOS") && new File(path).isDirectory()) {
+-		return path
+-	}
+-	return null
+-}()
+-
+-tasks.register("buildIOSNative", Exec) {
+-	onlyIf { iosSdkPath != null }
+-
+-	workingDir project.projectDir
+-	doFirst {
+-		file("src/main/resources/natives/ios").mkdirs()
+-	}
+-
+-	// The dylib is built with `-static`-style linking of the Swift stdlib so it
+-	// can be loaded directly via dlopen on a jailbroken/signable device.
+-	if (iosSdkPath != null) {
+-		commandLine "swiftc",
+-			"-O",
+-			"-whole-module-optimization",
+-			"-emit-library",
+-			"-module-name", "metallum_native",
+-			"-target", "arm64-apple-ios14.0",
+-			"-sdk", iosSdkPath,
+-			"-framework", "Foundation",
+-			"-framework", "Metal",
+-			"-framework", "QuartzCore",
+-			"-framework", "UIKit",
+-			"-o", "src/main/resources/natives/ios/libmetallum.dylib",
+-			"src/main/native/MetallumNative.swift"
+-	}
+-}
+-
+-// ----------------------------------------------------------------------------
+-// Shared helpers for the CMake-based native tasks (SPIRV-Cross + glslang).
+-// These build vendored submodules (no runtime git clone) into .dylib artifacts
+-// for macOS arm64 and iOS arm64, then verify the right symbols/platform are
+-// present. The Swift metallum dylib tasks (buildMacNative/buildIOSNative) do
+-// not use these.
+-// ----------------------------------------------------------------------------
+-
+-// Run a command, stream its combined stdout/stderr to the lifecycle log tagged
+-// with `tag`, and throw GradleException on non-zero exit. Mirrors the inline
+-// runCmd closure that previously lived inside buildIOSSpvc's doLast.
+-def runCmd = { List<String> cmd, File workDir = null, String tag = "native" ->
+-	logger.lifecycle("[${tag}] Running: " + cmd.join(" "))
+-	// Groovy list literals are ArrayList<Object>; ProcessBuilder needs List<String>
+-	def strCmd = new ArrayList<String>(cmd.size())
+-	for (String s : cmd) strCmd.add(s)
+-	def pb = new ProcessBuilder(strCmd)
+-	if (workDir != null) pb.directory(workDir)
+-	pb.redirectErrorStream(true)
+-	def proc = pb.start()
+-	proc.inputStream.eachLine { line -> logger.lifecycle("[${tag}] " + line) }
+-	def exitCode = proc.waitFor()
+-	if (exitCode != 0) {
+-		throw new GradleException("Command failed (exit " + exitCode + "): " + cmd.join(" "))
+-	}
+-}
+-
+-// Locate the built libspirv-cross-c-shared.dylib (the `spirv-cross-c-shared`
+-// CMake target). CMake emits versioned symlinks; we prefer the unversioned
+-// name, falling back to a directory scan that picks the shortest-named match
+-// (the unversioned symlink resolved to a real file).
+-def findSpvcDylib = { File buildRoot, String tag = "native" ->
+-	def candidates = [
+-		"${buildRoot}/libspirv-cross-c-shared.dylib",
+-		"${buildRoot}/Release/libspirv-cross-c-shared.dylib",
+-		"${buildRoot}/src/libspirv-cross-c-shared.dylib"
+-	]
+-	for (String p : candidates) {
+-		def f = file(p)
+-		if (f.exists()) {
+-			return f
+-		}
+-	}
+-	def found = []
+-	buildRoot.eachFileRecurse { f ->
+-		if (f.isFile() && f.name.startsWith("libspirv-cross-c-shared") && f.name.endsWith(".dylib")) {
+-			found << f
+-		}
+-	}
+-	if (found.size() > 0) {
+-		return found.sort { it.name.length() }[0]
+-	}
+-	throw new GradleException("libspirv-cross-c-shared.dylib not found in build output: ${buildRoot}")
+-}
+-
+-// Copy every distinct shared library produced under buildRoot into destDir,
+-// using the unversioned dylib name (e.g. libglslang.dylib). CMake emits
+-// libX.dylib -> libX.<soversion>.dylib -> libX.<version>.dylib; per library we
+-// pick the shortest-named entry (the unversioned symlink) and copy its resolved
+-// contents. Returns the list of copied destination Files. Used by the glslang
+-// tasks to ship ALL sibling dylibs so glslang_* symbols resolve at runtime.
+-def copySharedDylibs = { File buildRoot, File destDir, String tag = "native" ->
+-	def byBase = [:].withDefault { [] }
+-	buildRoot.eachFileRecurse { f ->
+-		if (!f.isFile() || !f.name.endsWith(".dylib") || !f.name.startsWith("lib")) {
+-			return
+-		}
+-		String stem = f.name.substring(0, f.name.length() - ".dylib".length())
+-		String base = stem.replaceAll("(\\.\\d+)+\$", "")
+-		byBase[base] << f
+-	}
+-	destDir.mkdirs()
+-	def copied = []
+-	byBase.each { base, files ->
+-		def chosen = files.sort { it.name.length() }[0]
+-		def out = new File(destDir, base + ".dylib")
+-		chosen.withInputStream { ins -> out.withOutputStream { outs -> outs << ins } }
+-		copied << out
+-		logger.lifecycle("[${tag}] Copied ${chosen.name} -> ${out.name}")
++	exclusiveContent {
++		forRepository { maven { url = 'https://api.modrinth.com/maven' } }
++		filter { includeGroup 'maven.modrinth' }
+ 	}
+-	return copied
+ }
+ 
+-// Verify the SPIRV-Cross shared lib actually compiled in the MSL backend.
+-// spvc_context_create_compiler(SPVC_BACKEND_MSL) dispatches through a
+-// `case SPVC_BACKEND_MSL:` guarded by SPIRV_CROSS_C_API_MSL; if MSL was not
+-// enabled the case is absent and runtime calls fail with -4 "Invalid backend".
+-// When MSL is enabled the dylib carries CompilerMSL symbols and the
+-// spvc_compiler_msl_* C API entry points.
+-def verifySpvcMsl = { File dylib, String tag = "native" ->
+-	try {
+-		def out = new ByteArrayOutputStream()
+-		def proc = ["nm", "-gU", dylib.absolutePath].execute()
+-		proc.waitForProcessOutput(out, null)
+-		def nmOutput = out.toString()
+-		def hasMslSymbols = nmOutput.contains("CompilerMSL") || nmOutput.contains("spvc_compiler_msl")
+-		logger.lifecycle("[${tag}] MSL backend symbols present: ${hasMslSymbols}")
+-		if (!hasMslSymbols) {
+-			throw new GradleException(
+-					"[${tag}] FATAL: libspvc.dylib was built WITHOUT MSL backend support. " +
+-					"spvc_context_create_compiler(SPVC_BACKEND_MSL) will fail at runtime with -4. " +
+-					"Check that SPIRV_CROSS_ENABLE_MSL=ON propagated to the spirv-cross-c-shared target. " +
+-					"nm output excerpt: " + nmOutput.substring(0, Math.min(nmOutput.length(), 500))
+-			)
+-		}
+-	} catch (IOException ignored) {
+-		logger.lifecycle("[${tag}] nm not available, skipping MSL symbol verification")
+-	}
+-}
+-
+-// Verify the dylib targets the expected platform via otool LC_BUILD_VERSION.
+-// expectIOS=true  -> platform 2 (iOS); expectIOS=false -> platform 1 (macOS).
+-// CMake with CMAKE_SYSTEM_NAME=iOS should produce platform=ios; if it silently
+-// fell back to the host the dylib would be a macOS arm64 binary that iOS
+-// refuses to load.
+-def verifyDylibPlatform = { File dylib, boolean expectIOS, String tag = "native" ->
+-	try {
+-		def lipoOut = new ByteArrayOutputStream()
+-		def lipoProc = ["lipo", "-info", dylib.absolutePath].execute()
+-		lipoProc.waitForProcessOutput(lipoOut, null)
+-		logger.lifecycle("[${tag}] Architecture: " + lipoOut.toString().trim())
+-
+-		def otoolOut = new ByteArrayOutputStream()
+-		def otoolProc = ["otool", "-l", dylib.absolutePath].execute()
+-		otoolProc.waitForProcessOutput(otoolOut, null)
+-		def otoolOutput = otoolOut.toString()
+-		def isIOS = otoolOutput.contains("LC_VERSION_MIN_IPHONEOS") ||
+-				(otoolOutput.contains("LC_BUILD_VERSION") && otoolOutput.contains("platform 2"))
+-		def isMacOS = otoolOutput.contains("LC_VERSION_MIN_MACOSX") ||
+-				(otoolOutput.contains("LC_BUILD_VERSION") && otoolOutput.contains("platform 1"))
+-		logger.lifecycle("[${tag}] LC_BUILD_VERSION platform: " +
+-				(isIOS ? "iOS" : isMacOS ? "macOS" : "unknown"))
+-		if (expectIOS && !isIOS) {
+-			throw new GradleException(
+-					"[${tag}] FATAL: dylib was built for macOS, not iOS. " +
+-					"CMAKE_SYSTEM_NAME=iOS did not take effect — the dylib cannot be loaded on iOS devices. " +
+-					"Ensure the iOS SDK is installed (xcrun --sdk iphoneos --show-sdk-path) and " +
+-					"CMake picks it up. otool output excerpt: " +
+-					otoolOutput.substring(0, Math.min(otoolOutput.length(), 800))
+-			)
+-		}
+-		if (!expectIOS && !isMacOS) {
+-			throw new GradleException(
+-					"[${tag}] FATAL: dylib was not built for macOS (LC_BUILD_VERSION platform 1). " +
+-					"otool output excerpt: " +
+-					otoolOutput.substring(0, Math.min(otoolOutput.length(), 800))
+-			)
+-		}
+-	} catch (IOException ignored) {
+-		logger.lifecycle("[${tag}] lipo/otool not available, skipping platform verification")
+-	}
++neoForge {
++	version = project.neo_version
++	// META-INF/accesstransformer.cfg is picked up by default.
+ }
+ 
+-// Verify at least one of the copied glslang dylibs exports a glslang_ symbol
+-// (e.g. glslang_initialize_process / glslang_default_resource), proving the
+-// glslang C API is present for runtime symbol resolution.
+-def verifyGlslangSymbol = { List<File> dylibs, String tag = "native" ->
+-	try {
+-		boolean found = false
+-		for (File f : dylibs) {
+-			def out = new ByteArrayOutputStream()
+-			def proc = ["nm", "-gU", f.absolutePath].execute()
+-			proc.waitForProcessOutput(out, null)
+-			if (out.toString().contains("glslang_")) {
+-				found = true
+-				logger.lifecycle("[${tag}] glslang_ symbol found in ${f.name}")
+-				break
+-			}
+-		}
+-		if (!found) {
+-			throw new GradleException(
+-					"[${tag}] FATAL: no glslang_ symbol found in any output dylib. " +
+-					"The glslang C API will not resolve at runtime."
+-			)
+-		}
+-	} catch (IOException ignored) {
+-		logger.lifecycle("[${tag}] nm not available, skipping glslang symbol verification")
+-	}
++configurations {
++	neoModJars { canBeConsumed = false; canBeResolved = true; transitive = false }
+ }
+ 
+-// Builds a full-featured libspvc.dylib (SPIRV-Cross C API with MSL backend)
+-// for iOS arm64. This is required because Amethyst's bundled libMoltenVK.dylib
+-// statically links SPIRV-Cross with only the Vulkan backend — LWJGL's spvc
+-// bindings pick up MoltenVK's stripped symbols via dlsym(RTLD_DEFAULT),
+-// causing spvc_context_create_compiler(SPVC_BACKEND_MSL) to fail with -4
+-// "Invalid backend".
+-//
+-// We build SPIRV-Cross from source with SPIRV_CROSS_C_API=ON and
+-// SPIRV_CROSS_ENABLE_MSL=ON, then bundle the resulting libspvc.dylib in the
+-// jar. At runtime, MetalCrossShaderCompiler extracts it and sets
+-// Configuration.SPVC_LIBRARY_NAME so LWJGL uses our full version instead of
+-// MoltenVK's stripped one.
+-tasks.register("buildIOSSpvc") {
+-	onlyIf { iosSdkPath != null }
+-
+-	// Build from the committed vendor/SPIRV-Cross submodule instead of cloning
+-	// at build time (reproducible offline builds; no network dependency).
+-	def spvcSourceDir = file("${projectDir}/vendor/SPIRV-Cross")
+-	def spvcBuildDir = file("${buildDir}/spirv-cross-build")
+-	def spvcOutput = file("src/main/resources/natives/ios/libspvc.dylib")
+-
+-	inputs.dir spvcSourceDir
+-	outputs.file spvcOutput
+-
+-	doLast {
+-		file("src/main/resources/natives/ios").mkdirs()
+-		if (spvcOutput.exists()) {
+-			logger.lifecycle("[buildIOSSpvc] libspvc.dylib already exists, skipping build")
+-			return
+-		}
+-
+-		// 1. CMake configure + build from the vendored SPIRV-Cross submodule
+-		//    (no runtime git clone — reproducible offline builds).
+-		// SPIRV-Cross option names (see vendor/SPIRV-Cross/CMakeLists.txt):
+-		//   SPIRV_CROSS_SHARED  - builds the C API as a single shared library (libspirv-cross-c-shared.dylib)
+-		//   SPIRV_CROSS_STATIC  - static libs (off, we only want shared)
+-		//   SPIRV_CROSS_CLI     - CLI binary, requires HLSL/GLSL/MSL/CPP/REFLECT/UTIL; turn off so we can trim backends
+-		//   SPIRV_CROSS_ENABLE_TESTS - tests (off)
+-		// The shared lib target is `spirv-cross-c-shared`; the dylib carries VERSION/SOVERSION symlinks.
+-		spvcBuildDir.mkdirs()
+-		runCmd(["cmake",
+-			"-G", "Unix Makefiles",
+-			"-DCMAKE_SYSTEM_NAME=iOS",
+-			"-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0",
+-			"-DCMAKE_OSX_ARCHITECTURES=arm64",
+-			"-DCMAKE_MAKE_PROGRAM=/usr/bin/make",
+-			"-DSPIRV_CROSS_SHARED=ON",
+-			"-DSPIRV_CROSS_STATIC=OFF",
+-			"-DSPIRV_CROSS_CLI=OFF",
+-			"-DSPIRV_CROSS_ENABLE_TESTS=OFF",
+-			"-DSPIRV_CROSS_ENABLE_C_API=ON",
+-			"-DSPIRV_CROSS_ENABLE_MSL=ON",
+-			"-DSPIRV_CROSS_ENABLE_GLSL=ON",
+-			"-DSPIRV_CROSS_ENABLE_HLSL=OFF",
+-			"-DSPIRV_CROSS_ENABLE_CPP=OFF",
+-			"-DSPIRV_CROSS_ENABLE_REFLECT=OFF",
+-			"-DSPIRV_CROSS_ENABLE_UTIL=OFF",
+-			"-DCMAKE_BUILD_TYPE=Release",
+-			spvcSourceDir.absolutePath], spvcBuildDir, "buildIOSSpvc")
+-		runCmd(["cmake", "--build", ".", "--config", "Release", "-j", "4"], spvcBuildDir, "buildIOSSpvc")
+-
+-		// 2. Locate built dylib (resolves CMake VERSION/SOVERSION symlinks) and
+-		//    copy it to the natives resource dir.
+-		def builtLib = findSpvcDylib(spvcBuildDir, "buildIOSSpvc")
+-		spvcOutput.parentFile.mkdirs()
+-		builtLib.withInputStream { ins ->
+-			spvcOutput.withOutputStream { outs -> outs << ins }
+-		}
+-		logger.lifecycle("[buildIOSSpvc] Built libspvc.dylib -> ${spvcOutput}")
+-
+-		// 3. Verify MSL backend is actually compiled in (see verifySpvcMsl).
+-		verifySpvcMsl(builtLib, "buildIOSSpvc")
+-
+-		// 4. Verify the dylib targets iOS, not macOS (see verifyDylibPlatform).
+-		verifyDylibPlatform(builtLib, true, "buildIOSSpvc")
+-	}
+-}
+-
+-// Builds libspvc.dylib (SPIRV-Cross C API with MSL backend) for macOS arm64
+-// from the vendored SPIRV-Cross submodule. Mirrors buildIOSSpvc but targets
+-// macOS (CMAKE_OSX_DEPLOYMENT_TARGET=14.0, arm64) and verifies the dylib is a
+-// macOS Mach-O (LC_BUILD_VERSION platform 1). Only runs on a macOS host.
+-tasks.register("buildMacSpvc") {
+-	onlyIf {
+-		org.gradle.internal.os.OperatingSystem.current().isMacOsX()
+-	}
+-
+-	def spvcSourceDir = file("${projectDir}/vendor/SPIRV-Cross")
+-	def spvcBuildDir = file("${buildDir}/spirv-cross-build-mac")
+-	def spvcOutput = file("src/main/resources/natives/macos/libspvc.dylib")
+-
+-	inputs.dir spvcSourceDir
+-	outputs.file spvcOutput
+-
+-	doLast {
+-		file("src/main/resources/natives/macos").mkdirs()
+-		if (spvcOutput.exists()) {
+-			logger.lifecycle("[buildMacSpvc] libspvc.dylib already exists, skipping build")
+-			return
+-		}
+-
+-		// CMake configure + build for macOS arm64. No CMAKE_SYSTEM_NAME (host is
+-		// macOS); CMAKE_OSX_DEPLOYMENT_TARGET + CMAKE_OSX_ARCHITECTURES select
+-		// arm64 / macOS 14.0. Same SPIRV_CROSS_* option set as buildIOSSpvc.
+-		spvcBuildDir.mkdirs()
+-		runCmd(["cmake",
+-			"-G", "Unix Makefiles",
+-			"-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0",
+-			"-DCMAKE_OSX_ARCHITECTURES=arm64",
+-			"-DSPIRV_CROSS_SHARED=ON",
+-			"-DSPIRV_CROSS_STATIC=OFF",
+-			"-DSPIRV_CROSS_CLI=OFF",
+-			"-DSPIRV_CROSS_ENABLE_TESTS=OFF",
+-			"-DSPIRV_CROSS_ENABLE_C_API=ON",
+-			"-DSPIRV_CROSS_ENABLE_MSL=ON",
+-			"-DSPIRV_CROSS_ENABLE_GLSL=ON",
+-			"-DSPIRV_CROSS_ENABLE_HLSL=OFF",
+-			"-DSPIRV_CROSS_ENABLE_CPP=OFF",
+-			"-DSPIRV_CROSS_ENABLE_REFLECT=OFF",
+-			"-DSPIRV_CROSS_ENABLE_UTIL=OFF",
+-			"-DCMAKE_BUILD_TYPE=Release",
+-			spvcSourceDir.absolutePath], spvcBuildDir, "buildMacSpvc")
+-		runCmd(["cmake", "--build", ".", "--config", "Release", "-j", "4"], spvcBuildDir, "buildMacSpvc")
+-
+-		def builtLib = findSpvcDylib(spvcBuildDir, "buildMacSpvc")
+-		spvcOutput.parentFile.mkdirs()
+-		builtLib.withInputStream { ins ->
+-			spvcOutput.withOutputStream { outs -> outs << ins }
+-		}
+-		logger.lifecycle("[buildMacSpvc] Built libspvc.dylib -> ${spvcOutput}")
+-
+-		verifySpvcMsl(builtLib, "buildMacSpvc")
+-		verifyDylibPlatform(builtLib, false, "buildMacSpvc")
+-	}
++dependencies {
++	neoModJars "maven.modrinth:sodium:${project.sodium_neo_version}"
++	neoModJars "maven.modrinth:iris:${project.iris_neo_version}"
++	compileOnly fileTree(layout.buildDirectory.dir('neo-mod-jars')) { include '*.jar' }.builtBy('extractNeoModJars')
+ }
+ 
+-// Builds glslang as shared dylibs for macOS arm64 from the vendored glslang
+-// submodule. glslang uses its OWN bundled SPIRV headers (it does not need
+-// vendor/SPIRV-Headers nor a SPIRV_HEADERS_SOURCE_DIR variable), so we invoke
+-// CMake on vendor/glslang directly for parity with the SPIRV-Cross tasks.
+-// ENABLE_OPT is forced OFF because glslang's External/spirv-tools submodule is
+-// not checked out (otherwise glslang emits SEND_ERROR "SPIR-V tools not
+-// found"). Ships ALL produced dylibs (libglslang.dylib, libSPIRV.dylib,
+-// libglslang-default-resource-limits.dylib) so glslang_* symbols resolve at
+-// runtime. Only runs on a macOS host.
+-tasks.register("buildMacGlslang") {
+-	onlyIf {
+-		org.gradle.internal.os.OperatingSystem.current().isMacOsX()
+-	}
+-
+-	def glslangSourceDir = file("${projectDir}/vendor/glslang")
+-	def glslangBuildDir = file("${buildDir}/glslang-build-mac")
+-	def outDir = file("src/main/resources/natives/macos")
+-	def sentinel = new File(outDir, "libglslang.dylib")
+-
+-	inputs.dir glslangSourceDir
+-	outputs.file sentinel
+-
+-	doLast {
+-		outDir.mkdirs()
+-		if (sentinel.exists()) {
+-			logger.lifecycle("[buildMacGlslang] libglslang.dylib already exists, skipping build")
+-			return
+-		}
+-
+-		// glslang option names (see vendor/glslang/CMakeLists.txt at 2eb8a58):
+-		//   BUILD_SHARED_LIBS       - SHARED .dylib (vs STATIC .a)
+-		//   ENABLE_GLSLANG_BINARIES - standalone glslangValidator CLI (off)
+-		//   ENABLE_GLSLANG_JS       - emscripten/js (off)
+-		//   ENABLE_OPT              - spirv-opt; OFF (External/spirv-tools absent)
+-		//   GLSLANG_TESTS           - gtest-based tests (off)
+-		//   GLSLANG_ENABLE_INSTALL  - install rules (off)
+-		// NOTE: ENABLE_SPVREMAPPER does NOT exist at this commit; the install
+-		// option is GLSLANG_ENABLE_INSTALL (not ENABLE_GLSLANG_INSTALL).
+-		// GenericCodeGen/MachineIndependent/OSDependent are STATIC here and link
+-		// into libglslang.dylib; libOGLCompiler does not exist at this commit.
+-		glslangBuildDir.mkdirs()
+-		runCmd(["cmake",
+-			"-G", "Unix Makefiles",
+-			"-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0",
+-			"-DCMAKE_OSX_ARCHITECTURES=arm64",
+-			"-DBUILD_SHARED_LIBS=ON",
+-			"-DENABLE_GLSLANG_BINARIES=OFF",
+-			"-DENABLE_GLSLANG_JS=OFF",
+-			"-DENABLE_OPT=OFF",
+-			"-DGLSLANG_TESTS=OFF",
+-			"-DGLSLANG_ENABLE_INSTALL=OFF",
+-			"-DCMAKE_BUILD_TYPE=Release",
+-			glslangSourceDir.absolutePath], glslangBuildDir, "buildMacGlslang")
+-		runCmd(["cmake", "--build", ".", "--config", "Release", "-j", "4"], glslangBuildDir, "buildMacGlslang")
+-
+-		def copied = copySharedDylibs(glslangBuildDir, outDir, "buildMacGlslang")
+-		logger.lifecycle("[buildMacGlslang] Copied ${copied.size()} dylib(s) -> ${outDir}")
+-
+-		verifyGlslangSymbol(copied, "buildMacGlslang")
++// Sodium-NeoForge ships its real classes as META-INF/jarjar/*-mod.jar; Iris-NeoForge
++// is a plain jar with jarjar'd glsl-transformer/antlr/jcpp. Expose all of them to javac.
++tasks.register('extractNeoModJars', Copy) {
++	def jars = configurations.neoModJars
++	inputs.files(jars)
++	from({ jars.files }) { include '*.jar' }
++	from({ jars.files.collect { zipTree(it) } }) {
++		include 'META-INF/jarjar/*.jar'
++		eachFile { it.path = it.name }
+ 	}
++	includeEmptyDirs = false
++	into layout.buildDirectory.dir('neo-mod-jars')
+ }
+ 
+-// Builds glslang shared dylibs for iOS arm64 from the vendored glslang
+-// submodule. Mirrors buildMacGlslang but cross-compiles for iOS
+-// (CMAKE_SYSTEM_NAME=iOS, iphoneos SDK). Only runs when the iOS SDK is
+-// available. Produces libglslang.dylib, libSPIRV.dylib and
+-// libglslang-default-resource-limits.dylib under natives/ios/.
+-tasks.register("buildIOSGlslang") {
+-	onlyIf { iosSdkPath != null }
+-
+-	def glslangSourceDir = file("${projectDir}/vendor/glslang")
+-	def glslangBuildDir = file("${buildDir}/glslang-build-ios")
+-	def outDir = file("src/main/resources/natives/ios")
+-	def sentinel = new File(outDir, "libglslang.dylib")
+-
+-	inputs.dir glslangSourceDir
+-	outputs.file sentinel
+-
+-	doLast {
+-		outDir.mkdirs()
+-		if (sentinel.exists()) {
+-			logger.lifecycle("[buildIOSGlslang] libglslang.dylib already exists, skipping build")
+-			return
+-		}
+-
+-		glslangBuildDir.mkdirs()
+-		runCmd(["cmake",
+-			"-G", "Unix Makefiles",
+-			"-DCMAKE_SYSTEM_NAME=iOS",
+-			"-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0",
+-			"-DCMAKE_OSX_ARCHITECTURES=arm64",
+-			"-DCMAKE_MAKE_PROGRAM=/usr/bin/make",
+-			"-DBUILD_SHARED_LIBS=ON",
+-			"-DENABLE_GLSLANG_BINARIES=OFF",
+-			"-DENABLE_GLSLANG_JS=OFF",
+-			"-DENABLE_OPT=OFF",
+-			"-DGLSLANG_TESTS=OFF",
+-			"-DGLSLANG_ENABLE_INSTALL=OFF",
+-			"-DCMAKE_BUILD_TYPE=Release",
+-			glslangSourceDir.absolutePath], glslangBuildDir, "buildIOSGlslang")
+-		runCmd(["cmake", "--build", ".", "--config", "Release", "-j", "4"], glslangBuildDir, "buildIOSGlslang")
+-
+-		def copied = copySharedDylibs(glslangBuildDir, outDir, "buildIOSGlslang")
+-		logger.lifecycle("[buildIOSGlslang] Copied ${copied.size()} dylib(s) -> ${outDir}")
++tasks.named('compileJava') { dependsOn 'extractNeoModJars' }
+ 
+-		verifyGlslangSymbol(copied, "buildIOSGlslang")
+-	}
+-}
+-
+-tasks.named("processResources") {
+-	dependsOn(tasks.named("buildMacNative"))
+-	// The iOS native is only built on a macOS host with the iOS SDK installed.
+-	// It is optional: if the toolchain is missing the task is skipped and the
+-	// iOS dylib is simply not packaged in the jar.
+-	dependsOn(tasks.named("buildIOSNative"))
+-	dependsOn(tasks.named("buildIOSSpvc"))
+-	dependsOn(tasks.named("buildMacSpvc"))
+-	dependsOn(tasks.named("buildMacGlslang"))
+-	dependsOn(tasks.named("buildIOSGlslang"))
+-}
++// Upstream tests are Fabric/Iris-dev-environment tests; not part of this port.
++tasks.named('compileTestJava') { enabled = false }
++tasks.named('test') { enabled = false }
+ 
+ tasks.withType(JavaCompile).configureEach {
+-	it.options.release = 25
++	options.release = 25
++	options.encoding = 'UTF-8'
+ }
+ 
+-java {
+-	withSourcesJar()
+-
+-	sourceCompatibility = JavaVersion.VERSION_25
+-	targetCompatibility = JavaVersion.VERSION_25
+-}
+-
+-// sourcesJar (created above by `java { withSourcesJar() }`) also scans
+-// src/main/resources, so it must declare an explicit dependency on the native
+-// build tasks that write into that directory. Without this, Gradle 9 fails
+-// with "uses this output of task ':buildIOSSpvc' without declaring an explicit
+-// dependency". Must be placed AFTER `java { withSourcesJar() }` because the
+-// task is created by that block.
+-tasks.named("sourcesJar") {
+-	dependsOn(tasks.named("buildMacNative"))
+-	dependsOn(tasks.named("buildIOSNative"))
+-	dependsOn(tasks.named("buildIOSSpvc"))
+-	dependsOn(tasks.named("buildMacSpvc"))
+-	dependsOn(tasks.named("buildMacGlslang"))
+-	dependsOn(tasks.named("buildIOSGlslang"))
++processResources {
++	inputs.property 'version', project.version
++	filesMatching('META-INF/neoforge.mods.toml') { expand 'version': project.version }
++	// Cofre: iOS glslang comes from the signed app bundle (Frameworks/libglslang.dylib);
++	// extracting it from the jar SIGBUSes on device.
++	exclude 'natives/ios/libglslang*', 'natives/ios/libSPIRV*'
+ }
+ 
+ jar {
+-	inputs.property "projectName", project.name
+-
+-	from("LICENSE") {
+-		rename { "${it}_${project.name}"}
+-	}
+-}
+-
+-// configure the maven publication
+-publishing {
+-	publications {
+-		create("mavenJava", MavenPublication) {
+-			from components.java
+-		}
+-	}
+-
+-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+-	repositories {
+-		// Add repositories to publish to here.
+-		// Notice: This block does NOT have the same function as the block in the top level.
+-		// The repositories here will be used for publishing your artifact, not for
+-		// retrieving dependencies.
+-	}
++	from('LICENSE') { rename { "${it}_metallum" } }
++	manifest.attributes(
++		'Automatic-Module-Name': 'metallum',
++		'Implementation-Title': 'metallum',
++		'Implementation-Version': project.version
++	)
++	preserveFileTimestamps = false
++	reproducibleFileOrder = true
+ }
+diff --git a/gradle.properties b/gradle.properties
+index 7f6dd7fa463c5e9b89ead1b1a73b99aecafa4994..5b1523d3b328310320903dcda214be845922163b 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -1,24 +1,14 @@
+-# Done to increase the memory available to gradle.
+-org.gradle.jvmargs=-Xmx1G
++org.gradle.jvmargs=-Xmx2G
+ org.gradle.parallel=true
+-
+-# IntelliJ IDEA is not yet fully compatible with configuration cache, see: https://github.com/FabricMC/fabric-loom/issues/1349
+ org.gradle.configuration-cache=false
+ 
+-# Fabric Properties
+-# check these on https://fabricmc.net/develop
++# NeoForge port (Cofre)
+ minecraft_version=26.2
+-loader_version=0.19.3
+-loom_version=1.16-SNAPSHOT
+-sodium_version=mc26.2-0.9.1-fabric
+-# Iris 26.2 (1.11.2) depends on sodium 0.9.1+mc26.2; the version below is the
+-# version_number published on Modrinth's maven (api.modrinth.com/maven) for
+-# the iris project slug. Note: Iris's build.gradle.kts createVersionString
+-# produces "<MOD_VERSION>+mc<MINECRAFT_VERSION>" for the JAR filename, but
+-# Modrinth publishes the maven artifact under a different version_number
+-# ("<MOD_VERSION>+<MC>-fabric"). Use the Modrinth version_number here.
+-iris_version=1.11.2+26.2-fabric
++neo_version=26.2.0.93
++moddev_version=2.0.148
++# Modrinth maven version_numbers of the exact jars Cofre ships on device.
++sodium_neo_version=mc26.2-0.9.1-neoforge
++iris_neo_version=1.11.2+26.2-neoforge
+ 
+-# Mod Properties
+-mod_version=1.0.2
+-maven_group=com.metallum
+\ No newline at end of file
++mod_version=1.0.2+neoforge.cofre1
++maven_group=com.metallum
+diff --git a/settings.gradle b/settings.gradle
+index d50838af774dd8b82469cb18f63a53c3aca10527..ac6b14eef75b13d58afe4d1bf8a793fe234b25b5 100644
+--- a/settings.gradle
++++ b/settings.gradle
+@@ -1,13 +1,8 @@
+ pluginManagement {
+ 	repositories {
+-		maven {
+-			name = 'Fabric'
+-			url = 'https://maven.fabricmc.net/'
+-		}
+-		mavenCentral()
+ 		gradlePluginPortal()
++		maven { url = 'https://maven.neoforged.net/releases' }
+ 	}
+ }
+ 
+-// Should match your modid
+ rootProject.name = 'metallum'
+diff --git a/src/main/java/com/metallum/Metallum.java b/src/main/java/com/metallum/Metallum.java
+index fbf71110eedd583b0fa67e4db207898fdc5750d3..1af5e51cf666850b7cf9321b9f35dd495f5224cc 100644
+--- a/src/main/java/com/metallum/Metallum.java
++++ b/src/main/java/com/metallum/Metallum.java
+@@ -1,33 +1,25 @@
+ package com.metallum;
+ 
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+-import net.fabricmc.api.ModInitializer;
+-import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
++import net.neoforged.fml.common.Mod;
+ 
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ 
+-public class Metallum implements ModInitializer, PreLaunchEntrypoint {
++/**
++ * NeoForge entry point. The Fabric build used a {@code preLaunch} entrypoint to
++ * configure LWJGL's SPVC library before any Minecraft class loaded; on NeoForge
++ * that work runs from {@link com.metallum.mixin.MetallumMixinConfigPlugin#onLoad}
++ * (mixin bootstrap, same game class loader, before Minecraft classes load). The
++ * call here is an idempotent safety net only.
++ */
++@Mod(Metallum.MOD_ID)
++public class Metallum {
+     public static final String MOD_ID = "metallum";
+ 
+-    // This logger is used to write text to the console and the log file.
+-    // It is considered best practice to use your mod id as the logger's name.
+-    // That way, it's clear which mod wrote info, warnings, and errors.
+     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+ 
+-    @Override
+-    public void onPreLaunch() {
+-        // PreLaunch 是 Fabric Loader 提供的最早入口点，在游戏启动之前调用，
+-        // 早于任何 Minecraft 类（包括 VulkanBackend、GlBackend、MetalBackend）被加载。
+-        // 必须在这里设置 Configuration.SPVC_LIBRARY_NAME，因为 LWJGL 的 Spvc.SPVC 是
+-        // static final 字段，类初始化时一次性读取配置并缓存，之后修改无效。
+-        // 如果等到 onInitialize 或 MetalBackend.createDevice，Spvc 类可能已被
+-        // VulkanBackend 的类加载触发初始化，配置就来不及了。
+-        // 非 iOS 环境下此方法立即返回（isIOS() 检查）。
++    public Metallum() {
+         MetalNativeBridge.ensureSpvcLibraryConfigured();
+     }
+-
+-    @Override
+-    public void onInitialize() {
+-    }
+-}
+\ No newline at end of file
++}
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalCenterDepthSampler.java b/src/main/java/com/metallum/client/metal/render/IrisMetalCenterDepthSampler.java
+index 453e6b7ef9ccd1be5b02959fcafc070ed1299ee8..62b9a00cd2b1d97b084a78720104976905004652 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalCenterDepthSampler.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalCenterDepthSampler.java
+@@ -16,8 +16,6 @@ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.minecraft.resources.Identifier;
+ 
+ import java.nio.ByteBuffer;
+@@ -27,7 +25,6 @@ import java.util.Optional;
+ import java.util.OptionalDouble;
+ 
+ /** Metal implementation of Iris's temporally smoothed center-depth sampler. */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalCenterDepthSampler implements AutoCloseable {
+     static final String SAMPLER_NAME = "iris_centerDepthSmooth";
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalCompiledPrograms.java b/src/main/java/com/metallum/client/metal/render/IrisMetalCompiledPrograms.java
+index d28c1e09573f90fbd8deb7c19f65ca2900f1a2a9..ea326b2be1caf0d9a9bc46a9efcf47b42825f4a2 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalCompiledPrograms.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalCompiledPrograms.java
+@@ -9,8 +9,6 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
+ import com.mojang.blaze3d.platform.BlendFactor;
+ import com.mojang.blaze3d.platform.PolygonMode;
+ import com.mojang.blaze3d.vertex.VertexFormat;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.gl.blending.AlphaTest;
+ import net.irisshaders.iris.gl.blending.BlendMode;
+ import net.irisshaders.iris.gl.blending.BlendModeFunction;
+@@ -33,7 +31,6 @@ import java.util.Optional;
+ import java.util.Set;
+ 
+ /** Metal render pipelines owned and retired by one Iris world generation. */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalCompiledPrograms implements AutoCloseable {
+     private static final Field IRIS_BLEND_MODE = irisBlendModeField();
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalComputeResources.java b/src/main/java/com/metallum/client/metal/render/IrisMetalComputeResources.java
+index 4f8daba5c4c274d4fde3ff8bf8a00bb9c4f84a03..4b052aa16fae4c61aabb7c123191063d4e935548 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalComputeResources.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalComputeResources.java
+@@ -6,8 +6,6 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
+ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTexture;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.gl.buffer.BuiltShaderStorageInfo;
+ import net.irisshaders.iris.gl.texture.InternalTextureFormat;
+ import net.irisshaders.iris.gl.texture.TextureType;
+@@ -23,7 +21,6 @@ import java.util.Objects;
+ import java.util.OptionalDouble;
+ 
+ /** Generation-owned SSBOs and Iris custom images used by compute and raster stages. */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalComputeResources implements AutoCloseable {
+     private static final int ZERO_CHUNK_BYTES = 1024 * 1024;
+     private static final int BUFFER_USAGE = GpuBuffer.USAGE_COPY_SRC
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalCustomTextures.java b/src/main/java/com/metallum/client/metal/render/IrisMetalCustomTextures.java
+index ae7714483fb023960964844e057fd010f84535ab..cabec7a409fc32eb6bd2a0e0058ac8109ad178d6 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalCustomTextures.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalCustomTextures.java
+@@ -7,8 +7,6 @@ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuSampler;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.shaderpack.ShaderPack;
+ import net.irisshaders.iris.shaderpack.texture.CustomTextureData;
+ import net.irisshaders.iris.shaderpack.texture.TextureFilteringData;
+@@ -31,7 +29,6 @@ import java.util.OptionalDouble;
+ import java.util.function.Supplier;
+ 
+ /** Metal-owned, stage-scoped implementation of Iris shader-pack custom textures. */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalCustomTextures implements AutoCloseable {
+     private static final int USAGE = GpuTexture.USAGE_TEXTURE_BINDING
+             | GpuTexture.USAGE_COPY_DST
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalDebugViewBlitter.java b/src/main/java/com/metallum/client/metal/render/IrisMetalDebugViewBlitter.java
+index 726e54e604555bd8e6cddacb7652993a837177f6..9d6b1f49b177c7834f4c32ed97581149b16b2c5d 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalDebugViewBlitter.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalDebugViewBlitter.java
+@@ -12,8 +12,6 @@ import com.mojang.blaze3d.systems.RenderPassDescriptor;
+ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.minecraft.resources.Identifier;
+ 
+ import java.util.Objects;
+@@ -38,7 +36,6 @@ import java.util.OptionalDouble;
+  * <p>Compiled lazily and only when the debug switch is set, so release runs pay
+  * nothing.
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalDebugViewBlitter implements AutoCloseable {
+     private static final String SAMPLER_NAME = "metallum_debug_view";
+     private static final String VERTEX_SOURCE = """
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalExecutionGraph.java b/src/main/java/com/metallum/client/metal/render/IrisMetalExecutionGraph.java
+index 302d8c1975dffc5869e8daa60d58204d99f81125..3370efd2c398d15b52811982cbec7841afa0c257 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalExecutionGraph.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalExecutionGraph.java
+@@ -14,8 +14,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.features.FeatureFlags;
+ import net.irisshaders.iris.shaderpack.loading.ProgramArrayId;
+ import net.irisshaders.iris.shaderpack.loading.ProgramId;
+@@ -51,7 +49,6 @@ import java.util.regex.Pattern;
+  * pipeline states, target-side transitions and execution order for one world
+  * generation. A failed required binding is an error, never an empty pass.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalExecutionGraph implements AutoCloseable {
+     private static final Pattern COMPUTE_BINDING = Pattern.compile(
+             "layout\\s*\\(([^)]*\\bbinding\\s*=\\s*(\\d+)[^)]*)\\)\\s*"
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalGlslLinker.java b/src/main/java/com/metallum/client/metal/render/IrisMetalGlslLinker.java
+index ae9f9beaee88ff6771123b7a8711da4dd5ddb4a4..c1cd79d701ebc7e367b3e21f9f934ef6d387cc62 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalGlslLinker.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalGlslLinker.java
+@@ -1,7 +1,5 @@
+ package com.metallum.client.metal.render;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.util.ArrayList;
+ import java.util.LinkedHashMap;
+@@ -14,7 +12,6 @@ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ 
+ /** Lowers Iris's OpenGL-style paired GLSL into a shared Metal resource ABI. */
+-@Environment(EnvType.CLIENT)
+ public final class IrisMetalGlslLinker {
+     public static final String UNIFORM_BLOCK_NAME = "MetallumIrisUniforms";
+     public static final String SODIUM_PUSH_CONSTANT_BLOCK_NAME = "MetallumSodiumPushConstants";
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalNoiseTexture.java b/src/main/java/com/metallum/client/metal/render/IrisMetalNoiseTexture.java
+index 56582e5a6b8670bcdaac43b4743f52686d89ab4b..affc69d507441a1eac1ac271ef1ab7773925c8c1 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalNoiseTexture.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalNoiseTexture.java
+@@ -6,8 +6,6 @@ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.shaderpack.texture.CustomTextureData;
+ import org.jspecify.annotations.Nullable;
+ 
+@@ -17,7 +15,6 @@ import java.util.OptionalDouble;
+ import java.util.Random;
+ 
+ /** Metal-owned implementation of Iris's {@code noisetex} resource. */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalNoiseTexture implements AutoCloseable {
+     private static final int USAGE = GpuTexture.USAGE_TEXTURE_BINDING
+             | GpuTexture.USAGE_COPY_DST
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalPbrDefaults.java b/src/main/java/com/metallum/client/metal/render/IrisMetalPbrDefaults.java
+index f6f86bf775dc06076d62398624506b45937ea70e..557bf02b42f205866775844ebefb3cf840098760 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalPbrDefaults.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalPbrDefaults.java
+@@ -4,8 +4,6 @@ import com.mojang.blaze3d.GpuFormat;
+ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTexture;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.nio.ByteBuffer;
+ import java.util.OptionalDouble;
+@@ -25,7 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
+  * atlases are out of scope; those resolve through the custom-texture layer
+  * first.
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalPbrDefaults implements AutoCloseable {
+     private static final int USAGE = GpuTexture.USAGE_TEXTURE_BINDING
+             | GpuTexture.USAGE_COPY_DST;
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalPingPongTargets.java b/src/main/java/com/metallum/client/metal/render/IrisMetalPingPongTargets.java
+index 437c09e9ca07262d504abd4247d466cec886777e..d761c6fb4437589249c29400ba5061f4ec21be6c 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalPingPongTargets.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalPingPongTargets.java
+@@ -2,8 +2,6 @@ package com.metallum.client.metal.render;
+ 
+ import com.mojang.blaze3d.GpuFormat;
+ import com.mojang.blaze3d.textures.GpuTexture;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.util.Arrays;
+ import java.util.BitSet;
+@@ -14,7 +12,6 @@ import java.util.Set;
+  * Generation-owned main/alternate target pairs implementing Iris
+  * {@code BufferFlipper} semantics for colortex and shadowcolor resources.
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalPingPongTargets implements AutoCloseable {
+     static final int TEXTURE_USAGE = GpuTexture.USAGE_RENDER_ATTACHMENT
+             | GpuTexture.USAGE_TEXTURE_BINDING
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalProgramFrontend.java b/src/main/java/com/metallum/client/metal/render/IrisMetalProgramFrontend.java
+index e3cbdd80fe33bf59574c82d6ec2a3ce6a2243835..dd15dc539a6077b74f687898ad3e1e444c92bd14 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalProgramFrontend.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalProgramFrontend.java
+@@ -1,8 +1,6 @@
+ package com.metallum.client.metal.render;
+ 
+ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.gl.blending.AlphaTest;
+ import net.irisshaders.iris.gl.state.ShaderAttributeInputs;
+ import net.irisshaders.iris.gl.texture.TextureType;
+@@ -31,7 +29,6 @@ import java.util.Optional;
+  * stops before SPIR-V/MSL compilation so a Metal generation can build its
+  * program graph without constructing Iris's OpenGL program/framebuffer graph.
+  */
+-@Environment(EnvType.CLIENT)
+ public final class IrisMetalProgramFrontend {
+     private final ProgramFallbackResolver fallbackResolver;
+     private final Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> textureMap;
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalRenderTargetExtents.java b/src/main/java/com/metallum/client/metal/render/IrisMetalRenderTargetExtents.java
+index 0a9136ddd5c95adec353ac85eb24b56616e1a326..1969df3ae8fda737ad8cfa2cd33abb18be021251 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalRenderTargetExtents.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalRenderTargetExtents.java
+@@ -1,8 +1,6 @@
+ package com.metallum.client.metal.render;
+ 
+ import com.metallum.Metallum;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.shaderpack.properties.PackDirectives;
+ import org.joml.Vector2i;
+ import org.jspecify.annotations.Nullable;
+@@ -24,7 +22,6 @@ import org.jspecify.annotations.Nullable;
+  * {@code metallum.iris.sizeBuffer=off} kill switch can force every target back
+  * to the base extent.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalRenderTargetExtents {
+     /** Dedupes the clamp warning across every target and generation in the process. */
+     private static boolean warnedClamp;
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalRenderTargets.java b/src/main/java/com/metallum/client/metal/render/IrisMetalRenderTargets.java
+index 2ccb60a06f6e2b467a026967a071b6de75ba2a6c..eb5c1621f5f3cc59bf482e3fc2cfca539936f736 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalRenderTargets.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalRenderTargets.java
+@@ -10,8 +10,6 @@ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuSampler;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.shaderpack.properties.PackDirectives;
+ import net.irisshaders.iris.shaderpack.properties.PackRenderTargetDirectives;
+ import net.irisshaders.iris.shaderpack.properties.PackRenderTargetDirectives.RenderTargetSettings;
+@@ -28,7 +26,6 @@ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ 
+ /** Generation-owned Iris colortex ping-pong and depthtex0/1/2 resources. */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalRenderTargets implements AutoCloseable {
+     private static final int DEPTH_USAGE = GpuTexture.USAGE_RENDER_ATTACHMENT
+             | GpuTexture.USAGE_TEXTURE_BINDING
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalRuntimeReceipts.java b/src/main/java/com/metallum/client/metal/render/IrisMetalRuntimeReceipts.java
+index d940c2aa607c97221f0f8b68368f814915d910f4..95acdcb6d1a3cf12842c4c9d40d17ae88aed138f 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalRuntimeReceipts.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalRuntimeReceipts.java
+@@ -5,8 +5,6 @@ import com.google.gson.GsonBuilder;
+ import com.google.gson.JsonObject;
+ import com.mojang.blaze3d.buffers.GpuBuffer;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.Iris;
+ 
+ import java.io.BufferedWriter;
+@@ -30,7 +28,6 @@ import java.util.Locale;
+  * into a CPU-visible buffer before its hash and pixel metrics are written.
+  * A failed copy is fatal to the run: a missing readback is not a pass.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalRuntimeReceipts implements AutoCloseable {
+     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+     private static final String RECEIPT_PROPERTY = "metallum.iris.validation.receipt";
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalShadowDepthFix.java b/src/main/java/com/metallum/client/metal/render/IrisMetalShadowDepthFix.java
+index a65043244068f53b3c591c01f0da7f0f93a17d75..c5b4c2531f5f9583a1517a34f9c26a7fe823a8a0 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalShadowDepthFix.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalShadowDepthFix.java
+@@ -1,7 +1,5 @@
+ package com.metallum.client.metal.render;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.shaderpack.loading.ProgramGroup;
+ import net.irisshaders.iris.shaderpack.loading.ProgramId;
+ import org.jspecify.annotations.Nullable;
+@@ -23,7 +21,6 @@ import org.jspecify.annotations.Nullable;
+  * transform. Only shadow-group programs get it; fragment compiles and all
+  * other programs are untouched.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalShadowDepthFix {
+     /** Entry point the original vertex {@code main} is renamed to. */
+     static final String WRAPPED_MAIN = "iris_metal_shadow_main";
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalShadowRenderer.java b/src/main/java/com/metallum/client/metal/render/IrisMetalShadowRenderer.java
+index 322fd8ed87175603a3cdd8d7f92bae6fbe17472d..ea61c26732d4459adb93203ea54097a4fecbf803 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalShadowRenderer.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalShadowRenderer.java
+@@ -13,8 +13,6 @@ import net.caffeinemc.mods.sodium.client.render.viewport.ViewportProvider;
+ import net.caffeinemc.mods.sodium.client.util.FogStorage;
+ import net.caffeinemc.mods.sodium.client.world.LevelRendererExtension;
+ import net.caffeinemc.mods.sodium.mixin.core.render.world.FrustumAccessor;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.gui.option.IrisVideoSettings;
+ import net.irisshaders.iris.mixinterface.ShadowRenderListAccess;
+ import net.irisshaders.iris.mixin.LevelRendererAccessor;
+@@ -79,7 +77,6 @@ import java.util.Objects;
+  *     terrain group.</li>
+  * </ol>
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalShadowRenderer {
+     private final MetalWorldRenderingPipeline pipeline;
+     private final Map<String, String> reportedCulling = new java.util.HashMap<>();
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalShadowTargets.java b/src/main/java/com/metallum/client/metal/render/IrisMetalShadowTargets.java
+index cfa9e40804bf22fc408e19879a8abe0b05bf9583..1bb0c452ba775bffa3d0132bfdf93ca838371cb2 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalShadowTargets.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalShadowTargets.java
+@@ -7,8 +7,6 @@ import com.mojang.blaze3d.systems.RenderPassDescriptor;
+ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTexture;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.features.FeatureFlags;
+ import net.irisshaders.iris.shaderpack.programs.ProgramSet;
+ import net.irisshaders.iris.shaderpack.properties.PackShadowDirectives;
+@@ -21,7 +19,6 @@ import java.util.Optional;
+ import java.util.OptionalDouble;
+ 
+ /** Generation-owned shadowtex0/1 and shadowcolor ping-pong resources. */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalShadowTargets implements AutoCloseable {
+     private static final int DEPTH_USAGE = GpuTexture.USAGE_RENDER_ATTACHMENT
+             | GpuTexture.USAGE_TEXTURE_BINDING
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalUniformValues.java b/src/main/java/com/metallum/client/metal/render/IrisMetalUniformValues.java
+index 909eb3b1715bd53364e20ae75ee320cc4c752d74..b1f84f8ffcc6efb6f76e5992a00ad777d588881a 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalUniformValues.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalUniformValues.java
+@@ -6,8 +6,6 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
+ import it.unimi.dsi.fastutil.objects.Object2IntFunction;
+ import kroppeb.stareval.function.FunctionReturn;
+ import net.caffeinemc.mods.sodium.client.util.FogStorage;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.Iris;
+ import net.irisshaders.iris.api.v0.item.IrisItemLightProvider;
+ import net.irisshaders.iris.uniforms.CapturedRenderingState;
+@@ -90,7 +88,6 @@ import java.util.function.IntSupplier;
+  * ({@code u_RegionOffset} and friends) are <b>not</b> here — they stay in the
+  * push-constant block {@link MetalDrawContext} writes.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalUniformValues implements AutoCloseable {
+     private static final float NEAR_PLANE = 0.05f;
+     private static final Matrix4fc LIGHTMAP_TEXTURE_MATRIX = new Matrix4f(
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalWhitePixel.java b/src/main/java/com/metallum/client/metal/render/IrisMetalWhitePixel.java
+index 2df49cd185b350e3ff8f9d837328124f60175a58..2f33c2dd9ac665505f8a2e5419dd50ee0d186584 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalWhitePixel.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalWhitePixel.java
+@@ -4,8 +4,6 @@ import com.mojang.blaze3d.GpuFormat;
+ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTexture;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.nio.ByteBuffer;
+ import java.util.OptionalDouble;
+@@ -20,7 +18,6 @@ import java.util.OptionalDouble;
+  * <p>Owned by {@link IrisMetalWorldResources} so its lifetime is exactly one
+  * world generation, like the noise texture.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalWhitePixel implements AutoCloseable {
+     private static final int USAGE = GpuTexture.USAGE_TEXTURE_BINDING
+             | GpuTexture.USAGE_COPY_DST;
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalWorldBridge.java b/src/main/java/com/metallum/client/metal/render/IrisMetalWorldBridge.java
+index a29955580016b2a775b82c0a2ec7aafc68a3528e..453d2dc8cde8543bd14dd1e70109fe88fb36f163 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalWorldBridge.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalWorldBridge.java
+@@ -12,8 +12,6 @@ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+ import com.mojang.blaze3d.vertex.VertexFormat;
+ import com.mojang.blaze3d.vertex.VertexFormatElement;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.Iris;
+ import net.irisshaders.iris.gl.blending.AlphaTest;
+ import net.irisshaders.iris.gl.state.ShaderAttributeInputs;
+@@ -54,7 +52,6 @@ import java.util.function.BooleanSupplier;
+  * unless the world pass override is enabled (on by default;
+  * {@code -Dmetallum.iris.worldPass=off} disables it).</p>
+  */
+-@Environment(EnvType.CLIENT)
+ public final class IrisMetalWorldBridge {
+     /**
+      * World-override whitelist: shader keys whose draws are taken over;
+diff --git a/src/main/java/com/metallum/client/metal/render/IrisMetalWorldPrograms.java b/src/main/java/com/metallum/client/metal/render/IrisMetalWorldPrograms.java
+index 86af4a3825050b3a9a2f0f6ec8502c2d33fac8af..a41a03aec9413f23ffa09549ad69f89c4fe087ca 100644
+--- a/src/main/java/com/metallum/client/metal/render/IrisMetalWorldPrograms.java
++++ b/src/main/java/com/metallum/client/metal/render/IrisMetalWorldPrograms.java
+@@ -1,7 +1,5 @@
+ package com.metallum.client.metal.render;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.gl.blending.AlphaTest;
+ import net.irisshaders.iris.gl.state.ShaderAttributeInputs;
+ import net.irisshaders.iris.shaderpack.loading.ProgramId;
+@@ -16,7 +14,6 @@ import java.util.Objects;
+ import java.util.Optional;
+ 
+ /** Linked Iris raster programs owned by one world-pipeline generation. */
+-@Environment(EnvType.CLIENT)
+ final class IrisMetalWorldPrograms implements AutoCloseable {
+     private final int generation;
+     private final IrisMetalProgramFrontend frontend;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalBackend.java b/src/main/java/com/metallum/client/metal/render/MetalBackend.java
+index f249f7f93b8d861b8c7640401bccde67c8cb5d2c..e627caf09037996434638654f1a8149cfd8b2650 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalBackend.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalBackend.java
+@@ -8,15 +8,12 @@ import com.mojang.blaze3d.shaders.ShaderSource;
+ import com.mojang.blaze3d.systems.BackendCreationException;
+ import com.mojang.blaze3d.systems.GpuBackend;
+ import com.mojang.blaze3d.systems.GpuDevice;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.NonNull;
+ import org.lwjgl.glfw.GLFW;
+ import org.lwjgl.glfw.GLFWNativeCocoa;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+-@Environment(EnvType.CLIENT)
+ public class MetalBackend implements GpuBackend {
+     @Override
+     public @NonNull String getName() {
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalCommandEncoder.java b/src/main/java/com/metallum/client/metal/render/MetalCommandEncoder.java
+index 711bab459a3191703e377ed2ea7fb1914d8d5875..cc38391c3af1b6fe0a1786b5e51b3e541e776aa2 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalCommandEncoder.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalCommandEncoder.java
+@@ -9,8 +9,6 @@ import com.mojang.blaze3d.systems.*;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.Iris;
+ import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
+ import org.joml.Vector4f;
+@@ -27,7 +25,6 @@ import java.util.Map;
+ import java.util.Optional;
+ import java.util.OptionalDouble;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalCommandEncoder implements CommandEncoderBackend {
+     public static final int MAX_SUBMITS_IN_FLIGHT = 3;
+     private final MetalDevice device;
+@@ -737,6 +734,22 @@ final class MetalCommandEncoder implements CommandEncoderBackend {
+         MetalPerformanceProbe.recordClearQueued();
+     }
+ 
++    /**
++     * NeoForge-only {@code CommandEncoderBackend} method (not in vanilla 26.2),
++     * called by {@code RenderTargetDescriptor.prepare} for stencil-enabled frame
++     * graph targets. Metal pipelines here never enable a stencil test and the
++     * shipped native bridge has no stencil load action, so this is a no-op.
++     */
++    private static boolean stencilClearWarned;
++
++    @Override
++    public void clearStencilTexture(final @NonNull GpuTexture texture, final int value) {
++        if (!stencilClearWarned) {
++            stencilClearWarned = true;
++            com.metallum.Metallum.LOGGER.warn("[metallum] clearStencilTexture is not supported on Metal; ignored");
++        }
++    }
++
+     @Override
+     public void writeToBuffer(final GpuBufferSlice destination, final ByteBuffer data) {
+         MetalGpuBuffer buffer = (MetalGpuBuffer) destination.buffer();
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalCompiledRenderPipeline.java b/src/main/java/com/metallum/client/metal/render/MetalCompiledRenderPipeline.java
+index ac879409f69686beff66412f8eaba9f675c90ad0..be000a3b3a5f6c79ad49972ae48adafc6b87e55a 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalCompiledRenderPipeline.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalCompiledRenderPipeline.java
+@@ -13,8 +13,6 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
+ import com.mojang.blaze3d.platform.PolygonMode;
+ import com.mojang.blaze3d.vertex.VertexFormat;
+ import com.mojang.blaze3d.vertex.VertexFormatElement;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.lang.foreign.MemorySegment;
+@@ -26,7 +24,6 @@ import java.util.Map;
+ import java.util.Optional;
+ import java.util.Set;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalCompiledRenderPipeline implements CompiledRenderPipeline, AutoCloseable {
+     static final int MAX_METAL_VERTEX_SLOTS = 31;
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalComputePass.java b/src/main/java/com/metallum/client/metal/render/MetalComputePass.java
+index d4a72549dfc134a4b0b367957a347aee3047bcda..1d28519b8a7d0eb5f5e04c6ac9f4c6b3c5e3272d 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalComputePass.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalComputePass.java
+@@ -1,8 +1,6 @@
+ package com.metallum.client.metal.render;
+ 
+ import com.metallum.client.metal.render.mtl.MTLComputeCommandEncoder;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.lang.foreign.MemorySegment;
+@@ -22,7 +20,6 @@ import java.lang.foreign.MemorySegment;
+  * buffer-class GLSL bindings map to {@code setBuffer(index)}, image/texture
+  * bindings to {@code setTexture(index)}.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class MetalComputePass implements AutoCloseable {
+     private final MetalCommandEncoder owner;
+     private final MTLComputeCommandEncoder encoder;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalComputePipeline.java b/src/main/java/com/metallum/client/metal/render/MetalComputePipeline.java
+index 92e3e14849141965aeb63dd6a5a1cc415556011b..16b89ac5ef28656bd58c52fa7ae61dcd34531e7f 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalComputePipeline.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalComputePipeline.java
+@@ -1,8 +1,6 @@
+ package com.metallum.client.metal.render;
+ 
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.lwjgl.PointerBuffer;
+ import org.lwjgl.system.MemoryStack;
+ import org.lwjgl.system.MemoryUtil;
+@@ -47,7 +45,6 @@ import java.util.regex.Pattern;
+  * command buffers stay valid. Thread constraints follow the rest of the
+  * backend: render-thread only.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class MetalComputePipeline implements AutoCloseable {
+     private static final Pattern KERNEL_ENTRY_PATTERN = Pattern.compile("\\bkernel\\s+\\w+\\s+(\\w+)\\s*\\(");
+     /** Metal rejects {@code [[sampler(N)]]} with {@code N > 15}; guard compute MSL against it. */
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalCrossShaderCompiler.java b/src/main/java/com/metallum/client/metal/render/MetalCrossShaderCompiler.java
+index 51dfeb6139cb8ab99f84c811351dc7678488666e..81e997f3e0c3c9cf47e426327265ba35ece536b7 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalCrossShaderCompiler.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalCrossShaderCompiler.java
+@@ -19,8 +19,6 @@ import com.mojang.blaze3d.vertex.VertexFormatElement;
+ import com.mojang.blaze3d.vulkan.VulkanBindGroupLayout;
+ import com.mojang.blaze3d.vulkan.VulkanBindGroupLayout.VulkanBindGroupEntryType;
+ import com.mojang.blaze3d.vulkan.glsl.*;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.Nullable;
+ import org.lwjgl.PointerBuffer;
+ import org.lwjgl.system.MemoryStack;
+@@ -38,7 +36,6 @@ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ 
+-@Environment(EnvType.CLIENT)
+ public final class MetalCrossShaderCompiler {
+     private static final String IRIS_SSBO_DESCRIPTOR_PREFIX = "iris_ssbo/";
+     /** Prefix Iris' vanilla-core transformer adds to physical vertex input names. */
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalDepthMipmapGenerator.java b/src/main/java/com/metallum/client/metal/render/MetalDepthMipmapGenerator.java
+index b3d471f98d6f4dcaca0fa37f5f6cb9f08a6a3e11..4f1a85b566523aeaf3e8f38df8e6d8473fbb95eb 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalDepthMipmapGenerator.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalDepthMipmapGenerator.java
+@@ -13,14 +13,11 @@ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.vertex.VertexFormat;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.util.List;
+ import java.util.OptionalDouble;
+ 
+ /** Generates a depth mip chain using the filtered reduction required by glGenerateMipmap. */
+-@Environment(EnvType.CLIENT)
+ final class MetalDepthMipmapGenerator implements AutoCloseable {
+     private static final int SCRATCH_USAGE = GpuTexture.USAGE_TEXTURE_BINDING
+             | GpuTexture.USAGE_COPY_SRC
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalDestructionQueue.java b/src/main/java/com/metallum/client/metal/render/MetalDestructionQueue.java
+index 431fe691790aac48d3ad96211a518891d6ef5616..993e441f575c3b87f6b42a414b4be7a0bc96f76d 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalDestructionQueue.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalDestructionQueue.java
+@@ -1,13 +1,10 @@
+ package com.metallum.client.metal.render;
+ 
+ import com.metallum.Metallum;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.util.ArrayList;
+ import java.util.List;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalDestructionQueue {
+     private final List<Runnable>[] queues;
+     private int currentQueueIndex;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalDevice.java b/src/main/java/com/metallum/client/metal/render/MetalDevice.java
+index b8a0b0af0633e3d956a871ebdf6bed8c86b1ac55..751198cb836f6efc8af94e603ab3a4028dcf3b7a 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalDevice.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalDevice.java
+@@ -16,8 +16,6 @@ import com.mojang.blaze3d.textures.*;
+ import com.mojang.blaze3d.vulkan.glsl.GlslCompiler;
+ import com.mojang.blaze3d.vulkan.glsl.IntermediaryShaderModule;
+ import com.mojang.blaze3d.vulkan.glsl.ShaderCompileException;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.minecraft.client.renderer.ShaderDefines;
+ import net.minecraft.resources.Identifier;
+ import org.jspecify.annotations.NonNull;
+@@ -29,7 +27,6 @@ import java.util.*;
+ import java.util.function.Supplier;
+ import java.util.regex.Pattern;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalDevice implements GpuDeviceBackend {
+     private static final Pattern BLOCK_COMMENTS = Pattern.compile("(?s)/\\*.*?\\*/");
+     private static final Pattern LINE_COMMENTS = Pattern.compile("(?m)//[^\\n]*");
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalFence.java b/src/main/java/com/metallum/client/metal/render/MetalFence.java
+index 1362676e44f4d67ac3dbed39391e7ce9f56a6f5c..dc28f7558f27ae8f1ebcf81ca3aee50563058789 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalFence.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalFence.java
+@@ -1,10 +1,7 @@
+ package com.metallum.client.metal.render;
+ 
+ import com.mojang.blaze3d.buffers.GpuFence;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalFence implements GpuFence {
+     private final MetalCommandEncoder encoder;
+     private final long submitIndex;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalGpuBuffer.java b/src/main/java/com/metallum/client/metal/render/MetalGpuBuffer.java
+index 6fd2219a829948860388641ae2445a8f5be5f343..cffaf27a5ea0a48c0d319b4506097b64894273d6 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalGpuBuffer.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalGpuBuffer.java
+@@ -6,8 +6,6 @@ import com.metallum.client.metal.render.mtl.MTLResourceOptions;
+ import com.metallum.client.metal.render.mtl.MTLStorageMode;
+ import com.mojang.blaze3d.buffers.GpuBuffer;
+ import com.mojang.blaze3d.buffers.GpuBufferSlice;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.NonNull;
+ import org.jspecify.annotations.Nullable;
+ 
+@@ -15,7 +13,6 @@ import java.lang.foreign.MemorySegment;
+ import java.nio.ByteBuffer;
+ import java.nio.ByteOrder;
+ 
+-@Environment(EnvType.CLIENT)
+ class MetalGpuBuffer extends GpuBuffer {
+     private final MetalDevice device;
+     private final boolean cpuAccessible;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalGpuQueryPool.java b/src/main/java/com/metallum/client/metal/render/MetalGpuQueryPool.java
+index e8d07ab52d222d32ce630f26f881741c671b0457..5ce5e49c2104561d7c960bc3d0079daf8b4537aa 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalGpuQueryPool.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalGpuQueryPool.java
+@@ -1,13 +1,10 @@
+ package com.metallum.client.metal.render;
+ 
+ import com.mojang.blaze3d.systems.GpuQueryPool;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.NonNull;
+ 
+ import java.util.OptionalLong;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalGpuQueryPool implements GpuQueryPool {
+     private final OptionalLong[] values;
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalGpuSampler.java b/src/main/java/com/metallum/client/metal/render/MetalGpuSampler.java
+index 78f2c2a0cec7c8eb54407ab5aa59d3be34633357..5ee411db5957eb375da10566c500a61603d55bbc 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalGpuSampler.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalGpuSampler.java
+@@ -8,15 +8,12 @@ import com.metallum.client.metal.render.mtl.MTLSamplerMipFilter;
+ import com.mojang.blaze3d.textures.AddressMode;
+ import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuSampler;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.NonNull;
+ 
+ import java.lang.foreign.MemorySegment;
+ import java.util.Objects;
+ import java.util.OptionalDouble;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalGpuSampler extends GpuSampler {
+     private final MetalDevice device;
+     private final MemorySegment nativeHandle;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalGpuTexture.java b/src/main/java/com/metallum/client/metal/render/MetalGpuTexture.java
+index 6aa4309a798764481f502b8fbdf829688c9798f5..b448b8f5b9da056fba9e955536b0068b555b1445 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalGpuTexture.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalGpuTexture.java
+@@ -6,15 +6,12 @@ import com.metallum.client.metal.render.mtl.MTLStorageMode;
+ import com.metallum.client.metal.render.mtl.MTLTextureUsage;
+ import com.mojang.blaze3d.GpuFormat;
+ import com.mojang.blaze3d.textures.GpuTexture;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.joml.Vector4fc;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.lang.foreign.MemorySegment;
+ import java.util.concurrent.atomic.AtomicInteger;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalGpuTexture extends GpuTexture {
+     private static final AtomicInteger IRIS_SYNTHETIC_IDS = new AtomicInteger(1);
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalGpuTextureView.java b/src/main/java/com/metallum/client/metal/render/MetalGpuTextureView.java
+index 4080c4ea9641ac107faac7904f4d98e87de8756f..3c061aa4c47fc65cb000b1d658e91dc8da55b372 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalGpuTextureView.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalGpuTextureView.java
+@@ -3,13 +3,10 @@ package com.metallum.client.metal.render;
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalGpuTextureView extends GpuTextureView {
+     private boolean closed;
+     @Nullable
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalIrisPipelines.java b/src/main/java/com/metallum/client/metal/render/MetalIrisPipelines.java
+index 326d188402c7241de370f56b0773854e7b564255..673e05d925d4c475843abefb93f171abbcb9cd2a 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalIrisPipelines.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalIrisPipelines.java
+@@ -1,8 +1,6 @@
+ package com.metallum.client.metal.render;
+ 
+ import com.mojang.blaze3d.pipeline.RenderPipeline;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.Iris;
+ import net.irisshaders.iris.pathways.HandRenderer;
+ import net.irisshaders.iris.pipeline.WorldRenderingPhase;
+@@ -37,7 +35,6 @@ import java.util.function.Function;
+  * and vanilla keeps drawing. Sodium terrain pipelines are also outside this
+  * table's scope (see {@link IrisMetalTerrainBridge}).</p>
+  */
+-@Environment(EnvType.CLIENT)
+ public final class MetalIrisPipelines {
+     private static final Function<MetalWorldRenderingPipeline, ShaderKey> NULL_MAPPING =
+             pipeline -> null;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalIrisProgram.java b/src/main/java/com/metallum/client/metal/render/MetalIrisProgram.java
+index 1cdadd1f7a5ce20aceeda6cf508f44d4258108dc..f924a261fd8ac84410ed9d39e340708dd29b029f 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalIrisProgram.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalIrisProgram.java
+@@ -3,8 +3,6 @@ package com.metallum.client.metal.render;
+ import com.mojang.blaze3d.opengl.GlRenderPass;
+ import com.mojang.blaze3d.textures.GpuSampler;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.pipeline.programs.IrisProgram;
+ 
+ import java.util.HashMap;
+@@ -69,7 +67,6 @@ import java.util.Map;
+  * {@link #iris$setupState} therefore performs <b>no</b> framebuffer operation;
+  * see the inline note in {@link #iris$setupState}.
+  */
+-@Environment(EnvType.CLIENT)
+ public final class MetalIrisProgram implements IrisProgram {
+     private final String name;
+     private final MetalCompiledRenderPipeline compiledPipeline;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalIrisProgramRegistry.java b/src/main/java/com/metallum/client/metal/render/MetalIrisProgramRegistry.java
+index 927743978ba89428c0ea252a5c2b31b0f8aefe05..44fcf922422719e519bfb18df64cfe76da6ea756 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalIrisProgramRegistry.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalIrisProgramRegistry.java
+@@ -1,7 +1,5 @@
+ package com.metallum.client.metal.render;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jetbrains.annotations.Nullable;
+ 
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -37,7 +35,6 @@ import java.util.concurrent.ConcurrentHashMap;
+  * shaderpack, so the registry's size is bounded by the shaderpack's program
+  * count.
+  */
+-@Environment(EnvType.CLIENT)
+ public final class MetalIrisProgramRegistry {
+     private static final ConcurrentHashMap<String, MetalIrisProgram> PROGRAMS = new ConcurrentHashMap<>();
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalPerformanceProbe.java b/src/main/java/com/metallum/client/metal/render/MetalPerformanceProbe.java
+index 0cf42a73c1452d255ce80843f1f37cc9785ce54a..37fd4f9fb5864561f5af8e47d3d693e7dac9e974 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalPerformanceProbe.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalPerformanceProbe.java
+@@ -1,7 +1,5 @@
+ package com.metallum.client.metal.render;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.util.ArrayList;
+ import java.util.Arrays;
+@@ -22,7 +20,6 @@ import java.util.Map;
+  * probe stays a single, generation-independent window: a shaderpack or
+  * dimension change resets the window naturally when the report fires.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ final class MetalPerformanceProbe {
+     /** Master switch: {@code -Dmetallum.perf}. */
+     static final boolean ENABLED = MetalDebugSwitches.PERF;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalPipelineSupport.java b/src/main/java/com/metallum/client/metal/render/MetalPipelineSupport.java
+index ba84f32508679e7fd924ad9e4c4415c504f716fc..72dbd6c001a2a2665736b4175ec5c3072a9e49d6 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalPipelineSupport.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalPipelineSupport.java
+@@ -3,15 +3,12 @@ package com.metallum.client.metal.render;
+ import com.mojang.blaze3d.pipeline.RenderPipeline;
+ import com.mojang.blaze3d.vertex.VertexFormat;
+ import com.mojang.blaze3d.vertex.VertexFormatElement;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.lang.foreign.MemorySegment;
+ import java.util.ArrayList;
+ import java.util.List;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalPipelineSupport {
+     private MetalPipelineSupport() {
+     }
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalProbeReport.java b/src/main/java/com/metallum/client/metal/render/MetalProbeReport.java
+index 1ae04179ca19cf4dbe514472a5f16c1995de0f6d..740173cfded47d0bb8b75b21127fe8067edd20a4 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalProbeReport.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalProbeReport.java
+@@ -1,6 +1,6 @@
+ package com.metallum.client.metal.render;
+ 
+-import net.fabricmc.loader.api.FabricLoader;
++import net.neoforged.fml.loading.FMLPaths;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.network.chat.Component;
+ 
+@@ -22,7 +22,7 @@ import java.util.List;
+  */
+ public final class MetalProbeReport {
+     private static final Path REPORT_FILE =
+-            FabricLoader.getInstance().getGameDir().resolve("metallum-probe.txt");
++            FMLPaths.GAMEDIR.get().resolve("metallum-probe.txt");
+ 
+     /** Set once the main report has been written; the whole mechanism runs once per process. */
+     private static boolean reported;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalRenderPass.java b/src/main/java/com/metallum/client/metal/render/MetalRenderPass.java
+index 06975137ac64f276e80c1d180635e66ebe7a86d4..f2409a09dcaa472bd2c60eae606dd3fc6eee56f1 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalRenderPass.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalRenderPass.java
+@@ -13,8 +13,6 @@ import com.mojang.blaze3d.systems.RenderPassBackend;
+ import com.mojang.blaze3d.systems.ScissorState;
+ import com.mojang.blaze3d.textures.GpuSampler;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.Iris;
+ import net.minecraft.SharedConstants;
+ import org.joml.Vector4fc;
+@@ -32,7 +30,6 @@ import java.util.Collection;
+ import java.util.HashMap;
+ import java.util.function.Supplier;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalRenderPass implements RenderPassBackend {
+     static final boolean VALIDATION = SharedConstants.IS_RUNNING_IN_IDE;
+     static final int MAX_VERTEX_BUFFERS = RenderPass.MAX_VERTEX_BUFFERS;
+@@ -228,6 +225,25 @@ final class MetalRenderPass implements RenderPassBackend {
+         markDescriptorDirty(name);
+     }
+ 
++    /**
++     * NeoForge-only {@code RenderPassBackend} method (not in vanilla 26.2). The
++     * shipped native bridge has no mid-pass viewport setter (the viewport is
++     * fixed to the attachment size when the encoder is created), so a custom
++     * viewport is ignored. Nothing in vanilla/NeoForge/Sodium/Iris 26.2 calls
++     * it; only third-party mods might.
++     */
++    private static boolean viewportWarned;
++
++    @Override
++    public void setViewport(final int x, final int y, final int width, final int height) {
++        if (!viewportWarned) {
++            viewportWarned = true;
++            com.metallum.Metallum.LOGGER.warn(
++                    "[metallum] RenderPass.setViewport({}, {}, {}, {}) is not supported on Metal; ignored",
++                    x, y, width, height);
++        }
++    }
++
+     @Override
+     public void enableScissor(final int x, final int y, final int width, final int height) {
+         if (scissorState.enabled()
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalRenderPolicy.java b/src/main/java/com/metallum/client/metal/render/MetalRenderPolicy.java
+index 7786cd46d162f29c6a44b9e4a85a41a08b9421ee..b18fb99c8a265aa20b6c41f2fb4296d574295725 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalRenderPolicy.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalRenderPolicy.java
+@@ -1,7 +1,5 @@
+ package com.metallum.client.metal.render;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ /**
+  * Pure policy decisions behind the low-risk render-encoder optimizations, kept
+@@ -23,7 +21,6 @@ import net.fabricmc.api.Environment;
+  *       any other encoder kind (or batching off) must end it first.</li>
+  * </ul>
+  */
+-@Environment(EnvType.CLIENT)
+ final class MetalRenderPolicy {
+     private MetalRenderPolicy() {
+     }
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalSurface.java b/src/main/java/com/metallum/client/metal/render/MetalSurface.java
+index 0dcc7a3bf0b1adcb168eadc29d872393723e15d4..269c4d0c889d1633dac59ad0726721d1b04cf6ec 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalSurface.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalSurface.java
+@@ -6,8 +6,6 @@ import com.mojang.blaze3d.systems.GpuSurface;
+ import com.mojang.blaze3d.systems.GpuSurfaceBackend;
+ import com.mojang.blaze3d.systems.SurfaceException;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.NonNull;
+ 
+ import java.lang.foreign.MemorySegment;
+@@ -15,7 +13,6 @@ import java.util.Collection;
+ import java.util.EnumSet;
+ import java.util.Set;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalSurface implements GpuSurfaceBackend {
+     private static final Set<GpuSurface.PresentMode> SUPPORTED_PRESENT_MODES = EnumSet.of(GpuSurface.PresentMode.FIFO, GpuSurface.PresentMode.MAILBOX);
+     private final MetalDevice device;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalTransientMemory.java b/src/main/java/com/metallum/client/metal/render/MetalTransientMemory.java
+index c4ad7273102e982ab8a5f6f9cf2db1618cb5f19a..955e7c8281322e5429617523a5371d61b0da8969 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalTransientMemory.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalTransientMemory.java
+@@ -9,8 +9,6 @@ import com.mojang.blaze3d.util.TransientBlockAllocator;
+ import it.unimi.dsi.fastutil.ints.IntArrayList;
+ import it.unimi.dsi.fastutil.ints.IntComparator;
+ import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.minecraft.util.Mth;
+ import org.jspecify.annotations.NonNull;
+ import org.lwjgl.system.MemoryUtil;
+@@ -20,7 +18,6 @@ import java.nio.ByteBuffer;
+ import java.util.List;
+ import java.util.stream.IntStream;
+ 
+-@Environment(EnvType.CLIENT)
+ final class MetalTransientMemory implements TransientMemory {
+     private static final long BLOCK_SIZE = 524288L;
+     private static final long MAX_CPU_ALIGNMENT = 16L;
+diff --git a/src/main/java/com/metallum/client/metal/render/MetalWorldRenderingPipeline.java b/src/main/java/com/metallum/client/metal/render/MetalWorldRenderingPipeline.java
+index b875d422c38b07acb513611ac425d48e69e8234f..70a24eb9adfbbb090f146e4122512fa901020adb 100644
+--- a/src/main/java/com/metallum/client/metal/render/MetalWorldRenderingPipeline.java
++++ b/src/main/java/com/metallum/client/metal/render/MetalWorldRenderingPipeline.java
+@@ -2,8 +2,6 @@ package com.metallum.client.metal.render;
+ 
+ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+ import com.metallum.Metallum;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.features.FeatureFlags;
+ import net.irisshaders.iris.gl.texture.TextureType;
+ import net.irisshaders.iris.helpers.Tri;
+@@ -55,7 +53,6 @@ import java.util.concurrent.atomic.AtomicInteger;
+  * samplers, or images. GPU program/resource ownership is connected in later
+  * focused commits before the Iris factory is redirected here.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ public final class MetalWorldRenderingPipeline extends VanillaRenderingPipeline {
+     private static final AtomicInteger GENERATIONS = new AtomicInteger();
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/ShaderpackSamplerIndexPlan.java b/src/main/java/com/metallum/client/metal/render/ShaderpackSamplerIndexPlan.java
+index 31f901cd0b30a5ea90359ec855f99ee53c04cc7a..0c4bb99e61aeabb58b1826e9d344efe562d353f1 100644
+--- a/src/main/java/com/metallum/client/metal/render/ShaderpackSamplerIndexPlan.java
++++ b/src/main/java/com/metallum/client/metal/render/ShaderpackSamplerIndexPlan.java
+@@ -1,8 +1,6 @@
+ package com.metallum.client.metal.render;
+ 
+ import com.mojang.blaze3d.vulkan.glsl.ShaderCompileException;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.util.ArrayList;
+ import java.util.Collections;
+@@ -24,7 +22,6 @@ import java.util.Set;
+  * plan to SPIRV-Cross decorations and to the runtime
+  * {@link MetalCompiledRenderPipeline.ResourceBinding} table.
+  */
+-@Environment(EnvType.CLIENT)
+ final class ShaderpackSamplerIndexPlan {
+     /**
+      * Metal's per-stage hardware limit for sampler slots: MSL rejects
+diff --git a/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java b/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java
+index aa90e8115ccb273a0ac3859f3ed58f0d9c0a34f9..8eee15f46e4bee60711541c1a31165ce7e2fefe6 100644
+--- a/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java
++++ b/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java
+@@ -1,7 +1,5 @@
+ package com.metallum.client.metal.render.bridge;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.io.IOException;
+ import java.io.InputStream;
+@@ -53,7 +51,6 @@ import java.util.function.Function;
+  * invoked exactly once and {@code glslang_finalize_process} is intentionally
+  * never called eagerly (the OS reclaims the native memory at JVM exit).
+  */
+-@Environment(EnvType.CLIENT)
+ public final class GlslangBridge {
+     private static final ValueLayout.OfInt INT = ValueLayout.JAVA_INT;
+     private static final ValueLayout.OfLong LONG = ValueLayout.JAVA_LONG;
+diff --git a/src/main/java/com/metallum/client/metal/render/bridge/MetalNativeBridge.java b/src/main/java/com/metallum/client/metal/render/bridge/MetalNativeBridge.java
+index aa8dd4220cedf963b5c7f0f486c69345eba76101..a6bbfa1e5695d6de41c3079c80bec302b85f3c4f 100644
+--- a/src/main/java/com/metallum/client/metal/render/bridge/MetalNativeBridge.java
++++ b/src/main/java/com/metallum/client/metal/render/bridge/MetalNativeBridge.java
+@@ -1,8 +1,6 @@
+ package com.metallum.client.metal.render.bridge;
+ 
+ import com.metallum.client.metal.render.mtl.*;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.Nullable;
+ import org.lwjgl.system.Configuration;
+ 
+@@ -15,7 +13,6 @@ import java.nio.file.Files;
+ import java.nio.file.Path;
+ import java.nio.file.StandardCopyOption;
+ 
+-@Environment(EnvType.CLIENT)
+ public final class MetalNativeBridge {
+     private static final String MACOS_RESOURCE_PATH = "/natives/macos/libmetallum.dylib";
+     private static final String IOS_RESOURCE_PATH = "/natives/ios/libmetallum.dylib";
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLBlendFactor.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLBlendFactor.java
+index ad04b8f5c5b31e57d1021a2883397114fa617290..e55955d9f0418a32eebf1d1393c64739ffd4ddd7 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLBlendFactor.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLBlendFactor.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLBlendFactor {
+     Zero(0L),
+     One(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLBlendOperation.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLBlendOperation.java
+index c0bfb50c38af0d761fc0f3548c46e2d0f5cacdf7..5e60b61742893518abd5c3e6138900d6b8225c7e 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLBlendOperation.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLBlendOperation.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLBlendOperation {
+     Add(0L),
+     Subtract(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLBlitCommandEncoder.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLBlitCommandEncoder.java
+index 99450a03dd6d7208104c050742bc2da0af7f8fd8..7fa994b8c4639d4f0f2d0db7472d05ab4aac4d4e 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLBlitCommandEncoder.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLBlitCommandEncoder.java
+@@ -1,12 +1,9 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+-@Environment(EnvType.CLIENT)
+ public final class MTLBlitCommandEncoder extends MTLCommandEncoder {
+ 
+     MTLBlitCommandEncoder(final MemorySegment handle) {
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLColorWriteMask.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLColorWriteMask.java
+index e1749e6f30fbe6a061d1c1e0103c182150af7354..7eb56d3ed62e4ebe7aa7fa5ba7e5e137aae7f556 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLColorWriteMask.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLColorWriteMask.java
+@@ -1,10 +1,7 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.mojang.blaze3d.pipeline.ColorTargetState;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLColorWriteMask {
+     None(0L),
+     Alpha(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandBuffer.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandBuffer.java
+index d1d2c09948af3fe0ab449147c75319f559f6ac16..b99977ca683ee7d1125e8ced541b86887ae13b0c 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandBuffer.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandBuffer.java
+@@ -1,12 +1,9 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+-@Environment(EnvType.CLIENT)
+ public final class MTLCommandBuffer {
+     private MemorySegment handle;
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandEncoder.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandEncoder.java
+index 2d45a7dcbbdb8eda1be2316bd2e3a1174576ae63..c841459b52de1d1426404fb6d936fe53261606f6 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandEncoder.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandEncoder.java
+@@ -1,12 +1,9 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+-@Environment(EnvType.CLIENT)
+ public abstract class MTLCommandEncoder {
+     MemorySegment handle;
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandQueue.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandQueue.java
+index b06ddbcfdff9323a9f248d2c3a53677fb3af662a..0abdbe6ddfda1d50199d624854ead8f9d2f25854 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandQueue.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLCommandQueue.java
+@@ -1,13 +1,10 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.jspecify.annotations.Nullable;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+-@Environment(EnvType.CLIENT)
+ public final class MTLCommandQueue {
+     private MemorySegment handle;
+ 
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLCompareFunction.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLCompareFunction.java
+index f40dd4c79d47131090e36e992956f6ddd2876cb3..b6e07894931cf6114d37c21adf2ad3c9f83a07dd 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLCompareFunction.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLCompareFunction.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLCompareFunction {
+     Never(0L),
+     Less(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLComputeCommandEncoder.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLComputeCommandEncoder.java
+index fd6a411a0da77c66f2d6cf732cbb953fa90a6b3a..16c9ebe602788b0d8b6c6cb3b2b255333ce82cad 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLComputeCommandEncoder.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLComputeCommandEncoder.java
+@@ -1,8 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+@@ -12,7 +10,6 @@ import java.lang.foreign.MemorySegment;
+  * {@link #updateFence} before {@link #endEncoding()}, mirroring how render and
+  * blit encoders are sequenced by {@code MetalCommandEncoder}.
+  */
+-@Environment(EnvType.CLIENT)
+ public final class MTLComputeCommandEncoder extends MTLCommandEncoder {
+ 
+     MTLComputeCommandEncoder(final MemorySegment handle) {
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLCullMode.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLCullMode.java
+index 9c61ac71cb2cedba3450d8ed11d078335fbdd145..b9f0d034110f6e9943dccdd0c1ae5b9c964c050b 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLCullMode.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLCullMode.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLCullMode {
+     None(0L),
+     Front(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLHazardTrackingMode.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLHazardTrackingMode.java
+index cbf2100a7df8c33a57097996c11eaf8241665061..3a325ce020aa78db13ac6ee0ca3ce1b27f7231ca 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLHazardTrackingMode.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLHazardTrackingMode.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLHazardTrackingMode {
+     Default(0L),
+     Untracked(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLIndexType.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLIndexType.java
+index 6d6e23cb5993156438332e2ab532769597ccf66b..39b666747329d4c37385a38fdafcdd8f960099fc 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLIndexType.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLIndexType.java
+@@ -1,10 +1,7 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.mojang.blaze3d.IndexType;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLIndexType {
+     UInt16(0L, 2),
+     UInt32(1L, 4);
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLPixelFormat.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLPixelFormat.java
+index c78f1454bb5b6ece1310cfe9429e2372d11c403f..69612516a5c51130ef54b75a8492276bed94e319 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLPixelFormat.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLPixelFormat.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLPixelFormat {
+     R8Unorm(10L),
+     R8Snorm(12L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLPrimitiveType.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLPrimitiveType.java
+index 45c69f91cb3ec2df0c7ecaa331a3a87a32982f3b..473d93265d07489aab0dfcaf32c8f3811d3c0d63 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLPrimitiveType.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLPrimitiveType.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLPrimitiveType {
+     Point(0L),
+     Line(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLRenderCommandEncoder.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLRenderCommandEncoder.java
+index c102f8d75dc10fc40cbb17215df7be9376926d3a..3825838e9b88923a958a0d554048a4483cc0d809 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLRenderCommandEncoder.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLRenderCommandEncoder.java
+@@ -1,12 +1,9 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.metallum.client.metal.render.bridge.MetalNativeBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+-@Environment(EnvType.CLIENT)
+ public final class MTLRenderCommandEncoder extends MTLCommandEncoder {
+ 
+     MTLRenderCommandEncoder(final MemorySegment handle) {
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLRenderStages.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLRenderStages.java
+index 8d0d541a2ad03d4b9044b1dda24bd84a2bbb9e3e..e21e5bc74d58c676d2549896810a52f554c1190a 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLRenderStages.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLRenderStages.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLRenderStages {
+     Vertex(1L),
+     Fragment(2L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLResourceOptions.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLResourceOptions.java
+index a82e8bfa4d1932b9ab08ba2c2369c9bac8376aac..a0e3d12c378fcaad95de62ec2bc10d00131cf37b 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLResourceOptions.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLResourceOptions.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public final class MTLResourceOptions {
+     private MTLResourceOptions() {
+     }
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerAddressMode.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerAddressMode.java
+index 392d3808c955d50dbe82feee394cb9278f44a3bd..7f3fb7218c6189a648d5665c2da6aa1736196fed 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerAddressMode.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerAddressMode.java
+@@ -1,10 +1,7 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.mojang.blaze3d.textures.AddressMode;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLSamplerAddressMode {
+     ClampToEdge(0L),
+     MirrorClampToEdge(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerMinMagFilter.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerMinMagFilter.java
+index a84a002049a0481ad5aef936017f214073b901b1..eb7acd6b8ac1831eae05d017060fe2d3c8214f01 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerMinMagFilter.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerMinMagFilter.java
+@@ -1,10 +1,7 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+ import com.mojang.blaze3d.textures.FilterMode;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLSamplerMinMagFilter {
+     Nearest(0L),
+     Linear(1L);
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerMipFilter.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerMipFilter.java
+index 2993147043dcccb5c74778aa52668a179c6adc00..620a9510f3a944adc41f7cd9cbf05c2f7ed0aef9 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerMipFilter.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLSamplerMipFilter.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLSamplerMipFilter {
+     NotMipmapped(0L),
+     Nearest(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLStorageMode.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLStorageMode.java
+index ce45ad2e1d491afaf94030cf084a951232817d1a..bb6a6f3fa4a7e8042497dfb8b193b743afe3b857 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLStorageMode.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLStorageMode.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLStorageMode {
+     Shared(0L),
+     Managed(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLTextureUsage.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLTextureUsage.java
+index b7f185acf6b9e1071748728cf793386aca6aad76..2402b11001e33ef6aa3c063626d7b4f8ac71eda0 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLTextureUsage.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLTextureUsage.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLTextureUsage {
+     Unknown(0L),
+     ShaderRead(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLTriangleFillMode.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLTriangleFillMode.java
+index 554da95ef0ae47936986d4d9d1a5c590a6ac3230..f1c0b0d5f655e3ae30743aaedec393080e871e0e 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLTriangleFillMode.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLTriangleFillMode.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLTriangleFillMode {
+     Fill(0),
+     Lines(1);
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLVertexFormat.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLVertexFormat.java
+index 8b0cc511cdf360969380fab3259efe65055fca81..f80228b7fb3e74c489078ecc64f414957b6b80bf 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLVertexFormat.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLVertexFormat.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLVertexFormat {
+     Invalid(0L),
+     UChar2(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLVertexStepFunction.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLVertexStepFunction.java
+index 2541c627b0d6204271ab8e8a77993905d5b9d0c4..1794f944565123a90f01ccbed589c1933190265a 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLVertexStepFunction.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLVertexStepFunction.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLVertexStepFunction {
+     Constant(0L),
+     PerVertex(1L),
+diff --git a/src/main/java/com/metallum/client/metal/render/mtl/MTLWinding.java b/src/main/java/com/metallum/client/metal/render/mtl/MTLWinding.java
+index 83688d7759c977aa4ac389a59d3d38117d052da9..db8b1361c54438877aded395b5f0da3fe578d1fe 100644
+--- a/src/main/java/com/metallum/client/metal/render/mtl/MTLWinding.java
++++ b/src/main/java/com/metallum/client/metal/render/mtl/MTLWinding.java
+@@ -1,9 +1,6 @@
+ package com.metallum.client.metal.render.mtl;
+ 
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ 
+-@Environment(EnvType.CLIENT)
+ public enum MTLWinding {
+     Clockwise(0),
+     CounterClockwise(1);
+diff --git a/src/main/java/com/metallum/mixin/MetallumMixinConfigPlugin.java b/src/main/java/com/metallum/mixin/MetallumMixinConfigPlugin.java
+index d03ebbcfe13d0f0164b8c0006bebe0644ccd06a3..c48ee24cc0e11a814b92d2bc33368d27d34b0da8 100644
+--- a/src/main/java/com/metallum/mixin/MetallumMixinConfigPlugin.java
++++ b/src/main/java/com/metallum/mixin/MetallumMixinConfigPlugin.java
+@@ -1,6 +1,7 @@
+ package com.metallum.mixin;
+ 
+-import net.fabricmc.loader.api.FabricLoader;
++import com.metallum.client.metal.render.bridge.MetalNativeBridge;
++import net.neoforged.fml.loading.FMLLoader;
+ import org.objectweb.asm.tree.ClassNode;
+ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
+ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+@@ -41,6 +42,22 @@ public final class MetallumMixinConfigPlugin implements IMixinConfigPlugin {
+         String osName = System.getProperty("os.name", "");
+         this.isMacOs = osName.toLowerCase(Locale.ROOT).contains("mac");
+         this.isDefaultGraphicsApi = isDefaultGraphicsApiSelected();
++        // NeoForge stand-in for Fabric's preLaunch entrypoint. FML loads mixin
++        // plugins through the game TransformingClassLoader (FMLClassProvider ->
++        // FMLLoader.getCurrentClassLoader()), i.e. the same loader as the mod's
++        // runtime classes, and this runs before any Minecraft class is loaded, so
++        // LWJGL's Spvc static init has not happened yet. MetalNativeBridge only
++        // references its own mtl enums and LWJGL Configuration, none of which are
++        // mixin targets. No-op off iOS.
++        try {
++            MetalNativeBridge.ensureSpvcLibraryConfigured();
++        } catch (Throwable t) {
++            System.err.println("[metallum] early SPVC configuration failed: " + t);
++        }
++    }
++
++    private static boolean isModLoaded(String modId) {
++        return FMLLoader.getCurrent().getLoadingModList().getModFileById(modId) != null;
+     }
+ 
+     @Override
+@@ -57,7 +74,7 @@ public final class MetallumMixinConfigPlugin implements IMixinConfigPlugin {
+             return true;
+         }
+         if (mixinClassName.contains(".mixin.sodium.")) {
+-            return FabricLoader.getInstance().isModLoaded("sodium");
++            return isModLoaded("sodium");
+         }
+         if (mixinClassName.contains(".mixin.iris.")) {
+             // Iris integration only makes sense when Iris is present. The
+@@ -65,7 +82,7 @@ public final class MetallumMixinConfigPlugin implements IMixinConfigPlugin {
+             // are packaged separately and the actual Metal-active gating is
+             // enforced at runtime by MetalActive (RenderSystem device backend
+             // name), so the mixins are no-ops whenever Metal is not in use.
+-            return FabricLoader.getInstance().isModLoaded("iris");
++            return isModLoaded("iris");
+         }
+         return PREFERRED_GRAPHICS_API_MIXIN.equals(mixinClassName) || this.isDefaultGraphicsApi;
+     }
+@@ -88,7 +105,7 @@ public final class MetallumMixinConfigPlugin implements IMixinConfigPlugin {
+     }
+ 
+     private static boolean isDefaultGraphicsApiSelected() {
+-        Path optionsFile = FabricLoader.getInstance().getGameDir().resolve("options.txt");
++        Path optionsFile = FMLLoader.getCurrent().getGameDir().resolve("options.txt");
+         try {
+             for (String line : Files.readAllLines(optionsFile)) {
+                 int separator = line.indexOf(':');
+diff --git a/src/main/java/com/metallum/mixin/iris/GLDebugMixin.java b/src/main/java/com/metallum/mixin/iris/GLDebugMixin.java
+index 340357cf39af291db633bf25c296a1d710c87f4e..49f673660ad1b9019ac6788f33db629f8c5bc0c4 100644
+--- a/src/main/java/com/metallum/mixin/iris/GLDebugMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/GLDebugMixin.java
+@@ -1,8 +1,6 @@
+ package com.metallum.mixin.iris;
+ 
+ import com.metallum.client.metal.render.MetalActive;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.gl.GLDebug;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+@@ -32,7 +30,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+  * 的同名实例方法在独立内部类中，本 mixin 仅 target {@code GLDebug} 外层类，
+  * 不会误伤它们。
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(GLDebug.class)
+ public class GLDebugMixin {
+     @Inject(method = "nameObject", at = @At("HEAD"), cancellable = true, remap = false)
+diff --git a/src/main/java/com/metallum/mixin/iris/GlStateManagerMixin.java b/src/main/java/com/metallum/mixin/iris/GlStateManagerMixin.java
+index ebc9e44d8f5dee59706c8615077ee22f0c14d151..0c69fb17af464719857590e45022b00dca7900c2 100644
+--- a/src/main/java/com/metallum/mixin/iris/GlStateManagerMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/GlStateManagerMixin.java
+@@ -2,8 +2,6 @@ package com.metallum.mixin.iris;
+ 
+ import com.metallum.client.metal.render.MetalActive;
+ import com.mojang.blaze3d.opengl.GlStateManager;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+@@ -53,7 +51,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+  * 不接受协变（{@code String} 是 {@code CharSequence} 子类但编译通过不代表运行时通过），
+  * 故 {@code _glGetUniformLocation} 用 {@code CharSequence} 而非 {@code String}。
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(GlStateManager.class)
+ public class GlStateManagerMixin {
+     private static final int GL_VENDOR = 7936;
+diff --git a/src/main/java/com/metallum/mixin/iris/HorizonRendererMixin.java b/src/main/java/com/metallum/mixin/iris/HorizonRendererMixin.java
+index 1867a3701cbc08b1b8f863ff92db0d5353cc1959..9739f5f084535e3558047f7dfc0f89a8587d577c 100644
+--- a/src/main/java/com/metallum/mixin/iris/HorizonRendererMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/HorizonRendererMixin.java
+@@ -2,8 +2,6 @@ package com.metallum.mixin.iris;
+ 
+ import com.metallum.client.metal.render.IrisMetalWorldBridge;
+ import com.metallum.client.metal.render.MetalProbeReport;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.pathways.HorizonRenderer;
+ import net.irisshaders.iris.pipeline.programs.ShaderKey;
+ import org.joml.Matrix4fc;
+@@ -27,7 +25,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+  * pass. With the world pass disabled, {@code armForDraw} returns {@code false}
+  * and the cone stays on the vanilla SKY pipeline.
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(value = HorizonRenderer.class, remap = false)
+ public abstract class HorizonRendererMixin {
+     private static final String CREATE_RENDER_PASS =
+diff --git a/src/main/java/com/metallum/mixin/iris/IrisRenderSystemMixin.java b/src/main/java/com/metallum/mixin/iris/IrisRenderSystemMixin.java
+index 3de640cdb11871a43c67aa6d7b4588451c5e2164..58783f9e93b3a68352b4ac9eba42aee0f7a1f0f9 100644
+--- a/src/main/java/com/metallum/mixin/iris/IrisRenderSystemMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/IrisRenderSystemMixin.java
+@@ -1,8 +1,6 @@
+ package com.metallum.mixin.iris;
+ 
+ import com.metallum.client.metal.render.MetalActive;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.gl.IrisRenderSystem;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+@@ -50,7 +48,6 @@ import java.nio.IntBuffer;
+  * 调用不受影响。{@code program/shader <= 0} 在合法 GL 路径下本就不会被合法
+  * 查询（0 是哨兵），故守卫对非 Metal 零副作用。
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(IrisRenderSystem.class)
+ public class IrisRenderSystemMixin {
+     @Inject(method = "initRenderer", at = @At("HEAD"), cancellable = true, remap = false)
+diff --git a/src/main/java/com/metallum/mixin/iris/MetalIrisClearMixin.java b/src/main/java/com/metallum/mixin/iris/MetalIrisClearMixin.java
+index bbdf7b8eb002f4d34b5e9d65bf80f91da563873e..dcc3fb88f8d880dd58319770acf8bcd44615bb9d 100644
+--- a/src/main/java/com/metallum/mixin/iris/MetalIrisClearMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/MetalIrisClearMixin.java
+@@ -4,8 +4,6 @@ import com.metallum.client.metal.render.IrisMetalWorldBridge;
+ import com.metallum.client.metal.render.MetalActive;
+ import com.metallum.client.metal.render.MetalIrisProgram;
+ import com.metallum.client.metal.render.MetalIrisProgramsToClear;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+@@ -34,7 +32,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+  * so this mixin targets it by fully-qualified name string
+  * ({@code targets = "..."}) rather than class literal.
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(targets = "com.metallum.client.metal.render.MetalCommandEncoder")
+ public class MetalIrisClearMixin {
+     @Inject(method = "submitRenderPass", at = @At("HEAD"))
+diff --git a/src/main/java/com/metallum/mixin/iris/MetalIrisPipelineMixin.java b/src/main/java/com/metallum/mixin/iris/MetalIrisPipelineMixin.java
+index 4c3b349766a1aa867c0635eecba6724c43204cba..9bd8ef7bd1920380fb816fb982e6ed8c35b73204 100644
+--- a/src/main/java/com/metallum/mixin/iris/MetalIrisPipelineMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/MetalIrisPipelineMixin.java
+@@ -1,8 +1,6 @@
+ package com.metallum.mixin.iris;
+ 
+ import com.mojang.blaze3d.pipeline.RenderPipeline;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+@@ -17,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+  * retained as a registered no-op so the mixin entry point stays stable for
+  * future milestones.</p>
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(targets = "com.metallum.client.metal.render.MetalRenderPass")
+ public class MetalIrisPipelineMixin {
+     @Inject(method = "setPipeline", at = @At("RETURN"))
+diff --git a/src/main/java/com/metallum/mixin/iris/PreparedRenderTypeMixin.java b/src/main/java/com/metallum/mixin/iris/PreparedRenderTypeMixin.java
+index ecc11e3403a5ec8426c25435e3a5ddbff6c270a7..f31a8e91f80a5123bd4f1c1635942bb6e60b9f1c 100644
+--- a/src/main/java/com/metallum/mixin/iris/PreparedRenderTypeMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/PreparedRenderTypeMixin.java
+@@ -4,8 +4,6 @@ import com.metallum.client.metal.render.IrisMetalWorldBridge;
+ import com.mojang.blaze3d.IndexType;
+ import com.mojang.blaze3d.buffers.GpuBuffer;
+ import com.mojang.blaze3d.pipeline.RenderPipeline;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.minecraft.client.renderer.rendertype.PreparedRenderType;
+ import org.spongepowered.asm.mixin.Final;
+ import org.spongepowered.asm.mixin.Mixin;
+@@ -30,7 +28,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+  * <p>Non-whitelisted pipelines (hand, text, particles, GUI, ...) clear the
+  * pending key, so their passes stay vanilla.
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(PreparedRenderType.class)
+ public abstract class PreparedRenderTypeMixin {
+     @Shadow
+diff --git a/src/main/java/com/metallum/mixin/iris/QuadParticleFeatureRendererMixin.java b/src/main/java/com/metallum/mixin/iris/QuadParticleFeatureRendererMixin.java
+index 99483fabf0d548b8a3bbfb22a68875f63ef39ecd..8762b181797e9fa5515f4f73f7ff19b4f624a491 100644
+--- a/src/main/java/com/metallum/mixin/iris/QuadParticleFeatureRendererMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/QuadParticleFeatureRendererMixin.java
+@@ -1,8 +1,6 @@
+ package com.metallum.mixin.iris;
+ 
+ import com.metallum.client.metal.render.IrisMetalWorldBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.pipeline.programs.ShaderKey;
+ import net.minecraft.client.renderer.feature.FeatureFrameContext;
+ import net.minecraft.client.renderer.feature.QuadParticleFeatureRenderer;
+@@ -25,7 +23,6 @@ import java.util.List;
+  * {@code MetalCommandEncoder.createRenderPass} then rewrites exactly this
+  * pass.
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(QuadParticleFeatureRenderer.class)
+ public abstract class QuadParticleFeatureRendererMixin {
+     @Inject(
+diff --git a/src/main/java/com/metallum/mixin/iris/ShaderCreatorMixin.java b/src/main/java/com/metallum/mixin/iris/ShaderCreatorMixin.java
+index 908f661a272fe8318aab664237366682e94425b1..e0a99c1dcaf532ee003e5da5cdf0fc58d643a8f3 100644
+--- a/src/main/java/com/metallum/mixin/iris/ShaderCreatorMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/ShaderCreatorMixin.java
+@@ -8,8 +8,6 @@ import com.metallum.client.metal.render.MetalIrisProgramRegistry;
+ import net.irisshaders.iris.gl.shader.ShaderCompileException;
+ import net.irisshaders.iris.pipeline.programs.PartialShader;
+ import net.irisshaders.iris.pipeline.programs.ShaderCreator;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import com.mojang.blaze3d.vertex.VertexFormat;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+@@ -70,7 +68,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+  * <p>When Metal is <em>not</em> active the mixin is a complete no-op and Iris's
+  * GL path is untouched.
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(ShaderCreator.class)
+ public class ShaderCreatorMixin {
+     @Inject(method = "link", at = @At("HEAD"), cancellable = true, remap = false)
+diff --git a/src/main/java/com/metallum/mixin/iris/ShaderMapMixin.java b/src/main/java/com/metallum/mixin/iris/ShaderMapMixin.java
+index d34da39c1281e25cbb8a536548d1b22f658cffe7..45c0c19064dc6b0bfb785986a98493ee8222cc40 100644
+--- a/src/main/java/com/metallum/mixin/iris/ShaderMapMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/ShaderMapMixin.java
+@@ -1,8 +1,6 @@
+ package com.metallum.mixin.iris;
+ 
+ import com.metallum.client.metal.render.MetalActive;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.pipeline.programs.ShaderKey;
+ import net.irisshaders.iris.pipeline.programs.ShaderMap;
+ import net.irisshaders.iris.pipeline.programs.ShaderSupplier;
+@@ -40,7 +38,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+  * 的 {@code IrisRenderSystemMixin}/{@code GlStateManagerMixin}/{@code GLDebugMixin}
+  * 分别守卫。
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(ShaderMap.class)
+ public class ShaderMapMixin {
+     @Inject(method = "checkLinkingState", at = @At("HEAD"), cancellable = true, remap = false)
+diff --git a/src/main/java/com/metallum/mixin/iris/SkyRendererMixin.java b/src/main/java/com/metallum/mixin/iris/SkyRendererMixin.java
+index aab8b20aa0f26941951be51eb0f6f769eb0bbaac..72d20ea3385b33b9fe5062c9f80245ad9ca43acd 100644
+--- a/src/main/java/com/metallum/mixin/iris/SkyRendererMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/SkyRendererMixin.java
+@@ -2,8 +2,6 @@ package com.metallum.mixin.iris;
+ 
+ import com.metallum.client.metal.render.IrisMetalWorldBridge;
+ import com.mojang.blaze3d.vertex.PoseStack;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.pipeline.programs.ShaderKey;
+ import net.minecraft.client.renderer.SkyRenderer;
+ import net.minecraft.world.level.MoonPhase;
+@@ -23,7 +21,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+  * rewrites exactly this pass. Vanilla sky rendering is redirected, not
+  * cancelled, matching upstream Iris.
+  */
+-@Environment(EnvType.CLIENT)
+ @Mixin(SkyRenderer.class)
+ public abstract class SkyRendererMixin {
+     private static final String CREATE_RENDER_PASS =
+diff --git a/src/main/java/com/metallum/mixin/iris/WeatherEffectRendererMixin.java b/src/main/java/com/metallum/mixin/iris/WeatherEffectRendererMixin.java
+index 72ae9504f853bbc361c3038ec03d83d3d5e34122..804e255c5950a2d1b1615a155fcac7947ead03dd 100644
+--- a/src/main/java/com/metallum/mixin/iris/WeatherEffectRendererMixin.java
++++ b/src/main/java/com/metallum/mixin/iris/WeatherEffectRendererMixin.java
+@@ -1,12 +1,8 @@
+ package com.metallum.mixin.iris;
+ 
+ import com.metallum.client.metal.render.IrisMetalWorldBridge;
+-import net.fabricmc.api.EnvType;
+-import net.fabricmc.api.Environment;
+ import net.irisshaders.iris.pipeline.programs.ShaderKey;
+ import net.minecraft.client.renderer.WeatherEffectRenderer;
+-import net.minecraft.client.renderer.state.level.WeatherRenderState;
+-import net.minecraft.world.phys.Vec3;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+@@ -20,12 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+  * before the pass creation arms {@link ShaderKey#WEATHER}; both engine
+  * pipelines map to that key in {@code MetalIrisPipelines}.
+  */
+-@Environment(EnvType.CLIENT)
++// NeoForge: vanilla's render(Vec3, WeatherRenderState) is patched into a thin
++// delegate; the pass is created in the 3-arg overload that adds a nullable
++// LevelRenderState (custom dimension weather hook).
+ @Mixin(WeatherEffectRenderer.class)
+ public abstract class WeatherEffectRendererMixin {
+     @Inject(
+             method = "render(Lnet/minecraft/world/phys/Vec3;"
+-                    + "Lnet/minecraft/client/renderer/state/level/WeatherRenderState;)V",
++                    + "Lnet/minecraft/client/renderer/state/level/WeatherRenderState;"
++                    + "Lnet/minecraft/client/renderer/state/level/LevelRenderState;)V",
+             at = @At(
+                     value = "INVOKE",
+                     target = "Lcom/mojang/blaze3d/systems/CommandEncoder;createRenderPass("
+@@ -38,11 +37,7 @@ public abstract class WeatherEffectRendererMixin {
+                     shift = At.Shift.BEFORE
+             )
+     )
+-    private void metallum$armWeatherOverride(
+-            final Vec3 cameraPos,
+-            final WeatherRenderState renderState,
+-            final CallbackInfo ci
+-    ) {
++    private void metallum$armWeatherOverride(final CallbackInfo ci) {
+         IrisMetalWorldBridge.armForDraw(ShaderKey.WEATHER);
+     }
+ }
+diff --git a/src/main/resources/META-INF/accesstransformer.cfg b/src/main/resources/META-INF/accesstransformer.cfg
+new file mode 100644
+index 0000000000000000000000000000000000000000..9d74ca20efe157df4577c5a19aac3a31d93d1a3f
+--- /dev/null
++++ b/src/main/resources/META-INF/accesstransformer.cfg
+@@ -0,0 +1,10 @@
++# NeoForge translation of the Fabric metallum.accesswidener (one line per AW entry).
++# AW "accessible class" -> AT "public <class>"; AW "accessible field" -> AT "public <class> <field>".
++public com.mojang.blaze3d.vulkan.glsl.SpvUniformBuffer
++public com.mojang.blaze3d.vulkan.glsl.SpvSampler
++public com.mojang.blaze3d.vulkan.glsl.SpvVariable
++# GlRenderPass + nested TextureViewAndSampler (MetalIrisProgram implements Iris's IrisProgram).
++public com.mojang.blaze3d.opengl.GlRenderPass
++public com.mojang.blaze3d.opengl.GlRenderPass$TextureViewAndSampler
++# BlockEntityRenderState.blockState (light-emitting block-entity shadow filter).
++public net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState blockState
+diff --git a/src/main/resources/META-INF/neoforge.mods.toml b/src/main/resources/META-INF/neoforge.mods.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..c977fadb75d203008c24b2e6a94835b4226a582e
+--- /dev/null
++++ b/src/main/resources/META-INF/neoforge.mods.toml
+@@ -0,0 +1,48 @@
++modLoader = "javafml"
++loaderVersion = "[1,)"
++license = "MIT"
++issueTrackerURL = "https://github.com/PigeonCoders/MetalUniversal-Iris/issues"
++
++[[mods]]
++modId = "metallum"
++version = "${version}"
++displayName = "MetalUniversal"
++logoFile = "assets/metallum/icon.png"
++authors = "kokodio, EternityQwQ, yitenchen123"
++description = '''
++PoC Metal backend for Minecraft on iOS and macOS (NeoForge port, Cofre build).
++'''
++
++[[mixins]]
++config = "metallum.mixins.json"
++
++[[accessTransformers]]
++file = "META-INF/accesstransformer.cfg"
++
++[[dependencies.metallum]]
++modId = "neoforge"
++type = "required"
++versionRange = "[26.2,26.3)"
++ordering = "NONE"
++side = "BOTH"
++
++[[dependencies.metallum]]
++modId = "minecraft"
++type = "required"
++versionRange = "[26.2,26.3)"
++ordering = "NONE"
++side = "BOTH"
++
++[[dependencies.metallum]]
++modId = "sodium"
++type = "optional"
++versionRange = "[0.9.1,)"
++ordering = "NONE"
++side = "CLIENT"
++
++[[dependencies.metallum]]
++modId = "iris"
++type = "optional"
++versionRange = "[1.11.2,)"
++ordering = "NONE"
++side = "CLIENT"
+diff --git a/src/main/resources/fabric.mod.json b/src/main/resources/fabric.mod.json
+deleted file mode 100644
+index 7474ca5a3736a6e07d2443e4debecc1f172fc049..0000000000000000000000000000000000000000
+--- a/src/main/resources/fabric.mod.json
++++ /dev/null
+@@ -1,39 +0,0 @@
+-{
+-  "schemaVersion": 1,
+-  "id": "metallum",
+-  "version": "${version}",
+-  "name": "MetalUniversal",
+-  "description": "This is a PoC Metal backend for Minecraft on iOS and macOS.",
+-  "authors": [
+-    "kokodio",
+-    "EternityQwQ",
+-    "yitenchen123"
+-  ],
+-  "contact": {
+-    "homepage": "https://github.com/EternityQwQ/metallum",
+-    "sources": "https://github.com/EternityQwQ/metallum"
+-  },
+-  "license": "MIT",
+-  "accessWidener": "metallum.accesswidener",
+-  "icon": "assets/metallum/icon.png",
+-  "environment": "*",
+-  "entrypoints": {
+-    "preLaunch": [
+-      "com.metallum.Metallum"
+-    ],
+-    "main": [
+-      "com.metallum.Metallum"
+-    ]
+-  },
+-  "mixins": [
+-    "metallum.mixins.json"
+-  ],
+-  "depends": {
+-    "fabricloader": ">=0.19.2",
+-    "minecraft": "~26.2-",
+-    "java": ">=25"
+-  },
+-  "recommends": {
+-    "iris": "*"
+-  }
+-}
+diff --git a/src/main/resources/metallum.accesswidener b/src/main/resources/metallum.accesswidener
+deleted file mode 100644
+index b0b89d0ff8bfaded5e60400c4ba0a9285a048d01..0000000000000000000000000000000000000000
+--- a/src/main/resources/metallum.accesswidener
++++ /dev/null
+@@ -1,23 +0,0 @@
+-accessWidener v1 official
+-
+-accessible class com/mojang/blaze3d/vulkan/glsl/SpvUniformBuffer
+-accessible class com/mojang/blaze3d/vulkan/glsl/SpvSampler
+-accessible class com/mojang/blaze3d/vulkan/glsl/SpvVariable
+-
+-# Makes blaze3d's package-private GlRenderPass (and its nested
+-# TextureViewAndSampler record) accessible to MetalUniversal's non-mixin code.
+-# MetalIrisProgram implements Iris's IrisProgram interface whose
+-# iris$setupState signature references GlRenderPass.TextureViewAndSampler;
+-# referencing that nested type from outside com.mojang.blaze3d.opengl requires
+-# BOTH the outer class GlRenderPass and the nested record to be accessible.
+-# (Iris has its own equivalent entries in iris.accesswidener, but each mod's
+-# accesswidener applies only to its own compile classpath, so MetalUniversal
+-# needs its own.)
+-accessible class com/mojang/blaze3d/opengl/GlRenderPass
+-accessible class com/mojang/blaze3d/opengl/GlRenderPass$TextureViewAndSampler
+-
+-# M6.3: upstream Iris exposes BlockEntityRenderState.blockState through its
+-# own accesswidener (needed by ShadowRenderer's lights-only filter). Each
+-# mod's accesswidener applies only to its own compile classpath, so
+-# MetalUniversal needs its own entry to filter light-emitting block entities.
+-accessible field net/minecraft/client/renderer/blockentity/state/BlockEntityRenderState blockState Lnet/minecraft/world/level/block/state/BlockState;
+diff --git a/tools/neoforge/MixinTargetCheck.java b/tools/neoforge/MixinTargetCheck.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..ea36d6bfe2fd0fc4de4e055187500fa128e1461c
+--- /dev/null
++++ b/tools/neoforge/MixinTargetCheck.java
+@@ -0,0 +1,154 @@
++import org.objectweb.asm.ClassReader;
++import org.objectweb.asm.Type;
++import org.objectweb.asm.tree.*;
++
++import java.io.InputStream;
++import java.nio.file.*;
++import java.util.*;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipFile;
++
++/**
++ * Offline mixin target check: for every mixin listed in metallum.mixins.json in
++ * the mod jar, resolve its target class(es) in the given jars, then check each
++ * @Inject/@Redirect/@ModifyArg/... method selector and @At(INVOKE/FIELD) target
++ * exists (counting matches against require/defaultRequire), plus @Shadow members.
++ *
++ * Usage: java -cp asm.jar:asm-tree.jar MixinTargetCheck.java <mod.jar> <lookup.jar>...
++ */
++public class MixinTargetCheck {
++    static final List<ZipFile> LOOKUP = new ArrayList<>();
++    static ZipFile MOD;
++    static int failures, checks;
++
++    public static void main(String[] args) throws Exception {
++        MOD = new ZipFile(args[0]);
++        LOOKUP.add(MOD);
++        for (int i = 1; i < args.length; i++) LOOKUP.add(new ZipFile(args[i]));
++        String json = new String(MOD.getInputStream(MOD.getEntry("metallum.mixins.json")).readAllBytes());
++        String pkg = json.replaceAll("(?s).*\"package\"\\s*:\\s*\"([^\"]+)\".*", "$1");
++        int defaultRequire = json.contains("\"defaultRequire\": 1") ? 1 : 0;
++        List<String> mixins = new ArrayList<>();
++        var m = java.util.regex.Pattern.compile("\"([a-z]+\\.[A-Za-z0-9_]+Mixin)\"").matcher(json);
++        while (m.find()) mixins.add(pkg + "." + m.group(1));
++        System.out.println("mixins listed: " + mixins.size() + " (defaultRequire=" + defaultRequire + ")");
++        for (String mixin : mixins) checkMixin(mixin, defaultRequire);
++        System.out.println("checks=" + checks + " failures=" + failures);
++        System.exit(failures == 0 ? 0 : 1);
++    }
++
++    static ClassNode load(String internal) throws Exception {
++        for (ZipFile z : LOOKUP) {
++            ZipEntry e = z.getEntry(internal + ".class");
++            if (e != null) try (InputStream in = z.getInputStream(e)) {
++                ClassNode cn = new ClassNode();
++                new ClassReader(in).accept(cn, 0);
++                return cn;
++            }
++        }
++        return null;
++    }
++
++    static Map<String, Object> values(AnnotationNode a) {
++        Map<String, Object> map = new LinkedHashMap<>();
++        if (a.values != null) for (int i = 0; i < a.values.size(); i += 2) map.put((String) a.values.get(i), a.values.get(i + 1));
++        return map;
++    }
++
++    static List<AnnotationNode> anns(List<AnnotationNode> a, List<AnnotationNode> b) {
++        List<AnnotationNode> r = new ArrayList<>();
++        if (a != null) r.addAll(a);
++        if (b != null) r.addAll(b);
++        return r;
++    }
++
++    static void fail(String msg) { failures++; System.out.println("  FAIL " + msg); }
++
++    static void checkMixin(String mixin, int defaultRequire) throws Exception {
++        ClassNode mn = load(mixin.replace('.', '/'));
++        if (mn == null) { fail(mixin + ": mixin class missing from jar"); return; }
++        List<String> targets = new ArrayList<>();
++        for (AnnotationNode a : anns(mn.visibleAnnotations, mn.invisibleAnnotations)) {
++            if (!a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")) continue;
++            Map<String, Object> v = values(a);
++            if (v.get("value") instanceof List<?> l) for (Object t : l) targets.add(((Type) t).getInternalName());
++            if (v.get("targets") instanceof List<?> l) for (Object t : l) targets.add(((String) t).replace('.', '/'));
++        }
++        System.out.println(mixin.substring(mixin.lastIndexOf('.', mixin.lastIndexOf('.') - 1) + 1) + " -> " + targets);
++        for (String t : targets) {
++            ClassNode tn = load(t);
++            checks++;
++            if (tn == null) { fail("target class not found: " + t); continue; }
++            for (MethodNode mm : mn.methods) {
++                for (AnnotationNode a : anns(mm.visibleAnnotations, mm.invisibleAnnotations)) {
++                    String d = a.desc;
++                    if (d.equals("Lorg/spongepowered/asm/mixin/Shadow;")) {
++                        checks++;
++                        boolean ok = tn.methods.stream().anyMatch(x -> x.name.equals(mm.name) && x.desc.equals(mm.desc));
++                        if (!ok) fail("@Shadow method " + mm.name + mm.desc + " missing in " + t);
++                        continue;
++                    }
++                    if (!d.startsWith("Lorg/spongepowered/asm/mixin/injection/") && !d.startsWith("Lcom/llamalad7/mixinextras/injector/")) continue;
++                    Map<String, Object> v = values(a);
++                    if (!(v.get("method") instanceof List<?> sels)) continue;
++                    int require = v.get("require") instanceof Integer r ? r : defaultRequire;
++                    List<AnnotationNode> ats = new ArrayList<>();
++                    if (v.get("at") instanceof AnnotationNode at) ats.add(at);
++                    if (v.get("at") instanceof List<?> l) for (Object o : l) ats.add((AnnotationNode) o);
++                    int total = 0;
++                    for (Object so : sels) {
++                        String sel = (String) so;
++                        String name = sel.contains("(") ? sel.substring(0, sel.indexOf('(')) : sel;
++                        String desc = sel.contains("(") ? sel.substring(sel.indexOf('(')) : null;
++                        List<MethodNode> hits = tn.methods.stream().filter(x -> x.name.equals(name) && (desc == null || x.desc.equals(desc))).toList();
++                        checks++;
++                        if (hits.isEmpty()) { if (require > 0) fail(shortName(a) + " method " + sel + " not in " + t); else System.out.println("  (optional, absent) " + sel); continue; }
++                        for (MethodNode h : hits) for (AnnotationNode at : ats) total += countAt(at, h);
++                    }
++                    String atDesc = ats.isEmpty() ? "" : String.valueOf(values(ats.get(0)).get("value")) + " " + Objects.toString(values(ats.get(0)).get("target"), "");
++                    if (total < require) fail(shortName(a) + " " + sels + " @At(" + atDesc + ") matched " + total + " < require " + require + " in " + t);
++                    else System.out.println("  ok " + shortName(a) + " " + sels + " @At(" + atDesc.trim() + ") x" + total);
++                }
++            }
++        }
++        for (FieldNode f : mn.fields) for (AnnotationNode a : anns(f.visibleAnnotations, f.invisibleAnnotations)) {
++            if (!a.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;")) continue;
++            for (String t : targets) {
++                ClassNode tn = load(t);
++                checks++;
++                if (tn == null || tn.fields.stream().noneMatch(x -> x.name.equals(f.name) && x.desc.equals(f.desc))) fail("@Shadow field " + f.name + " missing in " + t);
++                else System.out.println("  ok @Shadow " + f.name);
++            }
++        }
++    }
++
++    static String shortName(AnnotationNode a) { return "@" + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1); }
++
++    static int countAt(AnnotationNode at, MethodNode h) {
++        Map<String, Object> v = values(at);
++        String kind = (String) v.get("value");
++        String target = (String) v.get("target");
++        switch (kind) {
++            case "HEAD": return 1;
++            case "RETURN": {
++                int n = 0;
++                for (AbstractInsnNode i : h.instructions) if (i.getOpcode() >= 172 && i.getOpcode() <= 177) n++;
++                return n;
++            }
++            case "TAIL": return 1;
++            case "INVOKE": {
++                int n = 0;
++                for (AbstractInsnNode i : h.instructions) if (i instanceof MethodInsnNode mi && target.equals("L" + mi.owner + ";" + mi.name + mi.desc)) n++;
++                return n;
++            }
++            case "FIELD": {
++                int n = 0;
++                for (AbstractInsnNode i : h.instructions) if (i instanceof FieldInsnNode fi && target.equals("L" + fi.owner + ";" + fi.name + ":" + fi.desc)) n++;
++                return n;
++            }
++            default:
++                System.out.println("  (unchecked @At " + kind + ")");
++                return 1;
++        }
++    }
++}
