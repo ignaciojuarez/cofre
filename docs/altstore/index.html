@@ -1,0 +1,203 @@
+<!doctype html>
+<!-- ignaciojuarez.github.io/cofre/altstore: install Cofre.ipa with AltStore Classic. Facts: site/FACTS.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Cofre · Install with AltStore</title>
+<meta name="description" content="Install Cofre, the Minecraft: Java Edition launcher for iPhone and iPad, with AltStore in 5 visual steps. Works with a free Apple ID.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f0d17">
+<link rel="icon" type="image/png" href="../assets/cofre-icon.png">
+<link rel="preload" href="../fonts/PixelifySans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../styles.css">
+<script src="../app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#steps">Skip to the steps</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+<symbol id="i-check" viewBox="0 0 8 8"><path d="M6 1h2v1h-2zM5 2h2v1h-2zM0 3h2v1h-2zM4 3h2v1h-2zM1 4h4v1h-4zM2 5h2v1h-2z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 8 8"><path d="M2 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM4 4h2v1h-2zM7 4h1v1h-1zM0 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM2 7h4v1h-4z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 8 8"><path d="M4 0h3v1h-3zM3 1h3v1h-3zM2 2h3v1h-3zM1 3h6v1h-6zM3 4h3v1h-3zM2 5h3v1h-3zM1 6h2v1h-2z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 8 8"><path d="M4 1h1v1h-1zM4 2h2v1h-2zM0 3h7v1h-7zM4 4h2v1h-2zM4 5h1v1h-1z"/></symbol>
+<symbol id="i-down" viewBox="0 0 8 8"><path d="M3 0h2v1h-2zM3 1h2v1h-2zM3 2h2v1h-2zM1 3h6v1h-6zM2 4h4v1h-4zM3 5h2v1h-2zM0 7h8v1h-8z"/></symbol>
+<symbol id="i-mac" viewBox="0 0 8 8"><path d="M0 0h8v1h-8zM0 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM7 3h1v1h-1zM0 4h8v1h-8zM3 5h2v1h-2zM2 6h4v1h-4z"/></symbol>
+<symbol id="i-book" viewBox="0 0 8 8"><path d="M1 0h6v1h-6zM1 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM3 2h3v1h-3zM7 2h1v1h-1zM1 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM3 4h3v1h-3zM7 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h6v1h-6z"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 8 8"><path d="M2 0h4v1h-4zM1 1h1v1h-1zM6 1h1v1h-1zM0 2h1v1h-1zM3 2h2v1h-2zM7 2h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM3 5h2v1h-2zM3 6h2v1h-2z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 8 8"><path d="M3 1h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 8 8"><path d="M2 0h4v1h-4zM7 0h1v1h-1zM1 1h1v1h-1zM6 1h2v1h-2zM0 2h1v1h-1zM5 2h3v1h-3zM0 3h1v1h-1zM7 4h1v1h-1zM0 5h3v1h-3zM7 5h1v1h-1zM0 6h2v1h-2zM6 6h1v1h-1zM0 7h1v1h-1zM2 7h4v1h-4z"/></symbol>
+<symbol id="i-apps" viewBox="0 0 8 8"><path d="M0 0h3v3h-3zM5 0h3v3h-3zM0 5h3v3h-3zM5 5h3v1h-3zM5 6h1v1h-1zM7 6h1v1h-1zM5 7h3v1h-3z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="../"><img src="../assets/cofre-icon.png" width="28" height="28" alt=""> Cofre</a>
+    <nav aria-label="Site">
+      <a href="#steps">Steps</a>
+      <a href="../">Full guide</a>
+      <a data-link="source" href="#source">Source</a>
+    </nav>
+  </div>
+</header>
+
+<noscript><p class="noscript wrap">The download button needs JavaScript. Turn it on, or use the links in the project's README.</p></noscript>
+
+<main id="top">
+
+<section class="hero hero-sub wrap" aria-labelledby="hero-title">
+  <img class="hero-icon" src="../assets/cofre-icon.png" width="96" height="96" alt="Cofre app icon: an amethyst pixel block">
+  <p class="label">Install guide · AltStore</p>
+  <h1 id="hero-title">Install with AltStore</h1>
+  <p class="pitch">Put Cofre on your iPhone with AltStore. A free Apple ID works.</p>
+  <ul class="stats" aria-label="At a glance">
+    <li class="block"><b>10</b><span class="label">Minutes</span></li>
+    <li class="block"><b>$0</b><span class="label">Apple ID</span></li>
+    <li class="block"><b>7d</b><span class="label">Auto refresh</span></li>
+  </ul>
+</section>
+
+<section id="steps" class="wrap section" aria-labelledby="steps-title">
+  <p class="label">Zero to installed</p>
+  <h2 id="steps-title">Five steps</h2>
+
+  <ol class="steps guide">
+
+    <li class="step block" id="step-1">
+      <div class="step-main">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">1</span>
+          <div class="step-title">
+            <p class="label">Step 1 · Mac or PC</p>
+            <h3>Get AltStore</h3>
+          </div>
+          <svg aria-hidden="true" class="ico ico-l step-ico"><use href="#i-mac"/></svg>
+        </div>
+        <p class="lead">Install <b>AltServer</b> on your computer, then use it to put <b>AltStore Classic</b> on your iPhone.</p>
+        <div class="step-actions">
+          <a class="btn btn-primary btn-l" href="https://altstore.io/"><svg aria-hidden="true" class="ico"><use href="#i-down"/></svg>Get AltStore</a>
+          <a class="btn" href="https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos"><svg aria-hidden="true" class="ico"><use href="#i-book"/></svg>Mac guide</a>
+          <a class="btn" href="https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows"><svg aria-hidden="true" class="ico"><use href="#i-book"/></svg>Windows guide</a>
+        </div>
+        <p class="fine note">In the EU? <b>AltStore PAL</b> only installs notarized apps, so use AltStore Classic for Cofre. <a href="https://faq.altstore.io/altstore-pal-v.-altstore-classic">PAL vs Classic</a></p>
+      </div>
+      <figure class="see">
+        <figcaption class="label">What you'll see</figcaption>
+        <div class="mock mac" role="img" aria-label="On the computer: the AltServer menu, with Install AltStore and your iPhone selected.">
+          <div class="mac-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="mock-pad">
+            <p class="mock-crumb">AltServer</p>
+            <div class="mock-row hi">Install AltStore <span>›</span></div>
+            <div class="mock-row sub">Your iPhone <span class="mock-key">Click</span></div>
+          </div>
+        </div>
+      </figure>
+    </li>
+
+    <li class="step block" id="step-2">
+      <div class="step-main">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">2</span>
+          <div class="step-title">
+            <p class="label">Step 2 · On your iPhone</p>
+            <h3>Download Cofre.ipa</h3>
+          </div>
+          <svg aria-hidden="true" class="ico ico-l step-ico"><use href="#i-down"/></svg>
+        </div>
+        <p class="lead">Tap the button. The file lands in <b>Files › Downloads</b>.</p>
+        <div class="step-actions">
+          <a class="btn btn-primary btn-l" data-link="ipa" href="#step-2"><svg aria-hidden="true" class="ico"><use href="#i-down"/></svg>Download Cofre.ipa</a>
+        </div>
+      </div>
+      <figure class="see">
+        <figcaption class="label">What you'll see</figcaption>
+        <div class="mock phone small" role="img" aria-label="The Files app, Downloads folder, with Cofre.ipa in it.">
+          <p class="mock-crumb">Files › Downloads</p>
+          <div class="mock-row hi"><span class="mock-file"><img src="../assets/cofre-icon.png" width="24" height="24" alt="">Cofre.ipa</span><span>IPA</span></div>
+        </div>
+      </figure>
+    </li>
+
+    <li class="step block" id="step-3">
+      <div class="step-main">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">3</span>
+          <div class="step-title">
+            <p class="label">Step 3 · In AltStore</p>
+            <h3>Install Cofre</h3>
+          </div>
+          <svg aria-hidden="true" class="ico ico-l step-ico"><use href="#i-plus"/></svg>
+        </div>
+        <p class="lead">Open <b>My Apps</b>, tap <b>+</b>, pick <b>Cofre.ipa</b>.</p>
+        <p class="fine note">Or in Files: touch and hold <b>Cofre.ipa</b> › <b>Share</b> › <b>AltStore</b>. Sign in with your Apple ID if AltStore asks.</p>
+      </div>
+      <figure class="see">
+        <figcaption class="label">What you'll see</figcaption>
+        <div class="mock phone small" role="img" aria-label="AltStore's My Apps tab: the plus button is highlighted, and Cofre appears in the list with 7 days left.">
+          <div class="mock-bar"><span class="mock-plus"><svg aria-hidden="true" class="ico"><use href="#i-plus"/></svg></span><p class="mock-crumb">My Apps</p></div>
+          <div class="mock-row dim">AltStore <span>7 days</span></div>
+          <div class="mock-row hi"><span class="mock-file"><img src="../assets/cofre-icon.png" width="24" height="24" alt="">Cofre</span><span>7 days</span></div>
+        </div>
+      </figure>
+    </li>
+
+    <li class="step block solo" id="step-4">
+      <div class="step-main">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">4</span>
+          <div class="step-title">
+            <p class="label">Step 4 · Every week</p>
+            <h3>Keep it fresh</h3>
+          </div>
+          <svg aria-hidden="true" class="ico ico-l step-ico"><use href="#i-refresh"/></svg>
+        </div>
+        <p class="lead">Free Apple ID apps expire. AltStore renews them for you.</p>
+        <ul class="tiles">
+          <li class="block tile"><svg aria-hidden="true" class="ico ico-l"><use href="#i-clock"/></svg><b>7 days</b><span>Then Cofre stops opening until refreshed.</span></li>
+          <li class="block tile"><svg aria-hidden="true" class="ico ico-l"><use href="#i-refresh"/></svg><b>Refresh</b><span>Automatic, or <b>My Apps › Refresh All</b>.</span></li>
+          <li class="block tile"><svg aria-hidden="true" class="ico ico-l"><use href="#i-wifi"/></svg><b>AltServer</b><span>Keep it running, on the same Wi-Fi.</span></li>
+          <li class="block tile"><svg aria-hidden="true" class="ico ico-l"><use href="#i-apps"/></svg><b>3 apps</b><span>Max at once, AltStore included.</span></li>
+        </ul>
+        <p class="fine note">Refreshing keeps your worlds. Free vs paid Apple ID: <a href="../#step-1">signing details</a>.</p>
+      </div>
+    </li>
+
+    <li class="step block solo" id="step-5">
+      <div class="step-main">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">5</span>
+          <div class="step-title">
+            <p class="label">Next · Once</p>
+            <h3>Turn on JIT</h3>
+          </div>
+          <svg aria-hidden="true" class="ico ico-l step-ico"><use href="#i-bolt"/></svg>
+        </div>
+        <p class="lead">Turn on Developer Mode, then connect to a Mac once with our Terminal command.</p>
+        <div class="step-actions">
+          <a class="btn btn-primary btn-l" href="../pair/"><svg aria-hidden="true" class="ico"><use href="#i-arrow"/></svg>Connect to a Mac</a>
+          <a class="btn" href="../#step-2"><svg aria-hidden="true" class="ico"><use href="#i-check"/></svg>Developer Mode</a>
+        </div>
+      </div>
+    </li>
+  </ol>
+
+  <p class="fine also">Using SideStore? Install the same Cofre.ipa from its My Apps tab.</p>
+</section>
+
+</main>
+
+<footer class="foot" id="source">
+  <div class="wrap">
+    <div class="foot-top">
+      <a class="brand" href="../"><img src="../assets/cofre-icon.png" width="28" height="28" alt=""> Cofre</a>
+      <a class="btn" data-link="source" href="#source"><svg aria-hidden="true" class="ico"><use href="#i-book"/></svg>Source code</a>
+    </div>
+    <p class="legal"><b>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</b> Minecraft is a trademark of Mojang AB. AltStore is a separate project, not affiliated with Cofre.</p>
+    <p class="credits">Cofre is <b>GPL-3.0</b>. Fonts: Pixelify Sans, Geist and Geist Mono (<a href="../fonts/OFL.txt">SIL OFL 1.1</a>). Pixel art is original.</p>
+  </div>
+</footer>
+</body>
+</html>
