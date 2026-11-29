@@ -17,6 +17,7 @@ pub enum PairEvent {
     WifiEnabled,
     Validated,
     Placed,
+    StikdebugPlaced,
     Warning { code: String, message: String },
     Error { code: String, message: String },
 }

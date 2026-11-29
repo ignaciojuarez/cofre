@@ -78,6 +78,11 @@ struct ContentStore {
     func list(_ kind: Kind) throws -> [String] { [] }
 }
 enum FMLConfig { static func disableEarlyWindow(in directory: URL) throws {} }
+// Built-in JIT path; the free-Apple-ID StikDebug path needs a device.
+@MainActor enum CofreJITHelper {
+    static let isNeeded = false
+    static func enable(pid: Int32, isEnabled: () -> Bool) async throws {}
+}
 @MainActor final class CofreJIT {
     static var result: CofreJITStatus = .enabled("debugger")
     static var enabled = false

@@ -26,8 +26,12 @@
                     case 1: DevModeStep(step: $step, next: next)
                     case 2: TrustStep(step: $step, next: next)
                     case 3: PairingStep(step: $step, next: next)
-                    case 4: VPNStep(step: $step, next: next)
-                    case 5: JITTestStep(step: $step, next: next)
+                    case 4:
+                        if store.setup.usesJITHelper { HelperVPNStep(step: $step, next: next) }
+                        else { VPNStep(step: $step, next: next) }
+                    case 5:
+                        if store.setup.usesJITHelper { HelperJITStep(step: $step, next: next) }
+                        else { JITTestStep(step: $step, next: next) }
                     case 6: AccountStep(step: $step, next: next)
                     default: ReadyStep()
                     }
@@ -194,17 +198,20 @@
                 Row(
                     "Works until", leading: { StatusMark(state: s == nil ? .unknown : .ready) },
                     trailing: { Meta(s.map { $0.expires.formatted(date: .abbreviated, time: .omitted) } ?? "—") })
-                Row(
-                    "Local VPN", leading: {
-                        StatusMark(state: s == nil ? .unknown : (s?.packetTunnel == true ? .ready : .blocked))
-                    },
-                    trailing: { Meta(s?.packetTunnel == true ? "Available" : "Missing") })
-                Row(
-                    "Built-in JIT", leading: {
-                        StatusMark(state: s == nil ? .unknown : (s?.builtInJIT == true ? .ready : .blocked))
-                    },
-                    trailing: { Meta(s?.builtInJIT == true ? "Available" : "Missing") })
+                if !store.setup.usesJITHelper {
+                    Row(
+                        "Local VPN", leading: {
+                            StatusMark(state: s == nil ? .unknown : (s?.packetTunnel == true ? .ready : .blocked))
+                        },
+                        trailing: { Meta(s?.packetTunnel == true ? "Available" : "Missing") })
+                    Row(
+                        "Built-in JIT", leading: {
+                            StatusMark(state: s == nil ? .unknown : (s?.builtInJIT == true ? .ready : .blocked))
+                        },
+                        trailing: { Meta(s?.builtInJIT == true ? "Available" : "Missing") })
+                }
             }
+            if store.setup.usesJITHelper { JITHelperApps() }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Asked to trust?").cofreFont(.rowTitle).foregroundStyle(Color.cofre.ink)
                 Text("Settings › General › VPN & Device Management › Trust").cofreFont(.code).foregroundStyle(
@@ -232,6 +239,9 @@
                 Banner("Key found", icon: .check, tone: .success)
                 if store.pairingFromFile { DeleteCopyNote() }
             } else {
+                if store.setup.usesJITHelper && !store.setup.jitHelperInstalled {
+                    Banner("Install StikDebug first. The Mac step gives it the key too.", icon: .key, tone: .warn)
+                }
                 PairingGuide()
             }
             if case .failed(let msg) = store.setup.pairing { Banner(msg, icon: .cross, tone: .danger) }
@@ -420,6 +430,100 @@
         }
     }
 
+    // MARK: Free Apple ID (S03, S05, S06)
+
+    /// Free Apple IDs can't sign Cofre's own VPN, so two free apps do the job: LocalDevVPN and StikDebug.
+    private struct JITHelperApps: View {
+        @Environment(CofreStore.self) private var store
+        @Environment(\.openURL) private var openURL
+        @Environment(\.scenePhase) private var scenePhase
+        var body: some View {
+            let s = store.setup
+            Banner("Free Apple ID: 2 free apps turn on JIT", icon: .bolt, tone: .warn)
+            ListSection(spacing: 4) {
+                Row(
+                    "StikDebug", subtitle: "Turns on JIT",
+                    leading: { StatusMark(state: s.jitHelperInstalled ? .ready : .unknown) },
+                    trailing: { Meta(s.jitHelperInstalled ? "Installed" : "Missing", tone: s.jitHelperInstalled ? .success : nil) })
+                Row(
+                    "LocalDevVPN", subtitle: "Local VPN · App Store",
+                    leading: { StatusMark(state: s.vpn.isReady ? .ready : .unknown) },
+                    trailing: { Meta(s.vpn.isReady ? "On" : "Not on yet", tone: s.vpn.isReady ? .success : nil) })
+            }
+            if !s.jitHelperInstalled { BlockButton("Get StikDebug") { openURL(CofreLinks.stikDebug) } }
+            if !s.vpn.isReady { BlockButton("Get LocalDevVPN") { openURL(CofreLinks.localDevVPN) } }
+            Text("Then run the Mac step. It gives both Cofre and StikDebug the key.").cofreFont(.secondary)
+                .foregroundStyle(Color.cofre.muted)
+                .onChange(of: scenePhase) { _, phase in
+                    // Back from the App Store or StikDebug: check again without a tap.
+                    if phase == .active { Task { await store.backend.recheckSetup() } }
+                }
+        }
+    }
+
+    private struct HelperVPNStep: View {
+        @Binding var step: Int
+        let next: () -> Void
+        @Environment(CofreStore.self) private var store
+        @Environment(\.openURL) private var openURL
+        @Environment(\.scenePhase) private var scenePhase
+        var body: some View {
+            let on = store.setup.vpn.isReady
+            StepHeader(
+                index: 4, glyph: .shield, title: "Turn on LocalDevVPN",
+                lede: "A free App Store app. It lets StikDebug reach this iPhone. Nothing leaves the phone.", step: $step)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await store.backend.recheckSetup() } }
+            }
+            ListSection(spacing: 4) {
+                Row("Get LocalDevVPN", leading: { RowIndex(1) })
+                Row("Open it and turn it on", leading: { RowIndex(2) })
+                Row("Come back to Cofre", leading: { RowIndex(3) })
+            }
+            Row("LocalDevVPN", trailing: { Badge(on ? "On" : "Off", tone: on ? .success : .neutral) })
+            if on {
+                BlockButton("Next", role: .primary, action: next).keyboardShortcut(.defaultAction)
+            } else {
+                BlockButton("Get LocalDevVPN", role: .primary) { openURL(CofreLinks.localDevVPN) }
+                BlockButton("It's on. Next", action: next)
+            }
+        }
+    }
+
+    private struct HelperJITStep: View {
+        @Binding var step: Int
+        let next: () -> Void
+        @Environment(CofreStore.self) private var store
+        @Environment(\.openURL) private var openURL
+        @Environment(\.scenePhase) private var scenePhase
+        var body: some View {
+            let s = store.setup
+            StepHeader(
+                index: 5, glyph: .bolt,
+                title: s.jit.isReady ? "JIT works" : s.jit.isFailed ? "JIT didn't turn on" : "Turn on JIT",
+                lede: "StikDebug turns on JIT each time you tap Play. When it's done, come back to Cofre.", step: $step)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await store.backend.recheckSetup() } }
+            }
+            if s.jit.isReady {
+                Banner("JIT works", icon: .bolt, tone: .success) { Badge("JIT", tone: .success) }
+                BlockButton("Next", role: .primary, action: next).keyboardShortcut(.defaultAction)
+            } else if !s.jitHelperInstalled {
+                Banner("StikDebug isn't installed", icon: .cross, tone: .danger)
+                BlockButton("Get StikDebug", role: .primary) { openURL(CofreLinks.stikDebug) }
+            } else {
+                if case .failed(let msg) = s.jit {
+                    Banner(msg, icon: .cross, tone: .danger)
+                    Text("Check LocalDevVPN is on. StikDebug says the key is missing? Run the Mac step again.")
+                        .cofreFont(.secondary).foregroundStyle(Color.cofre.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                BlockButton("Test JIT", role: .primary, isLoading: store.jitTesting) { Task { await store.testJIT() } }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+    }
+
     // MARK: S07 Account
 
     private struct AccountStep: View {
@@ -458,7 +562,8 @@
                     Badge("Ready · \(store.setup.readyCount)/6 checks", tone: .success, big: true).padding(12)
                 }
             Text("You're set.").cofreFont(.display).foregroundStyle(Color.cofre.ink).accessibilityAddTraits(.isHeader)
-            Text("Tap Play. JIT runs by itself.").cofreFont(.body).foregroundStyle(Color.cofre.muted)
+            Text(store.setup.usesJITHelper ? "Tap Play. StikDebug turns on JIT, then come back." : "Tap Play. JIT runs by itself.")
+                .cofreFont(.body).foregroundStyle(Color.cofre.muted)
             ListSection(spacing: 4) {
                 Row(
                     "Developer Mode", leading: { PixelIcon(.check, size: 14) }, trailing: { Meta("On", tone: .success) }

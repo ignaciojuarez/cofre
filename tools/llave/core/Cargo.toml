@@ -12,7 +12,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 plist = "1.8"
 plist-macro = "0.1.6"
-idevice = { version = "0.1.68", features = ["usbmuxd", "remote_pairing", "house_arrest", "afc", "pair"] }
+idevice = { version = "0.1.68", features = ["usbmuxd", "remote_pairing", "house_arrest", "afc", "pair", "installation_proxy"] }
 uuid = { version = "1", features = ["v4"] }
 
 [profile.release]

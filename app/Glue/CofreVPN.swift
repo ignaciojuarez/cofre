@@ -21,6 +21,7 @@ enum CofreVPN {
 
     /// Starts an existing, user-approved configuration without prompting.
     static func startIfInstalled() async {
+        guard !CofreJITHelper.isForced else { return }
         guard ProvisioningProfile.current?.hasPacketTunnel == true else {
             NSLog("[Cofre] tunnel unavailable: signer lacks Packet Tunnel entitlement")
             return

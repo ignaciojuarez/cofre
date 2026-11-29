@@ -13,6 +13,8 @@
     /// The six wizard checks (§4: one-to-one with `CofreBackendAdapter.SetupStatus`).
     public struct SetupState: Equatable, Sendable {
         public var devMode, trust, pairing, vpn, jit, account: CheckState
+        /// Free Apple ID: LocalDevVPN and StikDebug stand in for Cofre's own VPN and JIT. Not a check of its own.
+        public var usesJITHelper = false, jitHelperInstalled = false
         public init(
             devMode: CheckState = .unknown, trust: CheckState = .unknown, pairing: CheckState = .unknown,
             vpn: CheckState = .unknown, jit: CheckState = .unknown, account: CheckState = .unknown

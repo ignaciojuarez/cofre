@@ -9,6 +9,9 @@ const LINKS = {
   pairScript: "https://github.com/ignaciojuarez/cofre/releases/latest/download/pair.sh",
   pairingGuide: "https://github.com/ignaciojuarez/cofre/blob/main/PAIRING.md",
   source: "https://github.com/ignaciojuarez/cofre",
+  // Free Apple IDs: these two apps stand in for Cofre's own VPN and JIT (CofreLinks in CofreUI).
+  localDevVPN: "https://apps.apple.com/app/id6755608044",
+  stikDebug: "https://github.com/StikDebug/StikDebug",
 };
 
 const COMMAND = `curl -fsSL ${LINKS.pairScript} | sh`;

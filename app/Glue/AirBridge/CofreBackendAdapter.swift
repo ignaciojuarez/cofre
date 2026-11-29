@@ -99,6 +99,9 @@
         public func recheckSetup() async {
             let profile = ProvisioningProfile.current
             let externallyJIT = isJITEnabled
+            let helper = CofreJITHelper.isNeeded
+            setup.usesJITHelper = helper
+            setup.jitHelperInstalled = helper && CofreJITHelper.isInstalled
             // An external JIT service has already attached a debugger, so the local signing checks are satisfied for
             // this launch even when the re-signer cannot carry Cofre's own entitlements.
             setup.devMode = profile?.isDevelopment == true || externallyJIT ? .ready : .blocked
@@ -108,6 +111,8 @@
             await refreshVPNStatus()
             if externallyJIT {
                 setup.vpn = .ready
+            } else if helper {
+                setup.vpn = CofreJITHelper.isVPNOn ? .ready : .unknown
             } else if profile?.hasPacketTunnel != true {
                 setup.vpn = .blocked
             } else if await CofreVPN.isAllowed() {
@@ -120,6 +125,10 @@
             // The debugger attaches only at launch, so a passed JIT test stays ready until the pairing goes away.
             if externallyJIT {
                 setup.jit = .ready
+            } else if helper {
+                // StikDebug attaches at each Play; a passed test means the chain works while it stays installed.
+                let passed = UserDefaults.standard.bool(forKey: PreferenceKey.setupJIT.rawValue)
+                setup.jit = setup.jitHelperInstalled && passed ? .ready : (Self.failed(setup.jit) ? setup.jit : .unknown)
             } else if profile?.supportsBuiltInJIT != true {
                 UserDefaults.standard.removeObject(forKey: PreferenceKey.setupJIT.rawValue)
                 setup.jit = .blocked
@@ -133,6 +142,7 @@
             if accountReady { setup.account = .ready } else if setup.account.isReady { setup.account = .unknown }
             publishSetup()
         }
+        private static func failed(_ state: CheckState) -> Bool { if case .failed = state { true } else { false } }
         /// Settings › Privacy & Security › Developer Mode, else the Settings app.
         public func openDeveloperModeSettings() {
             let links = ["App-prefs:Privacy&path=DEVELOPER_MODE", "App-prefs:Privacy", "App-prefs:"]
@@ -349,7 +359,9 @@
                             minecraftVersion: instance.gameVersion) else { throw LaunchFailure.loaderMissing }
                         try await self.checkDiskBeforeLaunch(instance, root: store.root)
                         if !self.isJITEnabled {
-                            continuation.yield(LaunchProgress(stage: 1, of: 7, title: "JIT", detail: "Enabling JIT"))
+                            continuation.yield(LaunchProgress(
+                                stage: 1, of: 7, title: "JIT",
+                                detail: CofreJITHelper.isNeeded ? "Turning on JIT in StikDebug. Then come back." : "Enabling JIT"))
                             do { try await self.ensureJIT() }
                             catch is CancellationError { throw CancellationError() }
                             catch {
@@ -514,6 +526,15 @@
         /// Turns on JIT through the built-in VPN, as the game and the Forge/NeoForge installers need it.
         func ensureJIT() async throws {
             guard !isJITEnabled else { return }
+            if CofreJITHelper.isNeeded {
+                do { try await CofreJITHelper.enable(pid: getpid()) { self.isJITEnabled } }
+                catch is CancellationError { throw CancellationError() }
+                catch { throw CofreBackendError.jit(error.localizedDescription) }
+                UserDefaults.standard.set(true, forKey: PreferenceKey.setupJIT.rawValue)
+                setup.jit = .ready
+                publishSetup()
+                return
+            }
             let result = await CofreJIT.enable(pid: getpid(), pairingURL: { self.pairingURL })
             NSLog("[Cofre] JIT status=%@", String(describing: result))
             try Task.checkCancellation()
@@ -534,6 +555,21 @@
         public func testJIT() -> AsyncThrowingStream<JITStatusStep, Error> {
             AsyncThrowingStream { continuation in
                 Task { @MainActor in
+                    if CofreJITHelper.isNeeded {
+                        do {
+                            if !self.isJITEnabled { try await CofreJITHelper.enable(pid: getpid()) { self.isJITEnabled } }
+                        } catch {
+                            continuation.yield(JITStatusStep(kind: .debugger, state: .failed(error.localizedDescription)))
+                            continuation.finish(throwing: CofreBackendError.jit(error.localizedDescription))
+                            return
+                        }
+                        for kind in JITStatusStep.Kind.allCases { continuation.yield(JITStatusStep(kind: kind, state: .ready)) }
+                        UserDefaults.standard.set(true, forKey: PreferenceKey.setupJIT.rawValue)
+                        self.setup.jit = .ready
+                        self.publishSetup()
+                        continuation.finish()
+                        return
+                    }
                     let result = await CofreJIT.enable(pid: Int32(getpid()), pairingURL: { self.pairingURL })
                     NSLog("[Cofre] JIT status=%@", String(describing: result))
                     let (kind, message): (JITStep.Kind, String) =

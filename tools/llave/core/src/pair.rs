@@ -297,6 +297,15 @@ pub async fn run_pair(
         .map_err(|e| format!("Failed to serialize combined plist: {e}"))?;
 
     if place {
+        // Free Apple ID sideloaders append a suffix to bundle IDs, so look them up.
+        let installed = installed_bundle_ids(&provider).await;
+        let (cofre_id, stik_id) = match &installed {
+            Some(ids) => (
+                pick_bundle_id(ids, COFRE_ID).unwrap_or_else(|| COFRE_ID.to_string()),
+                pick_bundle_id(ids, STIKDEBUG_ID),
+            ),
+            None => (COFRE_ID.to_string(), Some(STIKDEBUG_ID.to_string())),
+        };
         let house = idevice::house_arrest::HouseArrestClient::connect(&provider)
             .await
             .map_err(|e| {
@@ -307,7 +316,7 @@ pub async fn run_pair(
                 .emit();
                 "Cofre is not installed or house_arrest is unavailable".to_string()
             })?;
-        let mut afc = match house.vend_container("com.ignacio.cofre").await {
+        let mut afc = match house.vend_container(cofre_id.clone()).await {
             Ok(a) => a,
             Err(_) => idevice::house_arrest::HouseArrestClient::connect(&provider)
                 .await
@@ -319,7 +328,7 @@ pub async fn run_pair(
                     .emit();
                     format!("Cofre placement failed: {e}")
                 })?
-                .vend_documents("com.ignacio.cofre")
+                .vend_documents(cofre_id)
                 .await
                 .map_err(|e| {
                     PairEvent::Error {
@@ -361,6 +370,20 @@ pub async fn run_pair(
             .emit();
             format!("Cofre placement failed: {e}")
         })?;
+        // Best effort: StikDebug imports Documents/pairingFile.plist on launch.
+        match stik_id {
+            Some(id) => match tokio::time::timeout(
+                Duration::from_secs(15),
+                place_in_documents(&provider, &id, &xml_bytes),
+            )
+            .await
+            {
+                Ok(Ok(())) => PairEvent::StikdebugPlaced.emit(),
+                Ok(Err(e)) => stikdebug_skipped(&format!("StikDebug placement failed: {e}")),
+                Err(_) => stikdebug_skipped("StikDebug placement timed out"),
+            },
+            None => stikdebug_skipped("StikDebug is not installed"),
+        }
         PairEvent::Placed.emit();
     }
 
@@ -390,6 +413,66 @@ pub async fn run_pair(
     })?;
 
     Ok(())
+}
+
+const COFRE_ID: &str = "com.ignacio.cofre";
+const STIKDEBUG_ID: &str = "com.stik.stikdebug";
+
+/// User app bundle IDs, sorted, or None when installation_proxy is unavailable.
+async fn installed_bundle_ids(provider: &dyn IdeviceProvider) -> Option<Vec<String>> {
+    let mut client = idevice::installation_proxy::InstallationProxyClient::connect(provider)
+        .await
+        .ok()?;
+    let mut ids: Vec<String> = client
+        .get_apps(Some("User"), None)
+        .await
+        .ok()?
+        .into_keys()
+        .collect();
+    ids.sort();
+    Some(ids)
+}
+
+/// The exact bundle ID, else the first one with a sideloader suffix (`base.XXXX`).
+fn pick_bundle_id(ids: &[String], base: &str) -> Option<String> {
+    let suffixed = format!("{base}.");
+    ids.iter()
+        .find(|id| *id == base)
+        .or_else(|| ids.iter().find(|id| id.starts_with(&suffixed)))
+        .cloned()
+}
+
+async fn place_in_documents(
+    provider: &dyn IdeviceProvider,
+    bundle_id: &str,
+    bytes: &[u8],
+) -> Result<(), IdeviceError> {
+    let house = idevice::house_arrest::HouseArrestClient::connect(provider).await?;
+    let mut afc = match house.vend_container(bundle_id).await {
+        Ok(a) => a,
+        Err(_) => {
+            idevice::house_arrest::HouseArrestClient::connect(provider)
+                .await?
+                .vend_documents(bundle_id)
+                .await?
+        }
+    };
+    let mut f = afc
+        .open(
+            "/Documents/pairingFile.plist",
+            idevice::afc::opcode::AfcFopenMode::Wr,
+        )
+        .await?;
+    f.write_entire(bytes).await?;
+    f.close().await
+}
+
+fn stikdebug_skipped(message: &str) {
+    PairEvent::Warning {
+        code: "STIKDEBUG_SKIPPED".into(),
+        message: message.into(),
+    }
+    .emit();
 }
 
 pub fn resolve_output(root: &Path, requested: &Path) -> Result<std::path::PathBuf, String> {
@@ -435,7 +518,22 @@ fn is_ios_version_below(version: &str, target_major: u32, target_minor: u32) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::is_ios_version_below;
+    use super::{is_ios_version_below, pick_bundle_id};
+
+    #[test]
+    fn bundle_id_prefers_exact_then_sideload_suffix() {
+        let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let base = "com.ignacio.cofre";
+        assert_eq!(
+            pick_bundle_id(&ids(&["com.ignacio.cofre.ABC", base]), base).as_deref(),
+            Some(base)
+        );
+        assert_eq!(
+            pick_bundle_id(&ids(&["com.ignacio.cofre.ABC"]), base).as_deref(),
+            Some("com.ignacio.cofre.ABC")
+        );
+        assert_eq!(pick_bundle_id(&ids(&["com.ignacio.cofrex"]), base), None);
+    }
 
     #[test]
     fn remote_pairing_cutoff_is_17_4() {
