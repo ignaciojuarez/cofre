@@ -35,3 +35,4 @@
 | One-tap Join is "coming" | `server-join/SPEC.md` (spec only, not built) |
 | Step 3 command: downloads a signed helper to a temp folder, opens a Cofre window, puts the key in Cofre over the cable, deletes itself; "Send with AirDrop" fallback writes `.mobiledevicepairing` | User brief, 2026-10-28. **Not built yet:** `pair.sh` and the helper don't exist, so the window's wording is assumed. |
 | In-app: Setup "Connect to a Mac" → "Waiting for your key…" (auto) + "I have a file"; Settings → JIT & Java → Test JIT | `cofre/app/UI` commit `bf072b2`; `DESIGN_SYSTEM.md` §4 (S04, X04) |
+| AltStore page: free Apple ID installs Cofre, but JIT needs the Packet Tunnel entitlement, which free accounts lack, so games don't start yet | ✅ | Pitch + Step 5 note | Apple, [Supported capabilities (iOS)](https://developer.apple.com/help/account/reference/supported-capabilities-ios/) |
