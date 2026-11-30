@@ -13,7 +13,8 @@ enum CofreJITHelper {
     }
 
     /// No Packet Tunnel entitlement (free Apple ID, most re-signers): Cofre's built-in VPN and JIT can't run.
-    static var isNeeded: Bool { isForced || ProvisioningProfile.current?.hasPacketTunnel != true }
+    /// No profile (simulator, stripped installs) keeps the old blocked checks.
+    static var isNeeded: Bool { isForced || ProvisioningProfile.current.map { !$0.hasPacketTunnel } ?? false }
     /// `-cofreForceJITHelper 1` tries this path on a paid-signed build; Cofre's own tunnel then stays off.
     nonisolated static var isForced: Bool { UserDefaults.standard.bool(forKey: "cofreForceJITHelper") }
 
@@ -34,7 +35,8 @@ enum CofreJITHelper {
             let ip = address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) {
                 UInt32(bigEndian: $0.pointee.sin_addr.s_addr)
             }
-            if ip >> 16 == 0x0A07 { return true }
+            // 10.7.0.2 is Cofre's own tunnel, which can still be up when the path is forced.
+            if ip >> 16 == 0x0A07, !(isForced && ip == 0x0A07_0002) { return true }
         }
         return false
     }
@@ -54,7 +56,8 @@ enum CofreJITHelper {
         return c.url
     }
 
-    /// Opens StikDebug, then waits (the user switches back) until it has attached: CS_DEBUGGED.
+    /// Opens StikDebug, then waits (the user switches back) until it has attached: CS_DEBUGGED. Only Play calls this:
+    /// CS_DEBUGGED outlives the debugger, so an earlier test attach would let Play skip StikDebug after it closed.
     static func enable(pid: Int32, isEnabled: () -> Bool) async throws {
         guard isInstalled else { throw Failure(String(localized: "Install StikDebug to turn on JIT.")) }
         guard

@@ -497,29 +497,21 @@
         @Environment(\.openURL) private var openURL
         @Environment(\.scenePhase) private var scenePhase
         var body: some View {
-            let s = store.setup
+            let installed = store.setup.jitHelperInstalled
             StepHeader(
-                index: 5, glyph: .bolt,
-                title: s.jit.isReady ? "JIT works" : s.jit.isFailed ? "JIT didn't turn on" : "Turn on JIT",
-                lede: "StikDebug turns on JIT each time you tap Play. When it's done, come back to Cofre.", step: $step)
+                index: 5, glyph: .bolt, title: installed ? "StikDebug is ready" : "Get StikDebug",
+                lede: "Each time you tap Play, StikDebug opens and turns on JIT. Then come back to Cofre.", step: $step)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await store.backend.recheckSetup() } }
             }
-            if s.jit.isReady {
-                Banner("JIT works", icon: .bolt, tone: .success) { Badge("JIT", tone: .success) }
+            if installed {
+                Banner("StikDebug installed", icon: .check, tone: .success)
+                Text("Didn't work at Play? Check LocalDevVPN is on. If StikDebug has no key, run the Mac step again.")
+                    .cofreFont(.secondary).foregroundStyle(Color.cofre.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
                 BlockButton("Next", role: .primary, action: next).keyboardShortcut(.defaultAction)
-            } else if !s.jitHelperInstalled {
-                Banner("StikDebug isn't installed", icon: .cross, tone: .danger)
-                BlockButton("Get StikDebug", role: .primary) { openURL(CofreLinks.stikDebug) }
             } else {
-                if case .failed(let msg) = s.jit {
-                    Banner(msg, icon: .cross, tone: .danger)
-                    Text("Check LocalDevVPN is on. StikDebug says the key is missing? Run the Mac step again.")
-                        .cofreFont(.secondary).foregroundStyle(Color.cofre.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                BlockButton("Test JIT", role: .primary, isLoading: store.jitTesting) { Task { await store.testJIT() } }
-                    .keyboardShortcut(.defaultAction)
+                BlockButton("Get StikDebug", role: .primary) { openURL(CofreLinks.stikDebug) }
             }
         }
     }

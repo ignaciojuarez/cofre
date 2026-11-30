@@ -126,9 +126,8 @@
             if externallyJIT {
                 setup.jit = .ready
             } else if helper {
-                // StikDebug attaches at each Play; a passed test means the chain works while it stays installed.
-                let passed = UserDefaults.standard.bool(forKey: PreferenceKey.setupJIT.rawValue)
-                setup.jit = setup.jitHelperInstalled && passed ? .ready : (Self.failed(setup.jit) ? setup.jit : .unknown)
+                // StikDebug attaches at each Play, never earlier (CofreJITHelper.enable), so installed is ready.
+                setup.jit = setup.jitHelperInstalled ? .ready : .unknown
             } else if profile?.supportsBuiltInJIT != true {
                 UserDefaults.standard.removeObject(forKey: PreferenceKey.setupJIT.rawValue)
                 setup.jit = .blocked
@@ -530,9 +529,6 @@
                 do { try await CofreJITHelper.enable(pid: getpid()) { self.isJITEnabled } }
                 catch is CancellationError { throw CancellationError() }
                 catch { throw CofreBackendError.jit(error.localizedDescription) }
-                UserDefaults.standard.set(true, forKey: PreferenceKey.setupJIT.rawValue)
-                setup.jit = .ready
-                publishSetup()
                 return
             }
             let result = await CofreJIT.enable(pid: getpid(), pairingURL: { self.pairingURL })
@@ -555,18 +551,15 @@
         public func testJIT() -> AsyncThrowingStream<JITStatusStep, Error> {
             AsyncThrowingStream { continuation in
                 Task { @MainActor in
+                    // StikDebug only attaches at Play (CofreJITHelper.enable), so the test checks it is installed.
                     if CofreJITHelper.isNeeded {
-                        do {
-                            if !self.isJITEnabled { try await CofreJITHelper.enable(pid: getpid()) { self.isJITEnabled } }
-                        } catch {
-                            continuation.yield(JITStatusStep(kind: .debugger, state: .failed(error.localizedDescription)))
-                            continuation.finish(throwing: CofreBackendError.jit(error.localizedDescription))
+                        guard CofreJITHelper.isInstalled else {
+                            let message = String(localized: "Install StikDebug to turn on JIT.")
+                            continuation.yield(JITStatusStep(kind: .debugger, state: .failed(message)))
+                            continuation.finish(throwing: CofreBackendError.jit(message))
                             return
                         }
                         for kind in JITStatusStep.Kind.allCases { continuation.yield(JITStatusStep(kind: kind, state: .ready)) }
-                        UserDefaults.standard.set(true, forKey: PreferenceKey.setupJIT.rawValue)
-                        self.setup.jit = .ready
-                        self.publishSetup()
                         continuation.finish()
                         return
                     }
