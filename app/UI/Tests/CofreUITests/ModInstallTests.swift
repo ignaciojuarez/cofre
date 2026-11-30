@@ -429,6 +429,17 @@
             XCTAssertEqual(s.installState(row(s, "sodium")), .notInstalled)
         }
 
+        /// A keystroke searches Modrinth again but doesn't rescan the folder; the same search again (Try again) does.
+        func testTypingDoesNotRescanInstalled() async {
+            let (s, mock) = await store()
+            mock.mods.append(InstalledItem(id: "AppleSkin-fabric.jar", name: "AppleSkin", version: "3", enabled: true))
+            s.query.text = "apple"
+            await s.search()
+            XCTAssertNil(s.installed[.mods]?.first { $0.name == "AppleSkin" })
+            await s.search()
+            XCTAssertNotNil(s.installed[.mods]?.first { $0.name == "AppleSkin" })
+        }
+
         func testInstalledRemovalOffersMockExclusiveDependencies() async {
             let (s, mock) = await store()
             let create = try! XCTUnwrap(mock.mods.first { $0.id == "create" })

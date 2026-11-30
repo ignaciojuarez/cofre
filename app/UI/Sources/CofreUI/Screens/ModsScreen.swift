@@ -54,10 +54,15 @@
         @Environment(\.widthClass) private var width
         @Environment(\.dynamicTypeSize) private var typeSize
         @State private var showFilters = false
+        /// What's typed, ahead of `store.query.text` by the debounce; `nil` once they match. Typing changes only this,
+        /// so a keystroke redraws the field, not every view that reads the query.
+        @State private var typed: String?
         public init() {}
 
         public var body: some View {
             @Bindable var store = store
+            // Once per redraw, not per row: it reads the instance's mods folder.
+            let compat = store.compatibilityContext()
             VStack(alignment: .leading, spacing: 0) {
                 ColumnHeader("Get mods") {
                     BlockButton(store.updateCount > 0 ? "Installed · \(store.updateCount)" : "Installed", size: .small)
@@ -70,7 +75,7 @@
                     let row = typeSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))
                     row {
-                        Field("Search mods", text: $store.query.text, kind: .search)
+                        Field("Search mods", text: searchText, kind: .search)
                             .keyboardShortcut("f", modifiers: .command)
                         HStack(spacing: 6) {
                             ModsSourceButton()
@@ -136,7 +141,7 @@
                                     title: p.title, subtitle: "\(p.summary) · \(Fmt.count(p.downloads))",
                                     icon: .remote(p.iconURL, tint: p.iconTintHex), isSelected: selected,
                                     badges: (p.fits ? [] : [ModBadge("Other version", tone: .warn)])
-                                        + (store.compatibilityIssue(id: p.id, name: p.title, kind: store.query.kind)
+                                        + (compat?.issue(id: p.id, name: p.title, kind: store.query.kind)
                                             .map { [ModBadge($0.badge, tone: .warn)] } ?? [])
                                 ) {
                                     GetButton(project: p) { endEditing() }
@@ -162,11 +167,17 @@
             // Scrolling the results or tapping outside the field closes the keyboard.
             .scrollDismissesKeyboard(.immediately)
             .background { Color.clear.contentShape(Rectangle()).onTapGesture { endEditing() } }
+            .task(id: typed) {
+                // Debounce: a keystroke cancels the wait, and the old text is never searched.
+                guard let text = typed, text != store.query.text else { return }
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                store.query.text = text
+            }
+            .onChange(of: store.query.text) { _, text in if typed != text { typed = nil } }
             .task(id: store.query) {
                 // This also runs when the list comes back from a mod page; its results and scroll position stay.
+                // Text is debounced above; a chip or filter searches now, and a newer change cancels this one.
                 guard store.searchedQuery != store.query else { return }
-                // Debounce: a keystroke cancels the wait, and the old text is never searched.
-                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
                 await store.search()
             }
             .onChange(of: store.results.count) { _, count in
@@ -175,6 +186,10 @@
                 ).post()
             }
             .blockSheet(isPresented: $showFilters, hugsContent: true) { ModsFiltersSheet().environment(store) }
+        }
+
+        private var searchText: Binding<String> {
+            Binding(get: { typed ?? store.query.text }, set: { typed = $0 })
         }
 
         private var activeFilters: Int {
@@ -299,7 +314,8 @@
     }
 
     struct ModBadge: Identifiable {
-        let id = UUID()
+        /// Stable across redraws, so rows don't rebuild their badges every time.
+        var id: String { title }
         let title: String, tone: Tone
         init(_ title: String, tone: Tone) { self.title = title; self.tone = tone }
     }
@@ -336,7 +352,7 @@
                 case .remote(let url, let tint):
                     if let url { RemoteImage(url: url, maxPoints: size, contentMode: .fill, pixelated: true) { placeholder(tint) } }
                     else { placeholder(tint) }
-                case .local(let data, let key): LocalModImage(data: data, key: key, size: size) { placeholder(nil) }
+                case .local(let data, let key): LocalImage(data: data, key: key, maxPoints: size) { placeholder(nil) }
                 case .placeholder(let tint): placeholder(tint)
                 }
             }
@@ -357,22 +373,6 @@
         }
     }
 
-    private struct LocalModImage<Placeholder: View>: View {
-        let data: Data, key: String, size: CGFloat
-        @ViewBuilder let placeholder: () -> Placeholder
-        @Environment(\.displayScale) private var scale
-        @State private var image: UIImage?
-        var body: some View {
-            Group {
-                if let image { Image(uiImage: image).interpolation(.none).resizable().aspectRatio(contentMode: .fill) }
-                else { placeholder() }
-            }
-            .task(id: key) {
-                image = await ImagePipeline.shared.image(data, key: key, maxPixels: Int((size * scale).rounded(.up)))
-            }
-        }
-    }
-
     // MARK: M04 Installed
 
     public struct InstalledPane: View {
@@ -390,6 +390,7 @@
             let all = store.installed[kind] ?? []
             let items = all.filter { filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter) }
             let updates = all.filter { $0.updateTo != nil }.count
+            let compat = store.compatibilityContext()
             VStack(alignment: .leading, spacing: 0) {
                 ColumnHeader("Installed") {
                     if let inst = store.modsInstance { Badge(inst.name, tone: inst.loader.tone) }
@@ -428,7 +429,8 @@
                 } else {
                     BlockList {
                         ForEach(items) { item in
-                            InstalledRows(items: [item], onRemove: requestRemoval, onOpenLocal: { localDetails = $0 })
+                            InstalledRows(
+                                items: [item], compat: compat, onRemove: requestRemoval, onOpenLocal: { localDetails = $0 })
                                 .swipeActions { Button("Delete", role: .destructive) { requestRemoval(item) } }
                                 .blockListRow(horizontal: width == .compact ? 16 : 20)
                         }

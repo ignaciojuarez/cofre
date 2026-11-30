@@ -148,12 +148,7 @@
         public func compatibilityIssue(id: String, name: String, kind: ContentKind, instance: InstanceSummary? = nil)
             -> ModCompatibilityIssue?
         {
-            guard let i = instance ?? modsInstance else { return nil }
-            return ModCompatibility.issue(
-                id: id, name: name, kind: kind, gameVersion: i.gameVersion, renderer: renderer(for: i), loader: i.loader,
-                modIDs: gameDirectory(i.id).map {
-                    MetalMod.loadedIDs(in: $0, loader: i.loader, gameVersion: i.gameVersion)
-                })
+            compatibilityContext(instance: instance)?.issue(id: id, name: name, kind: kind)
         }
 
         public func compatibilityIssue(for item: InstalledItem, instance: InstanceSummary? = nil)
@@ -203,8 +198,38 @@
             }
         }
 
+        /// Rows ask for this several times each per redraw, and listing re-reads launcher_profiles.json plus every
+        /// instance's version JSON, so the folders are kept until `instances` changes.
         func gameDirectory(_ instanceID: String) -> URL? {
-            (try? instanceStore?.list())?.first { $0.id == instanceID }?.gameDirectory
+            guard let instanceStore else { return nil }
+            if let known = gameDirectories[instanceID] { return known }
+            guard let all = try? instanceStore.list() else { return nil }
+            gameDirectories = Dictionary(all.map { ($0.id, $0.gameDirectory) }) { a, _ in a }
+            return gameDirectories[instanceID]
+        }
+
+        /// What compatibility checks need about the Mods instance (renderer, loaded mod IDs), worked out once so a list
+        /// can check every row without touching the disk again.
+        func compatibilityContext(instance: InstanceSummary? = nil) -> CompatibilityContext? {
+            guard let i = instance ?? modsInstance else { return nil }
+            return CompatibilityContext(
+                instance: i, renderer: renderer(for: i),
+                modIDs: gameDirectory(i.id).map { MetalMod.loadedIDs(in: $0, loader: i.loader, gameVersion: i.gameVersion) })
+        }
+    }
+
+    struct CompatibilityContext {
+        let instance: InstanceSummary, renderer: String, modIDs: Set<String>?
+
+        func issue(id: String, name: String, kind: ContentKind) -> ModCompatibilityIssue? {
+            ModCompatibility.issue(
+                id: id, name: name, kind: kind, gameVersion: instance.gameVersion, renderer: renderer,
+                loader: instance.loader, modIDs: modIDs)
+        }
+
+        func issue(for item: InstalledItem) -> ModCompatibilityIssue? {
+            guard item.kind == .mods || item.kind == .shaders else { return nil }
+            return issue(id: item.projectID ?? item.id, name: item.name, kind: item.kind)
         }
     }
 #endif

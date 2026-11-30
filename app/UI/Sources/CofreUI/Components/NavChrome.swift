@@ -210,12 +210,15 @@
             self.size = size
         }
         public var body: some View {
-            if let data = icon.png, let img = UIImage(data: data) {
-                Image(uiImage: img).interpolation(.none).resizable().frame(width: size, height: size)
+            if let data = icon.png {
+                LocalImage(data: data, maxPoints: size) { glyph }.frame(width: size, height: size)
                     .accessibilityHidden(true)
             } else {
-                PixelIcon(icon.glyph, size: size, tint: icon.tintHex.map { Color(uiColor: UIColor(hex: $0)) })
+                glyph
             }
+        }
+        private var glyph: some View {
+            PixelIcon(icon.glyph, size: size, tint: icon.tintHex.map { Color(uiColor: UIColor(hex: $0)) })
         }
     }
 #endif

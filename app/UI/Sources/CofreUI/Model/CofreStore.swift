@@ -28,7 +28,16 @@
 
         // Library
         public private(set) var libraryLoaded = false
-        public var instances: [InstanceSummary] = [] { didSet { searchModsInstance() } }
+        public var instances: [InstanceSummary] = [] {
+            didSet {
+                gameDirectories = [:]
+                searchModsInstance()
+            }
+        }
+        /// Game folders by instance ID (`gameDirectory(_:)`), cleared whenever `instances` changes.
+        @ObservationIgnored var gameDirectories: [String: URL] = [:]
+        /// The instance each kind's `installed` list was read for, so a new search doesn't rescan the folder.
+        @ObservationIgnored var installedFor: [ContentKind: String] = [:]
         /// Play's instance. When it runs mods, Mods works on it too.
         public var activeInstanceID: String? { didSet { searchModsInstance() } }
         public var worlds: [WorldSummary] = []
@@ -215,12 +224,27 @@
         func loadActiveInstance() async {
             guard let id = activeInstance?.id else { return }
             let mods = modsInstance?.id
+            prewarmModIDs()
             await run {
                 async let s = self.backend.servers(instanceID: id)
                 self.servers = try await s
                 self.serversInstanceID = id
                 self.pingServers()
-                if let mods { self.installed[.mods] = try await self.backend.installed(.mods, instanceID: mods) }
+                if let mods {
+                    self.installed[.mods] = try await self.backend.installed(.mods, instanceID: mods)
+                    self.installedFor[.mods] = mods
+                }
+            }
+        }
+
+        /// Mod rows check compatibility against the jars in the Mods instance's folder. The first look opens every jar,
+        /// so do it in the background before Mods is opened instead of on the main thread when it is.
+        private func prewarmModIDs() {
+            guard let inst = modsInstance, let dir = gameDirectory(inst.id) else { return }
+            let loader = inst.loader, game = inst.gameVersion
+            Task.detached(priority: .utility) {
+                _ = MetalMod.isEnabled(in: dir, loader: loader)
+                _ = MetalMod.loadedIDs(in: dir, loader: loader, gameVersion: game)
             }
         }
 
@@ -647,12 +671,14 @@
             searching = true
             defer { if q == query { searching = false } }
             do {
-                // The target's own list too, so rows show ✓ for what it already has (after a switch, too).
+                // The target's own list too, so rows show ✓ for what it already has (after a switch, too). Not when
+                // only the text changed: a keystroke must not rescan and rehash the whole folder.
                 async let found = backend.search(q)
-                if let inst = q.instanceID, q.kind != .modpacks,
-                    let have = try? await backend.installed(q.kind, instanceID: inst), q == query
+                if let inst = q.instanceID, q.kind != .modpacks, !(installedFor[q.kind] == inst && onlyTextChanged(q)),
+                    let have = try? await backend.installed(q.kind, instanceID: inst), q.instanceID == query.instanceID
                 {
                     installed[q.kind] = have
+                    installedFor[q.kind] = inst
                 }
                 let hits = try await found
                 guard q == query, !Task.isCancelled else { return }
@@ -670,6 +696,13 @@
                 hasMoreResults = false
                 searchError = error.localizedDescription
             }
+        }
+
+        /// `q` is the last search with other words: same tab, source, filters and instance.
+        private func onlyTextChanged(_ q: ProjectQuery) -> Bool {
+            guard var last = searchedQuery, last.text != q.text else { return false }
+            last.text = q.text
+            return last == q
         }
 
         /// The next page of the current search, appended without repeats. A new query drops a page that arrives late.
@@ -909,7 +942,13 @@
 
         public func loadInstalled(_ kind: ContentKind) async {
             guard let inst = modsInstance?.id else { return }
-            await run { self.installed[kind] = try await self.backend.installed(kind, instanceID: inst) }
+            await run {
+                let items = try await self.backend.installed(kind, instanceID: inst)
+                // A switch while the folder was read: that list belongs to another instance.
+                guard self.modsInstance?.id == inst else { return }
+                self.installed[kind] = items
+                self.installedFor[kind] = inst
+            }
         }
 
         public func setEnabled(_ on: Bool, item: InstalledItem) {
