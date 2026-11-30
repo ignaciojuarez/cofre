@@ -6,6 +6,14 @@
 
 **Cofre** is a free, open-source Minecraft: Java Edition launcher for iPhone and iPad, with JIT (what makes Java fast on iPhone) and a local VPN built in. Setup takes one Terminal command on a Mac, once. The same steps are at [ignaciojuarez.github.io/cofre](https://ignaciojuarez.github.io/cofre/).
 
+<p align="center">
+  <img src="docs/assets/ui/play.png" width="19%" alt="Play screen">
+  <img src="docs/assets/ui/mods.png" width="19%" alt="Mods search">
+  <img src="docs/assets/ui/modpage.png" width="19%" alt="Sodium mod page">
+  <img src="docs/assets/ui/instances.png" width="19%" alt="Instances">
+  <img src="docs/assets/ui/crash.png" width="19%" alt="Crash screen with the fix">
+</p>
+
 ---
 
 <img src="docs/assets/readme/step-1.png" width="100%" alt="Step 1 · On your iPhone · Get Cofre · 3 min">
