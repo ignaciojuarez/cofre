@@ -32,7 +32,7 @@ import SwiftUI
 /// Web pages the UI links to: the setup site on GitHub Pages (`docs/` in the Cofre repo).
 /// Only hosts in `allowedHosts`; a unit test fails otherwise, because users paste what these pages show into Terminal.
 public enum CofreLinks {
-    public static let allowedHosts: Set<String> = ["ignaciojuarez.github.io", "github.com"]
+    public static let allowedHosts: Set<String> = ["ignaciojuarez.github.io", "github.com", "apps.apple.com"]
     /// The setup site. Step 1 is how to get Cofre.
     public static let site = URL(string: "https://ignaciojuarez.github.io/cofre/")!
     /// The steps for the one Mac command that puts the pairing key into Cofre over the cable.
@@ -42,7 +42,10 @@ public enum CofreLinks {
         string: "https://github.com/ignaciojuarez/cofre/releases/latest/download/pair.sh")!
     /// What the user pastes into Terminal. Copy and Share hand over exactly this.
     public static let pairCommand = "curl -fsSL \(pairScript.absoluteString) | sh"
-    public static let all = [site, pairing, pairScript]
+    /// Free Apple IDs: the two apps that stand in for Cofre's own VPN and JIT (same as `docs/app.js`).
+    public static let localDevVPN = URL(string: "https://apps.apple.com/app/id6755608044")!
+    public static let stikDebug = URL(string: "https://github.com/StikDebug/StikDebug")!
+    public static let all = [site, pairing, pairScript, localDevVPN, stikDebug]
     /// Settings → About: the repo and the author's X profile.
     public static let source = URL(string: "https://github.com/ignaciojuarez/cofre")!
     public static let author = URL(string: "https://x.com/ignaciojb")!
