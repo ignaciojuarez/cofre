@@ -421,10 +421,7 @@ struct CofreModVersion {
         ) async {
             guard !items.isEmpty else { return }
             let index = modIndex(instanceID)
-            var hashOf: [String: String] = [:]
-            for item in items {
-                if let path = paths[item.id], let sha = try? await cachedSHA1(path) { hashOf[item.id] = sha }
-            }
+            let hashOf = await sha1s(items.compactMap { item in paths[item.id].map { (item.id, $0) } })
             let unknown = Set(hashOf.values).filter { modCatalog.identities[$0] == nil }
             if online, !unknown.isEmpty, let found = try? await modCatalog.modrinth.versionFiles(hashes: Array(unknown)) {
                 for sha in unknown {
@@ -503,6 +500,17 @@ struct CofreModVersion {
                     if image?.isEmpty != false { _ = await projectTitle(id, source: 2) }
                 }
             }
+            // Once for the folder, not per row, and off the main actor: the first look opens every jar.
+            let gameFolder = paths.values.first?.deletingLastPathComponent().deletingLastPathComponent()
+            let kitEnabled: Bool
+            if let gameFolder, MetalMod.supports(gameVersion: target.game, loader: target.loader) {
+                let loader = target.loader
+                kitEnabled = await Task.detached(priority: .userInitiated) {
+                    MetalMod.isEnabled(in: gameFolder, loader: loader)
+                }.value
+            } else {
+                kitEnabled = false
+            }
             for i in items.indices {
                 if let id = items[i].projectID {
                     items[i].iconURL = modURL(modCatalog.projects[id]?["imageUrl"])
@@ -519,10 +527,6 @@ struct CofreModVersion {
                         $0.append($1)
                     }
                 }
-                let kitEnabled = paths.values.first.map {
-                    MetalMod.supports(gameVersion: target.game, loader: target.loader)
-                        && MetalMod.isEnabled(in: $0.deletingLastPathComponent().deletingLastPathComponent(), loader: target.loader)
-                } == true
                 // The Metal mod (and Fabric API on Fabric) stays; leftover Connector bridge jars can go.
                 if kitEnabled, let modID = items[i].modID?.lowercased() {
                     let kitIDs: Set<String> =
@@ -714,22 +718,33 @@ struct CofreModVersion {
             return try JSONSerialization.jsonObject(with: data)
         }
 
-        private func cachedSHA1(_ url: URL) async throws -> String {
-            let a = try FileManager.default.attributesOfItem(atPath: url.path)
-            guard a[.type] as? FileAttributeType == .typeRegular else { throw modError("Not a file.") }
-            let key = "\(url.path)|\(a[.size] ?? 0)|\((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
-            if let sha = modCatalog.hashes[key] { return sha }
-            let sha = try await Self.sha1(of: url)
-            modCatalog.hashes[key] = sha
-            return sha
-        }
-
-        /// Off the main actor: a big modpack folder is hundreds of megabytes.
-        nonisolated private static func sha1(of url: URL) async throws -> String {
-            try await Task.detached(priority: .userInitiated) {
-                let data = try Data(contentsOf: url, options: .mappedIfSafe)
-                return Insecure.SHA1.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        /// SHA-1 per item ID, cached by path, size and date. One trip off the main actor for the whole folder (a big
+        /// modpack is hundreds of megabytes), with the files hashed in parallel.
+        private func sha1s(_ files: [(id: String, url: URL)]) async -> [String: String] {
+            let known = modCatalog.hashes
+            let found = await Task.detached(priority: .userInitiated) { () -> [(id: String, key: String, sha: String)] in
+                let lock = NSLock()
+                var out: [(id: String, key: String, sha: String)] = []
+                DispatchQueue.concurrentPerform(iterations: files.count) { n in
+                    let url = files[n].url
+                    guard let a = try? FileManager.default.attributesOfItem(atPath: url.path),
+                        a[.type] as? FileAttributeType == .typeRegular
+                    else { return }
+                    let key = "\(url.path)|\(a[.size] ?? 0)|\((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
+                    var sha = known[key]
+                    if sha == nil, let data = try? Data(contentsOf: url, options: .mappedIfSafe) {
+                        sha = Insecure.SHA1.hash(data: data).map { String(format: "%02x", $0) }.joined()
+                    }
+                    if let sha { lock.withLock { out.append((files[n].id, key, sha)) } }
+                }
+                return out
             }.value
+            var hashOf: [String: String] = [:]
+            for f in found {
+                modCatalog.hashes[f.key] = f.sha
+                hashOf[f.id] = f.sha
+            }
+            return hashOf
         }
 
         /// The instance's folder for `kind`: Air's mods folder, and its siblings for shaders and resource packs.

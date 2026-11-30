@@ -69,6 +69,8 @@
     /// Installed content rows with a switch (M04, instance detail).
     struct InstalledRows: View {
         let items: [InstalledItem]
+        /// The list's compatibility check, worked out once for all its rows.
+        let compat: CompatibilityContext?
         var onRemove: (InstalledItem) -> Void = { _ in }
         var onOpenLocal: (InstalledItem) -> Void = { _ in }
         @Environment(CofreStore.self) private var store
@@ -131,7 +133,7 @@
         }
         private func badges(_ item: InstalledItem) -> [ModBadge] {
             var out: [ModBadge] = []
-            if let issue = store.compatibilityIssue(for: item) { out.append(ModBadge(issue.badge, tone: .warn)) }
+            if let issue = compat?.issue(for: item) { out.append(ModBadge(issue.badge, tone: .warn)) }
             if item.updateTo != nil { out.append(ModBadge("Update", tone: .warn)) }
             if item.kind != .mods && item.inUse { out.append(ModBadge("In use", tone: .success)) }
             return out

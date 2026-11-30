@@ -16,6 +16,8 @@
 
         /// mods.toml per jar by path, size and date, so the Installed list doesn't reopen every jar.
         private static var tomls: [String: ModsToml?] = [:]
+        /// Modrinth's mod for a requirement slug, or `nil` inside when it isn't one.
+        private static var slugs: [String: (id: String, title: String)?] = [:]
 
         /// What the instance's enabled jars, plus `staged` ones not moved in yet, need and nothing installed provides.
         /// Only requirements Modrinth knows as a mod come back: a guess never shows up as "Needs".
@@ -121,9 +123,21 @@
         private func resolve(_ r: ModRequirement) async -> ResolvedRequirement? {
             if let id = r.projectID { return ResolvedRequirement(requirement: r, projectID: id, name: r.name) }
             for slug in r.slugs {
-                if let p = try? await modCatalog.modrinth.project(id: slug), p.projectType == "mod" {
-                    modCatalog.titles[p.id] = p.title
-                    return ResolvedRequirement(requirement: r, projectID: p.id, name: p.title)
+                // Asked once per slug: Installed lists this on every open, and most answers never change.
+                if let known = Self.slugs[slug] {
+                    if let known { return ResolvedRequirement(requirement: r, projectID: known.id, name: known.title) }
+                    continue
+                }
+                do {
+                    let p = try await modCatalog.modrinth.project(id: slug)
+                    Self.slugs[slug] = p.projectType == "mod" ? .some((p.id, p.title)) : .some(nil)
+                    if p.projectType == "mod" {
+                        modCatalog.titles[p.id] = p.title
+                        return ResolvedRequirement(requirement: r, projectID: p.id, name: p.title)
+                    }
+                } catch {
+                    // Only a 404 is a sure "not on Modrinth"; offline or rate-limited asks again next time.
+                    if (error as NSError).domain == "Modrinth", (error as NSError).code == 404 { Self.slugs[slug] = .some(nil) }
                 }
             }
             return nil

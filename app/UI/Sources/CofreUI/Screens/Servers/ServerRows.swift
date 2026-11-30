@@ -11,17 +11,21 @@
 
         var body: some View {
             Group {
-                if let data = server.iconPNG, let img = UIImage(data: data) {
-                    Image(uiImage: img).interpolation(.none).resizable()
+                if let data = server.iconPNG {
+                    LocalImage(data: data, maxPoints: size) { placeholderIcon }
                 } else {
-                    let (glyph, tint) = Self.placeholder(server.address)
-                    PixelIcon(glyph, size: size, tint: tint)
+                    placeholderIcon
                 }
             }
             .frame(width: size, height: size)
             .saturation(dimmed ? 0 : 1)
             .opacity(dimmed ? 0.6 : 1)
             .accessibilityHidden(true)
+        }
+
+        private var placeholderIcon: some View {
+            let (glyph, tint) = Self.placeholder(server.address)
+            return PixelIcon(glyph, size: size, tint: tint)
         }
 
         static func placeholder(_ address: String) -> (PixelGlyph, Color?) {

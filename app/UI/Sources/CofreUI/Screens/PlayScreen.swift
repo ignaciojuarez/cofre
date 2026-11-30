@@ -264,8 +264,13 @@
                 Button("Play") { guard let instance = model.instance else { return }; startLaunch(store, nav, instanceID: instance.id, rejoin: RejoinIntent(instanceID: instance.id, kind: .world, target: world.folder, displayName: world.displayName)) }
                 Button("Back up") { if let url = model.backUp(world) { presentShareSheet(url) } }
                 Button("Export") { if let url = model.export(world) { presentShareSheet(url) } }
-                if let target = store.instanceStore.flatMap({ try? $0.list().first(where: { $0.id != model.instance?.id }) }) {
-                    Button("Copy to instance") { model.copy(world, to: target) }
+                // The menu is built with the row, so check the loaded list; the profile is read only on tap.
+                if let other = store.instances.first(where: { $0.id != model.instance?.id }) {
+                    Button("Copy to instance") {
+                        if let target = store.instanceStore.flatMap({ try? $0.list().first { $0.id == other.id } }) {
+                            model.copy(world, to: target)
+                        }
+                    }
                 }
                 Button("Delete", role: .destructive) { model.delete(world) }
             }
@@ -275,8 +280,10 @@
     private struct WorldGlyph: View {
         let data: Data?
         var body: some View {
-            if let data, let image = UIImage(data: data) { Image(uiImage: image).resizable().interpolation(.none).scaledToFit().frame(width: 28, height: 28) }
-            else { InstanceGlyph(icon: .init(glyph: .grass), size: 28) }
+            if let data {
+                LocalImage(data: data, maxPoints: 28, contentMode: .fit) { InstanceGlyph(icon: .init(glyph: .grass), size: 28) }
+                    .frame(width: 28, height: 28)
+            } else { InstanceGlyph(icon: .init(glyph: .grass), size: 28) }
         }
     }
 #endif

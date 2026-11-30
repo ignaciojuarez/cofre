@@ -44,8 +44,10 @@
             return image
         }
 
+        func cached(local key: String, maxPixels: Int) -> UIImage? { localCache.object(forKey: localKey(key, maxPixels)) }
+
         func image(_ data: Data, key: String, maxPixels: Int) async -> UIImage? {
-            let cacheKey = "local|\(maxPixels)|\(key)" as NSString
+            let cacheKey = localKey(key, maxPixels)
             if let hit = localCache.object(forKey: cacheKey) { return hit }
             let image = await Task.detached(priority: .userInitiated) { Self.decode(data, maxPixels: maxPixels) }.value
             if let image, let cg = image.cgImage {
@@ -70,6 +72,7 @@
         }
 
         private func key(_ url: URL, _ maxPixels: Int) -> NSString { "\(maxPixels) \(url.absoluteString)" as NSString }
+        private func localKey(_ key: String, _ maxPixels: Int) -> NSString { "local|\(maxPixels)|\(key)" as NSString }
     }
 
     /// A remote image, or `placeholder` until it arrives. `maxPoints` is the largest side it's drawn at.
@@ -97,6 +100,44 @@
             }
             .task(id: url) {
                 if let image = await ImagePipeline.shared.image(url, maxPixels: maxPixels) { loaded = (url, image) }
+            }
+        }
+    }
+
+    extension LocalImage {
+        /// Every byte: `Data.hashValue` reads only the first 80, which two same-size PNGs can share.
+        static func key(_ data: Data) -> String {
+            var h = Hasher()
+            data.withUnsafeBytes { h.combine(bytes: $0) }
+            return "\(data.count)-\(h.finalize())"
+        }
+    }
+
+    /// PNG bytes we already have (a jar's icon, a server favicon, a world icon), decoded once off the main thread
+    /// and cached, instead of `UIImage(data:)` on every redraw. `key` names the bytes; by default it's their hash.
+    struct LocalImage<Placeholder: View>: View {
+        let data: Data
+        var key: String?
+        let maxPoints: CGFloat
+        var contentMode: ContentMode = .fill
+        @ViewBuilder var placeholder: () -> Placeholder
+        @Environment(\.displayScale) private var scale
+        @State private var loaded: (key: String, image: UIImage)?
+
+        var body: some View {
+            let maxPixels = Int((maxPoints * scale).rounded(.up))
+            let key = key ?? Self.key(data)
+            Group {
+                if let image = loaded?.key == key
+                    ? loaded?.image : ImagePipeline.shared.cached(local: key, maxPixels: maxPixels)
+                {
+                    Image(uiImage: image).interpolation(.none).resizable().aspectRatio(contentMode: contentMode)
+                } else {
+                    placeholder()
+                }
+            }
+            .task(id: key) {
+                if let image = await ImagePipeline.shared.image(data, key: key, maxPixels: maxPixels) { loaded = (key, image) }
             }
         }
     }

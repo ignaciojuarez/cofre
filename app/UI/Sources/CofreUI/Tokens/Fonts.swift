@@ -109,6 +109,19 @@ extension Font {
     /// Custom font for a role, scaled for `typeSize` like `Font.custom(_:size:relativeTo:)`.
     /// Ligatures and contextual alternates are off, as in the mockups (Pixelify's "fi" ligature breaks the pixel grid).
     public static func cofre(_ role: TextRole, bold: Bool = false, typeSize: DynamicTypeSize = .large) -> Font {
+        // Every text view asks on every redraw; the same Font value also lets SwiftUI skip re-laying out the text.
+        let key = FontKey(role: role, bold: bold, typeSize: typeSize)
+        if let hit = fontLock.withLock({ fonts[key] }) { return hit }
+        let font = make(role, bold: bold, typeSize: typeSize)
+        fontLock.withLock { fonts[key] = font }
+        return font
+    }
+
+    private struct FontKey: Hashable { let role: TextRole, bold: Bool, typeSize: DynamicTypeSize }
+    nonisolated(unsafe) private static var fonts: [FontKey: Font] = [:]
+    private static let fontLock = NSLock()
+
+    private static func make(_ role: TextRole, bold: Bool, typeSize: DynamicTypeSize) -> Font {
         let s = role.spec
         #if canImport(UIKit)
             let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
