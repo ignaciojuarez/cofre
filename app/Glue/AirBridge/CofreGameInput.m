@@ -2,12 +2,16 @@
 #import "SurfaceViewController.h"
 #import "LauncherPreferences.h"
 #import "utils.h"
+#import "input/ControllerInput.h"
+
+#include "jni.h"
 
 #include "glfw_keycodes.h"
 #include <objc/message.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdatomic.h>
+#include <os/lock.h>
 
 static _Atomic(BOOL) cofreTextInputAreaReady = NO;
 
@@ -239,3 +243,122 @@ static void CofreAnchorGameRoot(SurfaceViewController *game) {
 }
 
 @end
+
+// MARK: - Gamepad passthrough
+// GLFW.java's joystick 0 reads the current GCController through these JNI natives, so controller
+// mods (Controlify, Controllable, MidnightControls…) see a real gamepad. Vanilla Minecraft never polls
+// gamepads, so the first poll means a mod owns the controller: Air's button-to-key mapping and its
+// virtual pointer then step aside, otherwise every press would arrive twice. Mods that read the pad through
+// SDL3 instead (Controlify) claim it through nativeClaimGamepad, called by Cofre Touch.
+
+static os_unfair_lock cofrePadLock = OS_UNFAIR_LOCK_INIT;
+static GCExtendedGamepad *cofrePad;        // guarded by cofrePadLock; written on main
+static NSString *cofrePadName, *cofrePadGUID;
+static _Atomic(BOOL) cofreGamepadOwnedByMod = NO;
+
+static void CofreReleaseAirGamepad(void) {
+    for (GCController *controller in GCController.controllers) {
+        [ControllerInput unregisterControllerCallbacks:controller];
+    }
+    SurfaceViewController.currentInstance.mousePointerView.hidden = YES;
+}
+
+static void CofreRefreshGamepad(void) {
+    GCController *controller = GCController.current;
+    if (controller.extendedGamepad == nil) {
+        controller = nil;
+        for (GCController *c in GCController.controllers) {
+            if (c.extendedGamepad) { controller = c; break; }
+        }
+    }
+    NSString *category = controller.productCategory ?: @"";
+    // SDL GUIDs (bus, vendor, product) let mods pick PlayStation or Xbox glyphs.
+    NSString *guid = [category containsString:@"DualSense"] ? @"030000004c050000e60c000000000000"
+        : [category containsString:@"DualShock"] ? @"030000004c050000cc09000000000000"
+        : [category containsString:@"Switch"] ? @"030000007e0500000920000000000000"
+        : @"030000005e040000130b000000000000";
+    os_unfair_lock_lock(&cofrePadLock);
+    cofrePad = controller.extendedGamepad;
+    cofrePadName = controller ? (controller.vendorName ?: category) : nil;
+    cofrePadGUID = controller ? guid : nil;
+    os_unfair_lock_unlock(&cofrePadLock);
+    // Air re-registers its mapping when a pad connects; undo that after its observer ran.
+    if (controller && atomic_load(&cofreGamepadOwnedByMod)) {
+        dispatch_async(dispatch_get_main_queue(), ^{ CofreReleaseAirGamepad(); });
+    }
+}
+
+__attribute__((constructor)) static void CofreWatchGamepads(void) {
+    // SDL's HIDAPI drivers open CoreBluetooth (Steam controllers), and iOS aborts an app that touches Bluetooth
+    // without a usage description. Pads work through SDL's GameController (MFi) driver instead. Environment
+    // variables beat SDL_SetHint at normal priority, so a mod's own hints (Controlify) can't turn HIDAPI back on.
+    setenv("SDL_JOYSTICK_HIDAPI", "0", 0);
+    setenv("SDL_JOYSTICK_HIDAPI_STEAM", "0", 0);
+    setenv("SDL_HIDAPI_ENUMERATE_ONLY_CONTROLLERS", "1", 0);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        for (NSNotificationName name in @[GCControllerDidConnectNotification, GCControllerDidDisconnectNotification,
+                                          GCControllerDidBecomeCurrentNotification]) {
+            [center addObserverForName:name object:nil queue:NSOperationQueue.mainQueue
+                            usingBlock:^(NSNotification *note) { CofreRefreshGamepad(); }];
+        }
+        CofreRefreshGamepad();
+    });
+}
+
+static void CofreClaimGamepad(const char *via) {
+    if (atomic_exchange(&cofreGamepadOwnedByMod, YES)) return;
+    NSLog(@"[Cofre] gamepad passthrough active via=%s", via);
+    dispatch_async(dispatch_get_main_queue(), ^{ CofreReleaseAirGamepad(); });
+}
+
+/// Cofre Touch calls this when a controller mod reads the pad on its own (Controlify through SDL3).
+JNIEXPORT void JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeClaimGamepad(JNIEnv *env, jclass clazz) {
+    CofreClaimGamepad("mod");
+}
+
+static jstring CofreJavaString(JNIEnv *env, NSString *value) {
+    return value ? (*env)->NewStringUTF(env, value.UTF8String) : NULL;
+}
+
+JNIEXPORT jstring JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeGamepadName(JNIEnv *env, jclass clazz) {
+    os_unfair_lock_lock(&cofrePadLock);
+    NSString *name = cofrePadName;
+    os_unfair_lock_unlock(&cofrePadLock);
+    return CofreJavaString(env, name);
+}
+
+JNIEXPORT jstring JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeGamepadGUID(JNIEnv *env, jclass clazz) {
+    os_unfair_lock_lock(&cofrePadLock);
+    NSString *guid = cofrePadGUID;
+    os_unfair_lock_unlock(&cofrePadLock);
+    return CofreJavaString(env, guid);
+}
+
+/// Fills GLFWgamepadstate { unsigned char buttons[15]; float axes[6]; } (axes at offset 16).
+JNIEXPORT jboolean JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeGamepadState(JNIEnv *env, jclass clazz, jlong address) {
+    os_unfair_lock_lock(&cofrePadLock);
+    GCExtendedGamepad *pad = cofrePad;
+    os_unfair_lock_unlock(&cofrePadLock);
+    if (pad == nil || address == 0) return JNI_FALSE;
+
+    CofreClaimGamepad("glfw");
+
+    unsigned char *buttons = (unsigned char *)(intptr_t)address;
+    float *axes = (float *)(buttons + 16);
+    GCControllerButtonInput *order[15] = {
+        pad.buttonA, pad.buttonB, pad.buttonX, pad.buttonY,
+        pad.leftShoulder, pad.rightShoulder, pad.buttonOptions, pad.buttonMenu, pad.buttonHome,
+        pad.leftThumbstickButton, pad.rightThumbstickButton,
+        pad.dpad.up, pad.dpad.right, pad.dpad.down, pad.dpad.left,
+    };
+    for (int i = 0; i < 15; i++) buttons[i] = order[i].isPressed ? 1 : 0;
+    // GLFW: Y is positive down; triggers rest at -1.
+    axes[0] = pad.leftThumbstick.xAxis.value;
+    axes[1] = -pad.leftThumbstick.yAxis.value;
+    axes[2] = pad.rightThumbstick.xAxis.value;
+    axes[3] = -pad.rightThumbstick.yAxis.value;
+    axes[4] = pad.leftTrigger.value * 2.f - 1.f;
+    axes[5] = pad.rightTrigger.value * 2.f - 1.f;
+    return JNI_TRUE;
+}

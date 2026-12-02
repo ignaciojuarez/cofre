@@ -13,6 +13,9 @@ OUT=${1:-$WORK/cofre-touch.jar}
 VERSIONS=("26.2 e1727c77c55b6a2eba6017591e866a02f3f5cb8d" "26.3 8696584e8d2da5726487597e6c5777480387ec22")
 MIXIN=https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar
 MIXIN_SHA256=03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c134f5d
+# Controlify, for the SDL API types ControlifySdlMixin names (compile-only; its embedded sdl-api jar is read, never bundled).
+CONTROLIFY=https://cdn.modrinth.com/data/DOUdJVEm/versions/VDw4mGkG/controlify-3.5.3%2Bmc26.2-universal.jar
+CONTROLIFY_SHA256=9715da24f6a13bb34e5d358f72eb6bb1f68c6a9e792b350c294d81a93f819a63
 # Libraries javac needs to read the Minecraft signatures the mod touches (compile-time only, never bundled).
 LIBS="jspecify fastutil datafixerupper"
 
@@ -32,12 +35,15 @@ mkdir -p "$WORK"
 SOURCES=()
 while IFS= read -r f; do SOURCES+=("$f"); done < <(find "$SRC/src" -name '*.java' | sort)
 fetch "$MIXIN" "$WORK/mixin.jar" 256 "$MIXIN_SHA256"
+fetch "$CONTROLIFY" "$WORK/controlify.jar" 256 "$CONTROLIFY_SHA256"
+unzip -q -o -j "$WORK/controlify.jar" 'META-INF/embeddedJars/sdl-api-*.jar' -d "$WORK"
+SDL_API=$(ls "$WORK"/sdl-api-*.jar | head -1)
 for entry in "${VERSIONS[@]}"; do
   read -r mc sha <<<"$entry"
   fetch "https://piston-meta.mojang.com/v1/packages/$sha/$mc.json" "$WORK/$mc.json" 1 "$sha"
   read -r url csha < <(python3 -I -c 'import json,sys; c=json.load(open(sys.argv[1]))["downloads"]["client"]; print(c["url"], c["sha1"])' "$WORK/$mc.json")
   fetch "$url" "$WORK/client-$mc.jar" 1 "$csha"
-  cp="$WORK/client-$mc.jar:$WORK/mixin.jar"
+  cp="$WORK/client-$mc.jar:$WORK/mixin.jar:$SDL_API"
   while read -r name lurl lsha; do
     fetch "$lurl" "$WORK/$name" 1 "$lsha"
     cp="$cp:$WORK/$name"

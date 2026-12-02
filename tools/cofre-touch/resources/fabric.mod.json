@@ -7,6 +7,6 @@
   "license": "GPL-3.0-only",
   "contact": { "sources": "https://github.com/ignaciojuarez/cofre" },
   "environment": "client",
-  "mixins": ["cofre_touch.mixins.json"],
+  "mixins": ["cofre_touch.mixins.json", "cofre_touch.controlify.mixins.json"],
   "depends": { "fabricloader": ">=0.16", "minecraft": ">=26.2" }
 }
