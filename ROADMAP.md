@@ -1,6 +1,6 @@
 # Cofre roadmap
 
-Direction only. What is being built is in T3 threads and open PRs. Waiting and later work is in GitHub Issues (`waiting`, `later`); questions for the owner are `needs-owner`. Decisions and history are in PR descriptions and commits.
+Direction only. What is being built is in T3 threads and open PRs. Waiting and later work is in GitHub Issues (`waiting`, `later`). Decisions and history are in PR descriptions and commits.
 
 ## Why Cofre
 
