@@ -63,7 +63,7 @@ Verify: exact steps and the log lines to check on a device
 1. **Breadcrumbs.** Add `[Cofre] action` lines, an options.txt diff at exit, and log the Cofre version/build at start. This is small and helps today.
 2. **report.zip + preview + email/issue send** from the crash screen and Settings, with redaction tests.
 3. **Triage routine** (scheduled job): mail → issue → dedupe → triage → draft PR.
-4. A Metallum log level (performance plan #4), so logs stay small and readable.
+4. A Metallum log level (see issue #13), so logs stay small and readable.
 
 ## Open questions
 
