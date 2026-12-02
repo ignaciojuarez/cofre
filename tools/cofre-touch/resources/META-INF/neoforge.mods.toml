@@ -13,6 +13,10 @@ description = "Cofre's Bedrock-style touch: the game turns taps, holds and the a
 [[mixins]]
 config = "cofre_touch.mixins.json"
 
+# Only applies when Controlify is installed.
+[[mixins]]
+config = "cofre_touch.controlify.mixins.json"
+
 [[dependencies.cofre_touch]]
 modId = "minecraft"
 type = "required"
