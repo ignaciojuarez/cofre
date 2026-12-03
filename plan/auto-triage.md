@@ -1,29 +1,23 @@
-# Auto-triage: from a user's problem to a reviewed PR
+# Crash reports: send automatically from the device
 
-Goal: when a player hits a problem, one tap sends a full, private-by-default report. A scheduled triage routine on a maintainer's Mac diagnoses it and opens a draft PR with a status and a confidence score, and a maintainer reviews it. No paid services.
+Decision (owner, 2026-12-02): the device sends crash reports automatically. Triage and draft fix PRs stay manual and are **not planned**; the sections below about the triage routine and PR status block are kept only as a reference for a possible later step.
+
+Goal: when the game crashes, a redacted report goes to the project without the player doing anything. A maintainer reads the reports. No paid services.
 
 ## Flow
 
 ```
-iPhone: crash screen or Settings › Report a problem
-  └─ builds report.zip (report.json + trimmed logs), shows a preview, the user taps Send
-       ├─ A: email (default; no account needed) → the project's reports mailbox
-       └─ B: prefilled GitHub issue (people with GitHub accounts)
-A maintainer's Mac: a scheduled job every 15 min
-  ├─ reads new mail and opens/updates a GitHub issue with `gh` (a maintainer's own auth)
-  ├─ deduplicates by crash signature: a repeat becomes a comment, "+1 (3 devices)"
-  └─ starts one triage run per new signature, in its own worktree
-Triage run
-  ├─ reads the report and the code, finds the cause, writes the fix and tests
-  └─ opens a draft PR "Fixes #N" with the status block below, labels it needs-review
-Maintainer: reviews, then merges or asks for a revision
+iPhone: the game exits abnormally
+  └─ builds report.zip (report.json + trimmed logs, redacted) and sends it in the background
+       └─ Settings › Reports has an off switch and a "send again" for failed sends
+A maintainer: reads the incoming reports and deduplicates by crash signature
 ```
 
 ## Why this transport
 
 | Option | Cost | Needs | Verdict |
 |---|---|---|---|
-| Email with attachment → mailbox the triage Mac reads | Free (existing mailbox) | Mail app on the phone | ✅ Default. Private, full logs, no account |
+| Email with attachment → a reports mailbox | Free (existing mailbox) | Mail app on the phone and a tap, so not automatic | Fallback for "Report a problem" |
 | Prefilled GitHub issue URL | Free | A GitHub account; URL ≈ 8 KB, so summary only and the zip attached by hand | ✅ Fallback |
 | App posts to the GitHub API | Free | A token inside the app | ❌ Never embed secrets |
 | Own server or a serverless worker | Free tier or paid | Hosting, plus a public endpoint on the triage Mac | ❌ Not now |
@@ -45,28 +39,15 @@ Maintainer: reviews, then merges or asks for a revision
 
 - Redact before zipping: access tokens, UUIDs, xuid, player name (becomes `player`), IPs and server addresses, emails, and container UUIDs in paths.
 - The preview screen shows exactly what's sent. The user can remove logs and still send the summary.
-- Nothing is sent automatically. The user always taps Send.
-
-## PR status block (written by the triage run)
-
-```
-Status: fix ready | needs device test | needs info | not ours (upstream)
-Confidence: 0–100% with a one-line reason
-Root cause: one paragraph with the evidence lines from the report
-Fix: files changed and why
-Risk: what could break
-Verify: exact steps and the log lines to check on a device
-```
+- Crash reports send automatically after redaction. Settings › Reports turns this off, and the crash screen says what was sent. Reports from "Report a problem" still show a preview first.
 
 ## Build order
 
 1. **Breadcrumbs.** Add `[Cofre] action` lines, an options.txt diff at exit, and log the Cofre version/build at start. This is small and helps today.
-2. **report.zip + preview + email/issue send** from the crash screen and Settings, with redaction tests.
-3. **Triage routine** (scheduled job): mail → issue → dedupe → triage → draft PR.
+2. **report.zip, redaction tests and automatic sending** on a crash, with the Settings off switch (issue #18). The transport is still to be chosen: the app must never embed a token, so it needs an endpoint or a mail path.
+3. Not planned: a triage routine and draft fix PRs.
 4. A Metallum log level (see issue #13), so logs stay small and readable.
 
 ## Open questions
 
-- Which mailbox receives reports (e.g. a new reports@ address)?
-- Can users email without a GitHub account? This is assumed yes.
-- Should the issues be public (the repo is public once published)? Reports are redacted, but private issues on a second repo is an option.
+- Transport and where reports are stored: decided with the owner when this is built. Keep owner questions out of public issues.
