@@ -17,6 +17,7 @@ check() {
 }
 
 check "smoke" "$ROOT/scripts/smoke.sh"
+check "repository policy fixtures" python3 "$ROOT/tests/repo/check.py"
 check "lint" "$ROOT/scripts/lint.sh"
 check "renderer handoff" python3 "$ROOT/tests/renderer/check.py"
 check "Metallum agent repair" python3 "$ROOT/tests/renderer/metallum_agent.py"
