@@ -25,12 +25,12 @@
 | Claim on the site | From |
 |---|---|
 | Tested on iPhone 17 Pro, iOS 26 | Brief |
-| App about 760 MB, 1–6 GB per instance, keep 8 GB free | `launcher-plan/PLAN.md` §5 Storage |
+| App about 760 MB, 1–6 GB per instance, keep 8 GB free | retired `plan/PLAN.md` §5 (git history, `2d2c9ab0`) |
 | ~~6 GB iPhones: about 150 mods~~ Removed 2026-10-29: nothing public backs it. The site now says "Cofre picks a safe amount automatically" (auto RAM is the default) | UI review fact-check |
 | JIT needs Wi-Fi or Airplane Mode; on cellular, turn on Airplane Mode, tap Play, turn it off once loading | UI review fact-check (2026-10-29): [StikDebug](https://stikdebug.org/), [Geode guide](https://github.com/geode-sdk/ios-launcher/blob/main/APPLE-DEV-CERT-INSTALL-GUIDE.md). ⚠️ Cofre uses its own tunnel: verify on the 17 Pro |
-| One VPN at a time; JIT needs internet once after a restart (DDI) | `PLAN.md` §5 |
+| One VPN at a time; JIT needs internet once after a restart (DDI) | retired `plan/PLAN.md` §5 (git history, `2d2c9ab0`) |
 | Paid developer-signed builds last up to 1 year; free Apple ID sideloads last 7 days | Apple signing limits |
-| Pairing file breaks after iOS update / reset | `PLAN.md` §5, [StikDebug guide](https://github.com/StikDebug/StikDebug-Guide/blob/main/pairing_file.md) |
+| Pairing file breaks after iOS update / reset | retired `plan/PLAN.md` §5 (git history, `2d2c9ab0`), [StikDebug guide](https://github.com/StikDebug/StikDebug-Guide/blob/main/pairing_file.md) |
 | Mods with desktop natives fail (Simple Voice Chat, Plasmo Voice, Sound Physics Remastered) | `launcher-plan/server-join/SPEC.md` §6.1 |
 | One-tap Join is "coming" | `server-join/SPEC.md` (spec only, not built) |
 | Step 3 command: downloads a signed helper to a temp folder, opens a Cofre window, puts the key in Cofre over the cable, deletes itself; "Send with AirDrop" fallback writes `.mobiledevicepairing` | User brief, 2026-10-28. **Not built yet:** `pair.sh` and the helper don't exist, so the window's wording is assumed. |

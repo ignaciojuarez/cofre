@@ -72,7 +72,7 @@ missing from the schema: camera paths and the Metal HUD.
 
 ## Recorded results
 
-Measured results only: what launched, what rendered, frame rate, memory, limits. Research and policy proposals live in [renderer-matrix.md](renderer-matrix.md); goals in [../renderer-cleanup.md](../renderer-cleanup.md).
+Measured results only: what launched, what rendered, frame rate, memory, limits. Goals: [../ideal-engine.md](../ideal-engine.md).
 
 **Targets** (popular setups): latest vanilla (26.3), modded 26.x (Fabric 26.2), 1.21.11 (has Metal support), 1.20.1 (most popular for mods: Forge/Fabric). Goal: run as many as possible on Metal.
 

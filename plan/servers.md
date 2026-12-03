@@ -1,8 +1,7 @@
 # Servers
 
-> Status: UI and facade done against `MockBackend` (agent W). Real engine: agent V in `app/Glue`
-> (`CofreServerEngine.swift`: servers.dat codec, server list ping, launch args). Screenshots:
-> PreviewHost: `-screen servers -servers <state>`.
+> Spec for the Servers pane. Engine: `CofreKit/Servers.swift`. Screenshots:
+> PreviewHost: `-screen servers -servers <state>`. Device checks: issue #11.
 
 ## Why
 The old Worlds pane listed Modrinth's top 50 public servers under "Servers", as if they were the player's. The

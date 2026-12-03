@@ -13,7 +13,7 @@ The default device is `COFRE_DEVICE_UDID` from the local config. Use `--device` 
 
 One agent drives Cofre on two shared simulators all night, through computer use:
 **explore → find a bug → log it → fix it (or hand it off) → retest → explore more.**
-Results go in [`testing-log.md`](testing-log.md). The code wins over this file when they disagree.
+Bugs go in GitHub issues labelled `bug`. The code wins over this file when they disagree.
 
 Legend: ✅ testable on the simulator · ⚠️ partly (UI states only) · 📱 device only (log it in the Device queue, never test on a phone)
 
@@ -235,23 +235,6 @@ Each pass: walk an area on **both** devices, then kill + reopen and check the st
 
 When every area has one pass, combine: one idea × one area you haven't paired yet. Note the pairs in the log.
 
-**Suspects to check first** (seen while writing this plan, not yet verified):
-- `CofreKit/Modpacks.swift`: `"cofre-import-(UUID().uuidString)"` and the CurseForge `"…/mods/(file.projectID)/files/(file.fileID)…"` strings are missing `\(`. Two imports may share one staging folder; CurseForge pack downloads hit a literal URL.
+## 5. Results
 
-## 5. Results log
-
-Lives in [`plan/testing-log.md`](testing-log.md). Add a row to the summary table and one entry per bug.
-
-Severity: **S1** crash or data loss · **S2** feature broken · **S3** wrong or confusing · **S4** polish.
-Status: `open` · `fixed` · `handoff` · `device-only` · `blocked` · `can't-repro` · `wontfix`.
-
-```markdown
-### B-001 · Instances · Duplicate accepts a name that already exists
-- Date: 2026-10-31 02:14 · Device: iPad <sim> · Build: <HEAD sha>
-- Steps: 1. … 2. … 3. …
-- Expected: …
-- Actual: …
-- Evidence: /tmp/cofre-test/shots/B-001-1.png · `[Cofre] …` (redacted)
-- Severity: S2 · Status: fixed · Commit: abc1234
-- Retest: repro ✅ · neighbour (iPhone, kill + reopen) ✅
-```
+Open a GitHub issue labelled `bug`: steps, expected, actual, build SHA, device, redacted log lines. Severity: **S1** crash or data loss · **S2** feature broken · **S3** wrong or confusing · **S4** polish. Fix it in a PR that names the issue; retest the repro and one neighbour.

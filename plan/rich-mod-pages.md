@@ -2,7 +2,7 @@
 
 Goal: mod pages like CurseForge's site. A rendered **About**, a **Gallery** (very important), **videos**, links and changelogs, for both providers.
 
-Status: plan only (2026-10-30). Nothing is built. Sources are listed at the end; numbers marked 📏 were measured against the live Modrinth API on 2026-10-30.
+Spec, approved 2026-10-30. Progress: issue #14. Sources are listed at the end; numbers marked 📏 were measured against the live Modrinth API on 2026-10-30.
 
 ## 1. Verdict: one `ProjectPage`, two small clients ✅
 
@@ -185,12 +185,12 @@ How a launcher gets a key:
 |---|---|---|---|---|
 | 1 | `ProjectPage` + `Modrinth.page(id:)`; `changelog` on `Version`; `include_changelog=false` on the full list; `raw_url` optional | `CofreKit/ProjectPage.swift` (new), `CofreKit/Modrinth.swift`, `CofreBackendAdapter+Mods.swift` (pass the changelog through) | New fixtures `modrinth-project-{sodium,create,iris}.json` (trimmed real responses): decode, featured-first order, link kinds, empty icon/gallery. `versionsURL` test for `include_changelog` | `swift test` green |
 | 2 | `PageDocument`: Markdown → HTML (add Apple's `swift-markdown`; check its `HTMLFormatter` first, else a cmark-gfm call), strip list, iframe → video card, template with CSP and fonts, video extraction | `CofreKit/PageDocument.swift`, `Package.swift` | Create body → no `<iframe>`/`<script>`, 1 video with the right ID, CSP meta present, `on*` attributes gone. A hand-written CurseForge-style HTML fixture with a script, a form and a Vimeo iframe | `swift test` green |
-| 3 | `ProjectBody` web view (hardened config, link decision, contentSize height); `CofreStore.pages[id]` + `loadPage(id)`, calling the CofreKit client directly (no facade protocol, per [swift-ownership-ui](reviews/swift-ownership-ui.md)). One shared `Modrinth` handed in from Glue | `CofreUI/Components/ProjectBody.swift`, `CofreStore.swift`, `CofreBackendAdapter.swift` (hand over the client) | Pure link-decision tests (http → open outside, `javascript:` → drop, initial load → allow). Preview seeded from the fixture | Device: `[Cofre] project page id=… body=…B images=n videos=n` |
+| 3 | `ProjectBody` web view (hardened config, link decision, contentSize height); `CofreStore.pages[id]` + `loadPage(id)`, calling the CofreKit client directly (no facade protocol). One shared `Modrinth` handed in from Glue | `CofreUI/Components/ProjectBody.swift`, `CofreStore.swift`, `CofreBackendAdapter.swift` (hand over the client) | Pure link-decision tests (http → open outside, `javascript:` → drop, initial load → allow). Preview seeded from the fixture | Device: `[Cofre] project page id=… body=…B images=n videos=n` |
 | 4 | New page layout: header, `Segmented` tabs, pinned Get (iPhone), right rail (iPad); versions move to their tab with "What's new". Delete the old inline layout in the same change | `Screens/ModsScreen.swift` (`ModPagePane` split into `ModPage{About,Gallery,Versions}`), `MockBackend` sample page | UI tests: tabs switch, the Gallery tab hides when empty, Get works from every tab, iPhone and iPad sizes | Device: open Sodium and Create, both tabs render |
 | 5 | Gallery grid + viewer (paging, pinch/double-tap zoom, captions, counter, Share), video cards open outside | `Components/GalleryViewer.swift`, `Components/ZoomableImage.swift` | Order and index tests; VoiceOver labels; Reduce Motion path | Device: pinch and swipe on Iris's gallery; `[Cofre] gallery open id=… index=i` |
 | 6 | Image session with a bigger `URLCache`; Low Data Mode (no body images, thumbs only on tap) | `CofreKit/ImageLoading.swift` or extend `Downloads`; `ProjectIcon` uses it too | Cache config test; constrained → CSP without remote `img-src` | Device: Low Data Mode on, body shows "Show images" |
 | 7 | CurseForge client: search, mod, description, files, changelog, download with key; no caching; Keychain key; Settings field works; delete Air's CurseForge bridge and the `source == 2` branches | `CofreKit/CurseForge.swift`, `CofreKit/Keychain.swift` (or reuse existing storage), `+Mods.swift`, `AirBridgeAdapter.{h,m}`, `CofreBackendAdapter.swift` | Fixtures written from the docs: mod with screenshots, `allowModDistribution=false`, description HTML, changelog HTML; the request has `x-api-key`; no `URLCache` | Device (with a real key): `[Cofre] curseforge page id=…` and one download |
-| 8 | Docs: ROADMAP status, AGENTS "Already Cofre-owned" if CurseForge lands | `plan/ROADMAP.md`, `AGENTS.md` | — | — |
+| 8 | Docs: AGENTS "Already Cofre-owned" if CurseForge lands | `AGENTS.md` | — | — |
 
 Steps 1–2 are Mac-only and can run in parallel. Steps 3–6 follow in order. Step 7 waits on the decision but doesn't block 1–6.
 
@@ -214,4 +214,4 @@ Notes for agents:
 - CurseForge: [REST API](https://docs.curseforge.com/rest-api/) · [3rd-party API terms](https://support.curseforge.com/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions) · [API key on CDN downloads (2024)](https://blog.curseforge.com/introducing-api-key-authentication-for-curseforge-file-downloads/)
 - Prism Launcher: [blocked downloads](https://github.com/PrismLauncher/PrismLauncher/issues/1044) · [user API key field](https://github.com/PrismLauncher/PrismLauncher/pull/4700)
 - Rendering: [MarkdownUI → Textual](https://github.com/gonzalezreal/swift-markdown-ui) · [YouTube IFrame API errors](https://developers.google.com/youtube/iframe_api_reference) · [revision history (error 153)](https://developers.google.com/youtube/iframe_api_revision_history)
-- Code: `CofreKit/Modrinth.swift`, `CofreBackendAdapter+Mods.swift`, `ModsScreen.swift` (`ModPagePane`, `ProjectIcon`), [swift-ownership-bridge](reviews/swift-ownership-bridge.md) (CurseForge unreachable), [swift-ownership-ui](reviews/swift-ownership-ui.md)
+- Code: `CofreKit/Modrinth.swift`, `CofreBackendAdapter+Mods.swift`, `ModsScreen.swift` (`ModPagePane`, `ProjectIcon`)

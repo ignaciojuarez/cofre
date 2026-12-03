@@ -96,7 +96,7 @@ Stay on **A** while Air produces a meaningful fix or release at least once per 3
 
 ### Sources and commands
 
-- Repository: `AGENTS.md`, `UPSTREAM.lock`, `UPDATING.md`, `plan/PLAN.md`, `scripts/watch/*.txt`, `scripts/update-upstream.sh`.
+- Repository: `AGENTS.md`, `UPSTREAM.lock`, `UPDATING.md`, `scripts/watch/*.txt`, `scripts/update-upstream.sh`.
 - Counts: `git ls-files … | wc -l`; tracked source summed with Python `open(...).readlines()`.
 - Air activity: `git -C upstream/air log`, `git shortlog`, `git remote -v`, `git tag`; relevant-path log listed above.
 - Amethyst/Air issues, pushes, commits and releases: GitHub REST API `GET /repos/{owner}/{repo}`, `/commits`, `/releases` on 2026-10-29.

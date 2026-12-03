@@ -2,13 +2,12 @@
 
 Cofre is a Minecraft: Java Edition launcher for iPhone and iPad. It combines the Air game engine (GPL-3.0), our SwiftUI UI, and a loopback PacketTunnel VPN that runs StikJIT for JIT. Llave is the Mac pairing helper.
 
-## Status (update when it changes)
-- `app/UI` (CofreUI) is complete against `MockBackend`.
-- **The Swift layer ships as `CofreCore.framework`.** It's built by the signing project, embedded by `scripts/run.sh`, and loaded at runtime with `dlopen` by `app/Glue/AirBridge/CofreStartup.m`. Air keeps only the ObjC bridge, which is compiled through patch 0001.
-  The build output is verified: the framework is embedded and signed, with CofreUI symbols present.
-  On the device, look for `[Cofre] UI root installed` or `[Cofre] owned UI fallback reason=…` in `Documents/latestlog.txt`.
-- Device-verified so far: install, launch, AirBridge counts, the VPN, pairing through Llave, CofreUI, and JIT (the in-app test, and Play reaching Minecraft 26.3's render thread). A first game frame isn't device-verified yet.
-- **Cofre is replacing Air piece by piece.** Already Cofre-owned: version and loader catalogs, mods search and install, JIT, one-step Forge/NeoForge install, the launch screen, the crash screen (`CofreGameExit.swift`, patch 0004 hides Air's) and log reading (`CofreLogStore.swift`). Next candidates: `plan/own-air.md`.
+## How the app is built and tracked
+- **The Swift layer ships as `CofreCore.framework`.** The signing project builds it, `scripts/run.sh` embeds it, and `app/Glue/AirBridge/CofreStartup.m` loads it with `dlopen`. Air keeps only the ObjC bridge, compiled through patch 0001. On the device, look for `[Cofre] UI root installed` or `[Cofre] owned UI fallback reason=…` in `Documents/latestlog.txt`.
+- **Cofre is replacing Air piece by piece.** Cofre owns catalogs, mods, JIT, Forge/NeoForge install, the launch and crash screens, logs, worlds, servers and touch input. Air keeps the JVM, renderers, game surface and sign-in.
+- **Work tracking:** being built = T3 threads and open PRs; history and decisions = PR descriptions and commits; waiting or later = GitHub Issues labelled `waiting` or `later`. Direction is in `ROADMAP.md`. Don't add status, plan or decision files.
+- This repo is public, so issues are public. Never put owner questions or business, legal, money or personal items in them; ask the owner in your thread (kiwi-ask once it's live).
+- **Decisions:** record your own calls as one line `Decision: …` in the PR description.
 
 ## Where things live
 | Path | What | Language |
@@ -21,7 +20,7 @@ Cofre is a Minecraft: Java Edition launcher for iPhone and iPad. It combines the
 | `tools/llave/` | Mac pairing helper: SwiftUI app, Rust `core/`, `pair.sh` | Swift + Rust + sh |
 | `tools/server-card/` | CLI to keygen, sign and verify server cards (test keys only) | Swift |
 | `docs/` | GitHub Pages site (no build step). `site/` holds its tools and fact-checks | HTML/CSS/JS |
-| `plan/`, `design/` | Specs, reviews, mockups. These are history: when they disagree with the code, the code wins | Markdown |
+| `plan/`, `design/` | Specs, design notes, mockups. When they disagree with the code, the code wins | Markdown |
 | `patches/<upstream>/` | Our only changes to upstream code | git patches |
 | `upstream/` | Pinned submodules: air, stikjit, stikdebug | read-only |
 
@@ -42,8 +41,8 @@ Cofre is a Minecraft: Java Edition launcher for iPhone and iPad. It combines the
 11. "Done" means verified: tests pass, and for device features, the device log shows the marker. Stubs and "should work" don't count.
 
 ## Where to make a change
-- **Start from `plan/ROADMAP.md` and follow `plan/architecture.md`:** the game's files are the truth; one small CofreKit object per domain (Foundation only, Mac-tested on fixture folders); no protocol with one implementation, no forwarding adapters; delete what a new piece replaces in the same change.
-- **Anything Air does that holds us back** (bugs, UI we have to hide, ObjC boilerplate): prefer replacing it with a small Cofre-owned Swift 6 file (async/await, no bridging) and delete the bridge method or patch it replaced. Keep Air for the JVM, rendering, input and the game surface until replacing them is clearly cheaper. Track candidates in `plan/own-air.md`.
+- **Follow `plan/architecture.md` (direction: `ROADMAP.md`):** the game's files are the truth; one small CofreKit object per domain (Foundation only, Mac-tested on fixture folders); no protocol with one implementation, no forwarding adapters; delete what a new piece replaces in the same change.
+- **Anything Air does that holds us back** (bugs, UI we have to hide, ObjC boilerplate): prefer replacing it with a small Cofre-owned Swift 6 file (async/await, no bridging) and delete the bridge method or patch it replaced. Keep Air for the JVM, rendering, input and the game surface until replacing them is clearly cheaper. Track candidates as GitHub Issues labelled `later`.
 - **New screen or UI behavior:** `app/UI`, plus `MockBackend` sample data and a test.
 - **New backend capability:** add it to a protocol in `app/UI/Sources/CofreUI/Facade/` with a default, then implement it in `CofreBackendAdapter.swift`. Turn on its `BackendCapabilities` flag only once it really works.
 - **Air data or ObjC access:** `app/Glue/AirBridge/AirBridgeAdapter.{h,m}`.
