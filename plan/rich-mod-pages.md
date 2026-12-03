@@ -179,25 +179,6 @@ How a launcher gets a key:
 - **Before a public release:** apply with the CurseForge 3rd-party API key form for Cofre. Keep that key out of the repo: inject it at build time from `scripts/run.local.config` or a CI secret, the way Prism keeps its key out of public source. A user key, if set, overrides it.
 - Terms to respect: no saving or caching API data (§3.1), no hiding identity through proxies or VPNs (§3), and `allowModDistribution=false` files open the CurseForge page instead of downloading. Ask CurseForge whether the loopback JIT tunnel counts as a VPN for §3: it doesn't route traffic out, but say so in the application.
 
-## 6. Steps (one agent each, in order)
-
-| # | Step | Files | Tests (fixtures, no network) | Done when |
-|---|---|---|---|---|
-| 1 | `ProjectPage` + `Modrinth.page(id:)`; `changelog` on `Version`; `include_changelog=false` on the full list; `raw_url` optional | `CofreKit/ProjectPage.swift` (new), `CofreKit/Modrinth.swift`, `CofreBackendAdapter+Mods.swift` (pass the changelog through) | New fixtures `modrinth-project-{sodium,create,iris}.json` (trimmed real responses): decode, featured-first order, link kinds, empty icon/gallery. `versionsURL` test for `include_changelog` | `swift test` green |
-| 2 | `PageDocument`: Markdown → HTML (add Apple's `swift-markdown`; check its `HTMLFormatter` first, else a cmark-gfm call), strip list, iframe → video card, template with CSP and fonts, video extraction | `CofreKit/PageDocument.swift`, `Package.swift` | Create body → no `<iframe>`/`<script>`, 1 video with the right ID, CSP meta present, `on*` attributes gone. A hand-written CurseForge-style HTML fixture with a script, a form and a Vimeo iframe | `swift test` green |
-| 3 | `ProjectBody` web view (hardened config, link decision, contentSize height); `CofreStore.pages[id]` + `loadPage(id)`, calling the CofreKit client directly (no facade protocol). One shared `Modrinth` handed in from Glue | `CofreUI/Components/ProjectBody.swift`, `CofreStore.swift`, `CofreBackendAdapter.swift` (hand over the client) | Pure link-decision tests (http → open outside, `javascript:` → drop, initial load → allow). Preview seeded from the fixture | Device: `[Cofre] project page id=… body=…B images=n videos=n` |
-| 4 | New page layout: header, `Segmented` tabs, pinned Get (iPhone), right rail (iPad); versions move to their tab with "What's new". Delete the old inline layout in the same change | `Screens/ModsScreen.swift` (`ModPagePane` split into `ModPage{About,Gallery,Versions}`), `MockBackend` sample page | UI tests: tabs switch, the Gallery tab hides when empty, Get works from every tab, iPhone and iPad sizes | Device: open Sodium and Create, both tabs render |
-| 5 | Gallery grid + viewer (paging, pinch/double-tap zoom, captions, counter, Share), video cards open outside | `Components/GalleryViewer.swift`, `Components/ZoomableImage.swift` | Order and index tests; VoiceOver labels; Reduce Motion path | Device: pinch and swipe on Iris's gallery; `[Cofre] gallery open id=… index=i` |
-| 6 | Image session with a bigger `URLCache`; Low Data Mode (no body images, thumbs only on tap) | `CofreKit/ImageLoading.swift` or extend `Downloads`; `ProjectIcon` uses it too | Cache config test; constrained → CSP without remote `img-src` | Device: Low Data Mode on, body shows "Show images" |
-| 7 | CurseForge client: search, mod, description, files, changelog, download with key; no caching; Keychain key; Settings field works; delete Air's CurseForge bridge and the `source == 2` branches | `CofreKit/CurseForge.swift`, `CofreKit/Keychain.swift` (or reuse existing storage), `+Mods.swift`, `AirBridgeAdapter.{h,m}`, `CofreBackendAdapter.swift` | Fixtures written from the docs: mod with screenshots, `allowModDistribution=false`, description HTML, changelog HTML; the request has `x-api-key`; no `URLCache` | Device (with a real key): `[Cofre] curseforge page id=…` and one download |
-| 8 | Docs: AGENTS "Already Cofre-owned" if CurseForge lands | `AGENTS.md` | — | — |
-
-Steps 1–2 are Mac-only and can run in parallel. Steps 3–6 follow in order. Step 7 waits on the decision but doesn't block 1–6.
-
-Notes for agents:
-- Project links (source, wiki, …) are user content opened outside. They aren't Cofre site links, so `CofreLinks` and its allowlist test don't change.
-- Keep the summary and Get usable when the body or gallery fails; a page fetch failure must never block installing.
-
 ## 7. Decisions (2026-10-30) ✅
 
 1. **CurseForge:** own Swift client now, with the user's own key in the Keychain; Air's CurseForge path goes.

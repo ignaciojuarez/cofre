@@ -28,73 +28,6 @@ Servers pane, top to bottom:
 3. **Recommended**: "Popular on Modrinth for <loader version>. Cofre doesn't run or check these servers." 6 rows,
    then "Show N more". Anything already saved is hidden.
 
-## Server row
-`favicon · name · MOTD (§ codes stripped) · [fit badge] [Modded] players · ping bars · Join`
-
-| Part | Source | Shows |
-|---|---|---|
-| Favicon | servers.dat `icon` / ping favicon | Else a block picked from the address |
-| Fit badge | `gameVersions` vs. the instance | Green "1.21.1" fits · amber "Needs 1.20.4" · nothing when unknown |
-| Modded | `hasServerCard` + `.serverJoin` | Join opens the GAP-14 card sheet |
-| Ping bars | `pingServer` | Minecraft's 5 steps (150/300/600/1000 ms). Cycling while pinging, ✕ + "Can't reach server" when offline |
-| Menu (My servers) | — | Join · Copy to › instance · Copy address · Delete (confirmed) |
-| Recommended | — | **Add** (writes servers.dat; the row moves up to My servers) · **Join** (plays without saving) |
-
-## Flows
-**Join**
-```
-Join ─┬─ has server card ────────→ GAP-14 sheet (installs mods, then Launch & Join)
-      ├─ fits / unknown ─────────→ launch takeover → joinServer (Quick Play) → in the server
-      └─ needs another version ──→ "Needs 1.20.4" sheet
-                                    ├─ Join with <instance on 1.20.4>   (a saved server is copied there first)
-                                    ├─ New 1.20.4 instance → P04 pre-filled (Vanilla, server name)
-                                    │                       → server saved in it → Servers pane, one tap from Join
-                                    └─ Try <current> anyway   (ViaVersion servers often let it in)
-```
-The launch screen names the server: `Survival+ · Fabric 1.21.1 → play.emberfall.net`, last stage "Join <name>".
-
-**Add from outside the game** (all write servers.dat, named after the address; rename in game)
-| Path | State |
-|---|---|
-| Recommended → Add | Built |
-| Paste (header) | Built. Reads the clipboard on tap only; invalid text shows "That isn't a server address." |
-| `cofre://join?server=…&card=…` | Built (GAP-14) for servers with a card. Plain servers: open question 1 |
-| Share sheet | Later: needs a share extension |
-
-**Sync**: servers.dat is read when the pane shows, when the game closes (`showingLaunch` → false), when Cofre comes
-back to the foreground, and on pull to refresh. Pings are cached per address for the session.
-
-## States
-| State | Shows |
-|---|---|
-| Loading | "Loading servers…" row; Recommended loads on its own |
-| Empty | "No saved servers yet" · "Add one from Recommended, in game, or with a cofre:// link." Recommended still below |
-| Pinging | Cycling bars, "Pinging…" |
-| One server down | ✕ bars, red "Can't reach server". Join still works |
-| All down (offline) | Banner "Can't reach any server. Check your connection." + Retry. Recommended: "Can't reach Modrinth right now." + Retry |
-| Nothing recommended | "Nothing new for this version right now." |
-| No capability | Each control hides itself (below). With nothing on, the pane is a read-only list |
-
-## Settings
-None. Names, order and resource packs belong to the game. Possible later: "Show Recommended" (open question 3).
-
-## API (the boundary for V)
-Everything has a default in CofreUI, so the adapter compiles before each piece lands. Turn a flag on only once it works.
-
-| Member | Protocol | V's engine | Flag |
-|---|---|---|---|
-| `servers(instanceID:) -> [ServerSummary]` | `LibraryService` (exists) | `ServersDatCodec.decode`. Skip `hidden` entries. Fill `instanceID`, `iconPNG`, `hasServerCard` | — |
-| `addServer(instanceID:name:address:)` | `OptionalActions` (exists) | Append `{name, ip}` (no `acceptTextures` = Prompt) | `.addServer` |
-| `copyServer(_:to:) -> ServerSummary` | `ServerService` | Append the whole `CofreServerRecord` (icon, `acceptTextures`, unknown tags) | `.serverFiles` |
-| `removeServer(_:)` | `ServerService` | Remove the record `server.id` names | `.serverFiles` |
-| `pingServer(address:) -> ServerPing` | `ServerService` | `MinecraftServerPinger.ping` → `motd`, `online`, `max`, `versionName`, `protocolVersion`, `iconPNG`, `latencyMS`; `gameVersions` from a protocol → versions table | `.pingServers` |
-| `joinServer(instanceID:address:accountID:)` | `ServerService` | `launch` + `MinecraftLaunchArguments.server` (`--quickPlayMultiplayer` ≥ 1.20, `--server/--port` before) | `.quickPlay` |
-| `discoverServers(instanceID:) -> [ServerSummary]` | `ServerService` | Air `searchServers` source 1 (Modrinth). Filter to the instance's version (and loader when the listing names one), most popular first, ~20 rows. Fill `motd`, players, `gameVersions` | `.discoverServers` |
-
-`ServerSummary` additions (all defaulted): `instanceID`, `iconPNG`, `motd`, `playersOnline`, `playersMax`,
-`gameVersions` (newest first), `protocolVersion`; helpers `fit(_:)` and `updated(with: ServerPing)`.
-Removed from the first draft: `updateServer`, `moveServer`, `source`, `acceptTextures` (the game owns them).
-
 ### Rules for the engine
 - `id` only needs to be unique in one list (e.g. `"\(index):\(ip)"`; `ip` alone repeats). The UI reloads after every write.
 - Write servers.dat atomically (temp file + rename) and keep unknown tags and order.
@@ -116,15 +49,8 @@ Removed from the first draft: `updateServer`, `moveServer`, `source`, `acceptTex
 | Game running | Writes refused by the engine; the list still reads |
 | servers.dat missing or corrupt | Empty list; never overwrite a file we couldn't parse |
 
-## Screens, mocks, tests
-| What | Where |
-|---|---|
-| Pane, rows, sheet | `Screens/Servers/ServersPane.swift`, `ServerRows.swift`, `ServerSheets.swift` |
-| Layout B mock | `Screens/Servers/ServersVariationsMock.swift` (`-screen serversMock`) |
-| Store logic | `Model/CofreStore+Servers.swift` (route, join, add/copy/delete, pings, Recommended) |
-| Mock data | `Mocks/MockServers.swift` |
-| Tests | `Tests/CofreUITests/ServersTests.swift` (13) |
-| PreviewHost | `-screen servers -servers mine\|loading\|pinging\|offline\|empty\|version\|newInstance\|joining` |
+The pane, flow and behavior tests are in `app/UI` (`CofreStore+Servers.swift`
+and `ServersTests.swift`). The file codec is in CofreKit.
 
 ## Open questions
 1. Plain `cofre://join?server=…` links (no card) still open the GAP-14 sheet. Offer "Add to <instance>" when no card

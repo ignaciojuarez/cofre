@@ -1,10 +1,6 @@
 #if canImport(UIKit)
     import Foundation
 
-    // GAP-14 · Join server sheet. Mirrors `launcher-plan/server-join/POPUP_CONTRACT.md` §2 field for field, so the
-    // adapter around `CofreServerJoin` is a thin mapping. Fields marked "Addition" aren't in the contract yet; each
-    // has a default. The sheet binds to `ServerJoinViewModel`; the backend hands one out through `ServerJoinSource`.
-
     /// One server's join flow. The sheet reads `server` and `state` and sends every tap as a `ServerJoinAction`.
     /// CofreUI keeps the model while an install runs, so closing the sheet never stops it.
     @MainActor public protocol ServerJoinViewModel: AnyObject, Observable {

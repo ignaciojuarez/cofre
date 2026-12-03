@@ -75,20 +75,9 @@ A rewrite does not remove the hard dependency class: iOS JVM execution, JIT/TXM,
 
 ## 5. Lightweight “spy” mechanism
 
-Existing support:
-
-- `scripts/watch/air.txt`, `stikjit.txt`, and `stikdebug.txt` already list high-value paths (JIT script/launcher, auth, installers, entitlements, integration files).
-- `scripts/update-upstream.sh --dry-run` fetches and validates pins, reapplies patches in a temporary worktree, and detects conflicts.
-
-Missing: the updater does not read `scripts/watch/*`, emit a diff summary, or schedule itself. Add a weekly read-only job (a scheduled job or GitHub Actions; signing stays on the maintainer's Mac):
-
-1. Fetch Air and Amethyst refs; compare each with `UPSTREAM.lock`.
-2. Run `scripts/update-upstream.sh all --dry-run`.
-3. For changed commits, filter `git diff --name-status OLD..NEW` through the relevant watch file.
-4. Summarize commit subjects, changed watched paths, patch conflicts, and license changes in `artifacts/upstream-weekly.md` (or open a draft PR).
-5. Label `worth pulling` when a watched path changes, a release/tag appears, a license changes, or the age threshold is exceeded; otherwise report `no action`.
-
-Never auto-merge or auto-sign. A watched JIT/entitlement/auth change requires the existing human review and device smoke rules in `UPDATING.md`.
+The [weekly runbook](../scripts/watch/ROUTINE.md) describes the read-only
+report. [UPDATING.md](../UPDATING.md) covers updating pins and the changes
+that need human review before proceeding.
 
 ## 6. Decision rule
 

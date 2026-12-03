@@ -132,49 +132,17 @@ Controller and keyboard-and-mouse options (bindings, deadzone) stay in their own
 | U13 | **Hide HUD (F1) hides our overlay too**, except a 30% pause button. |
 | U14 | VoiceOver: each control is a labeled button ("Jump", "Sneak, locked"). The overlay is hidden from VoiceOver in menu mode. |
 
-### Facade gaps for Agent R (phase 2 needs these)
-1. **Screen state:** `func screenUpdates() -> AsyncStream<GameScreen>` with `.world` (cursor grabbed) and `.menu(hasTextField: Bool)`. Without it, menu mode can't hide the world controls.
-2. **More keys:** `F1`, `TAB` (players), `F` (swap hands), and the mouse `middle` button (pick block), plus `scroll(steps:)` for hotbar swipes. Pointer-in-menu also needs `pointer(x:y:)`, or Air's existing GUI pointer.
-3. **Auto rule:** prefer **last-used** input over "a GCController exists" (U10). A paired pad in a bag shouldn't hide touch.
-4. **Hotbar rect:** the GUI scale (from `options.txt` or auto) so the dock and slot taps line up with the game's hotbar.
-5. **Optional (later):** a player-state stream (flying, swimming, riding, creative) for context glyphs.
+## Implementation
 
-## 6. Built (phase 2): C · Dock by default
+Dock became the default. Remember the last-used input so a paired controller
+in a bag cannot hide the touch overlay. Air still owns the game's hotbar and
+screen pointer. Cofre owns look gestures because Air's path does not apply
+sensitivity or Invert Y.
 
-| Piece | Where |
-|---|---|
-| Rules (visibility, frames, mirroring, scale, hotbar, fade, stick, tap/hold/drag, sneak lock) | `Screens/Game/TouchLayout.swift`, tested in `TouchControlsTests` |
-| Overlay model, view and UIKit host (`TouchOverlayController`, pass-through hit test) | `Screens/Game/TouchOverlay.swift`, `TouchOverlayParts.swift` |
-| Settings → Controls (`SettingsPane.touch`, titled "Controls") | `Screens/Game/ControlsPane.swift`. Touch options are saved as `cofre.touch.settings` and read live by the overlay. |
-| Review renders | `TouchOverlayPreview.swift`, PreviewHost `-screen touch -touch c\|a\|b\|ipad\|settings\|sheet` |
-| Air hosting | `CofreGameOverlayHost` asks `CofreCoreEntry.touchOverlay` for the controller; R's debug buttons are gone |
+The overlay, layout editor and settings live in
+[`Screens/Game`](../app/UI/Sources/CofreUI/Screens/Game). Placement fixtures
+are in [TouchControlsTests](../app/UI/Tests/CofreUITests/TouchControlsTests.swift).
+The [Bedrock notes](touch-bedrock.md) explain how the mod and overlay communicate.
 
-**⋮ › Edit** asks what to edit: On-screen buttons (the layout editor below), Quick menu, or Controls (Settings' Touch and Controller panes in a sheet, same settings). Sheets pause the game until closed. Everything applies live except Gyro aim and the controller layout, which Air reads when the game view loads (next launch).
-
-**Edit layout** (Bedrock's Customize controls) opens from ⋮ › Edit › On-screen buttons (the editor's toolbar links to the quick menu) and from Settings › Controls. Settings sets `editLayoutRequested`, and the overlay opens the editor once the player is in a world. The editor:
-
-- sends Esc to pause the game, dims it, and takes every touch, so nothing reaches the game;
-- drag moves any world control (stick, jump, sneak, attack, use, pause/menu, chat, inventory);
-- pinch or the Size slider resizes (0.5–2×); Opacity is relative to the overlay's;
-- Reset restores the style; Done saves and closes the pause menu again.
-
-Positions snap to an 8 pt grid and clamp into the safe area (notch and home indicator insets plus 8 pt). Overlapping controls get a red outline and an "Overlapping" warning. Placements store the center as a fraction of the safe area, so one layout fits every phone. They're saved per size class (`phone`, or `pad` when the short side is ≥ 600 pt) in `TouchControlSettings.layouts`. Old settings decode with no layouts, and a layouts value from a newer build is dropped without losing the rest. Moving the stick moves its resting spot; the touch area is still the Stick area strip. The game-screen ✕ and ⌨ follow the panel instead (`plan/touch-bedrock.md` §6).
-
-The optional **Action buttons** setting adds Bedrock-style Attack and Use controls beside the jump/sneak column. With
-Cofre Touch they hold the Insert / Print Screen gesture keys and show the mod's context icons (pickaxe, sword, eat,
-bow, place, open…). Without the mod they're the left and right mouse buttons with generic icons. World gestures
-remain look-only in this mode; each button keeps its own state, so camera look and the movement stick continue
-while either button is held.
-
-**Touch ownership:** in the default layout, the overlay takes every world touch except the game's hotbar. Drag = `look` (points × screen scale × sensitivity, Invert Y), tap = right click, hold (`holdToBreak`, default 200 ms) = left button held, which keeps breaking while dragging. With Cofre Touch, tap and hold are the Pause and Scroll Lock gesture keys and the game decides (`plan/touch-bedrock.md`). With Action buttons enabled, world touches are look-only and the two buttons send the mouse clicks. On game screens it takes only ⌨ and ✕, and Air handles the pointer. The hotbar always falls through to Air's own slot taps, and the host forces `control.gesture_hotbar` on. Air's touch look ignores `mouse_speed` and has no Invert Y, which is why the overlay owns look.
-
-**Facade gaps (§5):**
-| Gap | Status |
-|---|---|
-| World vs. menu | Done: `screenUpdates()` polls Air's `isGrabbing` at 10 Hz |
-| F1 / Tab / F / middle click / scroll | Done: GLFW keys and the middle button in `CofreGameInput.m`, plus `scroll(steps:)` → `nativeSendScroll`. The overlay doesn't use scroll or pick block yet. |
-| Auto = last input used | Done: `CofreInputModeTracker`, fed by touches (including touches that fall through), `GCControllerDidBecomeCurrent`, `GCMouseDidBecomeCurrent`, and the pad and keyboard handlers chained after Air's. If Air replaces a handler later, only the "became current" notifications switch modes. |
-| GUI scale | Done: Air's `guiScale` plus the framebuffer's pixels per point. Falls back to Minecraft's auto rule. |
-| Player state (flying, swimming, riding) | **Stub:** glyphs stay jump/sneak, since those keys already fly, swim and dismount |
-
-**Deferred:** an in-place "Edit layout" editor (the old Air controls editor still edits Air's hidden layout), Minimal's swipe up on the hotbar (its ≡ tray has Inventory instead), two-finger pick block, and stepping aside for the TouchController mod.
+Deferred ideas include hotbar swipe-up on Minimal, two-finger pick block,
+and stepping aside for the TouchController mod.
