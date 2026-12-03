@@ -59,6 +59,7 @@ struct CofreModVersion {
     @MainActor
     final class CofreModCatalog {
         let modrinth = Modrinth()
+        let curseForge = CurseForge { CurseForgeKeychain.key }
         // The facade passes IDs, so retain the catalog and download metadata across calls.
         var projects: [String: [String: Any]] = [:]
         var versions: [String: CofreModVersion] = [:]
@@ -117,27 +118,24 @@ struct CofreModVersion {
                     return ProjectSummary(id: id, title: hit.title, author: "", summary: hit.description, iconURL: hit.iconURL, downloads: hit.downloads, updated: hit.updated, loaders: loaders, fits: fits, source: query.source, pageURL: hit.pageURL)
                 }
             }
-            // CurseForge through Air maps only the game version and loader, and has no further pages.
-            guard offset == 0 else { return [] }
-            var filters = ["query": query.text, "limit": "\(ProjectQuery.pageSize)", "projectType": projectType]
-            filters["mcVersion"] = query.filters.gameVersion(target.game)
-            filters["loader"] = query.filters.loader(query.kind, target.loader)?.rawValue
-            let rows = try await modRows { done in air.searchProjects(filters, source: source, completion: done) }
-            return rows.compactMap { row in
-                guard let id = row["id"] as? String, !id.isEmpty else { return nil }
-                // Modrinth mirrors can answer with other project types (a resource pack on the Packs tab would
-                // then be installed as a modpack and fail), so keep only what this tab asked for.
-                if source == 1, let actual = row["projectType"] as? String, actual != projectType { return nil }
-                var project = row
-                project["apiSource"] = source
-                project["projectType"] = projectType
-                modCatalog.projects[id] = project
-                let loaders = (row["categories"] as? [String] ?? []).compactMap { Loader(rawValue: $0.lowercased()) }
+            let mods = try await modCatalog.curseForge.search(
+                text: query.text, projectType: projectType, gameVersion: query.filters.gameVersion(target.game),
+                loader: query.filters.loader(query.kind, target.loader)?.rawValue, sort: query.filters.sort.rawValue,
+                offset: offset, limit: ProjectQuery.pageSize)
+            return mods.map { mod in
+                let id = String(mod.id)
+                modCatalog.projects[id] = [
+                    "id": id, "title": mod.name, "imageUrl": mod.iconURL?.absoluteString ?? "", "projectType": projectType,
+                    "apiSource": 2,
+                ]
+                // The filter already matched the version; otherwise the latest-files index is only a hint.
+                let fits = target.game.isEmpty || query.filters.gameVersion(target.game) != nil
+                    || mod.gameVersions.isEmpty || mod.gameVersions.contains(target.game)
                 return ProjectSummary(
-                    id: id, title: row["title"] as? String ?? id, author: row["author"] as? String ?? "",
-                    summary: row["description"] as? String ?? "", iconURL: modURL(row["imageUrl"]),
-                    downloads: (row["downloads"] as? NSNumber)?.intValue ?? 0,
-                    loaders: loaders, fits: true, source: query.source, pageURL: modURL(row["url"]))
+                    id: id, title: mod.name, author: mod.authors?.first?.name ?? "", summary: mod.summary ?? "",
+                    iconURL: mod.iconURL, downloads: Int(mod.downloadCount ?? 0), updated: mod.updated,
+                    loaders: mod.loaders.compactMap(Loader.init(rawValue:)), fits: fits, source: query.source,
+                    pageURL: mod.pageURL)
             }
         }
 
@@ -145,8 +143,8 @@ struct CofreModVersion {
             let target = modTarget(instanceID)
             let kind = Self.kind(modCatalog.projects[projectID]?["projectType"] as? String)
             let source = source(of: projectID)
-            let loaders = source == 1 && target.loader != .vanilla && target.loader != .unknown ? [target.loader.rawValue] : []
-            let games = source == 1 && !target.game.isEmpty ? [target.game] : []
+            let loaders = target.loader != .vanilla && target.loader != .unknown ? [target.loader.rawValue] : []
+            let games = target.game.isEmpty ? [] : [target.game]
             let versions = try await loadModVersions(
                 projectID: projectID, source: source, loaders: loaders, gameVersions: games, includeChangelog: true)
             return Self.projectVersions(versions, target: target, kind: kind)
@@ -675,24 +673,15 @@ struct CofreModVersion {
             if source != 2 || image?.isEmpty == false { return cached ?? id }
             var title: String? = cached
             if source == 2 {
-                if let key = curseForgeKey(), let url = URL(string: "https://api.curseforge.com/v1/mods/\(id)") {
-                    var request = URLRequest(url: url)
-                    request.setValue(key, forHTTPHeaderField: "x-api-key")
-                    request.timeoutInterval = 15
-                    if let (data, _) = try? await URLSession.shared.data(for: request),
-                        let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-                    {
-                        if let payload = json["data"] as? [String: Any] {
-                            title = payload["name"] as? String ?? title
-                            var project = modCatalog.projects[id] ?? [:]
-                            project["id"] = id
-                            project["title"] = title ?? id
-                            project["imageUrl"] = (payload["logo"] as? [String: Any])?["url"] as? String ?? ""
-                            project["projectType"] = project["projectType"] ?? "mod"
-                            project["apiSource"] = 2
-                            modCatalog.projects[id] = project
-                        }
-                    }
+                if let mod = try? await modCatalog.curseForge.mod(id: id) {
+                    title = mod.name
+                    var project = modCatalog.projects[id] ?? [:]
+                    project["id"] = id
+                    project["title"] = mod.name
+                    project["imageUrl"] = mod.iconURL?.absoluteString ?? ""
+                    project["projectType"] = project["projectType"] ?? "mod"
+                    project["apiSource"] = 2
+                    modCatalog.projects[id] = project
                 }
             } else {
                 title = try? await modCatalog.modrinth.project(id: id).title
@@ -806,17 +795,24 @@ struct CofreModVersion {
                     return version
                 }
             }
-            let rows = try await modRows { done in air.projectVersions(projectID, source: source, completion: done) }
-            return rows.map { row in let version = CofreModVersion(data: row); modCatalog.versions[version.id] = version; return version }
-        }
-
-        private func modRows(_ body: (@escaping ([Any], Error?) -> Void) -> Void) async throws -> [[String: Any]] {
-            let rows: [Any] = try await withCheckedThrowingContinuation { done in
-                body { rows, error in
-                    if let error { done.resume(throwing: error) } else { done.resume(returning: rows) }
-                }
+            // CurseForge filters one game version and one loader per request.
+            let files = try await modCatalog.curseForge.files(
+                modID: projectID, gameVersion: gameVersions.first, loader: loaders.first)
+            return files.map { f in
+                // No "url" when the author only allows CurseForge's app; `download` explains that.
+                var file: [String: Any] = [
+                    "filename": f.fileName, "size": f.fileLength ?? 0, "hashes": f.sha1.map { ["sha1": $0] } ?? [:],
+                ]
+                file["url"] = f.downloadUrl
+                let version = CofreModVersion(data: [
+                    "id": String(f.id), "projectID": projectID, "apiSource": 2, "name": f.displayName,
+                    "version": f.displayName, "gameVersions": f.games, "loaders": f.loaders, "channel": f.channel,
+                    "dependencies": (f.dependencies ?? []).map { ["modId": NSNumber(value: $0.modId), "relationType": $0.relationType] },
+                    "file": file,
+                ])
+                modCatalog.versions[version.id] = version
+                return version
             }
-            return rows.compactMap { $0 as? [String: Any] }
         }
 
         private func modURL(_ value: Any?) -> URL? {

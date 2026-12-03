@@ -123,7 +123,7 @@
             }
         }
 
-        /// A labelled field. CurseForge (through Air) only filters by version and loader, so the rest is off there.
+        /// A labelled field. CurseForge only filters by version and loader, so the rest is off there.
         @ViewBuilder private func field<C: View>(
             _ title: LocalizedStringKey, modrinthOnly: Bool = true, @ViewBuilder _ content: () -> C
         ) -> some View {

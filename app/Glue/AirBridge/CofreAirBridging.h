@@ -76,13 +76,7 @@ typedef NS_ENUM(NSInteger, CofreLaunchEvent) {
              progress:(void (^)(CofreLaunchEvent, double, NSString *_Nullable))progress;
 /// Hides Cofre's launch overlay. Java may continue if it already started.
 - (void)hideCofreLaunchOverlay;
-- (void)searchProjects:(NSDictionary *)filters
-                source:(NSInteger)source
-            completion:(void (^)(NSArray *, NSError *_Nullable))completion;
-- (void)projectVersions:(NSString *)projectID
-                 source:(NSInteger)source
-             completion:(void (^)(NSArray *, NSError *_Nullable))completion;
-/// Minecraft version and loader for mod compatibility.
+/// Imports a modpack ZIP with Air's importer.
 - (void)importPack:(NSURL *)url
           progress:(void (^)(double, NSString *))progress
         completion:(void (^)(NSError *_Nullable))completion;
@@ -93,8 +87,8 @@ typedef NS_ENUM(NSInteger, CofreLaunchEvent) {
 - (void)gameInputLookX:(float)deltaX y:(float)deltaY;
 - (void)setGameKeyboardShown:(BOOL)shown;
 - (void)gameInputScroll:(NSInteger)steps;
-/// The user's own CurseForge key in Air's launcher preferences, which Air's
-/// CurseForge requests read. Nil or empty clears it.
+/// A CurseForge key older builds kept in Air's preferences file. Cofre moves it
+/// to the Keychain and clears this. Nil or empty clears it.
 @property(nonatomic, copy, nullable) NSString *curseForgeKey;
 /// inWorld, guiScale and pixelsPerPoint (0 when unknown).
 - (NSDictionary<NSString *, NSNumber *> *)gameScreenState;

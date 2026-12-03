@@ -3,6 +3,7 @@
     import UIKit
     import NetworkExtension
     import os
+    import Security
     import CofreUI
     import CofreKit
 
@@ -633,9 +634,17 @@
             let cleanup = storageCleanup
             try await Task.detached { _ = try cleanup.clear() }.value
         }
-        public func curseForgeKey() -> String? { air.curseForgeKey }
+        public func curseForgeKey() -> String? {
+            // Older builds kept the key in Air's preferences file; move it to the Keychain once.
+            if let old = air.curseForgeKey {
+                if CurseForgeKeychain.key == nil { try? CurseForgeKeychain.set(old) }
+                air.curseForgeKey = nil
+            }
+            return CurseForgeKeychain.key
+        }
         public func setCurseForgeKey(_ key: String?) throws {
-            air.curseForgeKey = key?.trimmingCharacters(in: .whitespacesAndNewlines)
+            air.curseForgeKey = nil
+            try CurseForgeKeychain.set(key?.trimmingCharacters(in: .whitespacesAndNewlines))
         }
 
         private var pairingURL: URL {
@@ -656,6 +665,38 @@
                 throw CofreBackendError.unavailable("instance options")
             }
             try GameOptions.seedPreset(options, in: directory, physicalMB: physicalMB)
+        }
+    }
+#endif
+
+#if canImport(UIKit)
+    /// The person's own CurseForge key, in this device's Keychain only (no iCloud sync, no backups to other devices).
+    enum CurseForgeKeychain {
+        private static let base: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "CurseForgeAPIKey",
+            kSecAttrAccount as String: "default",
+        ]
+        static var key: String? {
+            var query = base
+            query[kSecReturnData as String] = true
+            var out: AnyObject?
+            guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else {
+                return nil
+            }
+            let key = String(decoding: data, as: UTF8.self)
+            return key.isEmpty ? nil : key
+        }
+        static func set(_ key: String?) throws {
+            SecItemDelete(base as CFDictionary)
+            guard let key, !key.isEmpty else { return }
+            var item = base
+            item[kSecValueData as String] = Data(key.utf8)
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let status = SecItemAdd(item as CFDictionary, nil)
+            guard status == errSecSuccess else {
+                throw NSError(domain: NSOSStatusErrorDomain, code: Int(status),
+                    userInfo: [NSLocalizedDescriptionKey: "Couldn't save the key to this device's Keychain."])
+            }
         }
     }
 #endif

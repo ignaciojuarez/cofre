@@ -332,7 +332,7 @@
                 Field("CurseForge key", text: $key, prompt: "Paste your key", kind: .secure, trailingNote: "On device")
                     .onSubmit { store.setCurseForgeKey(key) }
                 HStack(spacing: 8) {
-                    Text("Your own key. Never bundled.").cofreFont(.label).foregroundStyle(Color.cofre.muted)
+                    Text("Your own key, kept in this device's Keychain.").cofreFont(.label).foregroundStyle(Color.cofre.muted)
                     Spacer()
                     BlockButton("Save", size: .small) { store.setCurseForgeKey(key) }.disabled(
                         key == (store.curseForgeKey ?? ""))

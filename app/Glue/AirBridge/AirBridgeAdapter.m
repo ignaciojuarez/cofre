@@ -20,8 +20,6 @@
 #import "installer/ForgeDirectInstaller.h"
 #import "installer/NeoForgeDirectInstaller.h"
 #import "installer/NeoForgeVersionFetcher.h"
-#import "installer/modpack/CurseForgeAPI.h"
-#import "installer/modpack/ModrinthAPI.h"
 #import "ios_uikit_bridge.h"
 #import "utils.h"
 #import <AuthenticationServices/AuthenticationServices.h>
@@ -1397,72 +1395,6 @@ static NSString *CofreProfileFieldForPreference(NSString *key) {
   NSLog(@"[Cofre] launch overlay closing");
   CofreFinishSurface(UIWindow.mainWindow);
 }
-- (void)searchProjects:(NSDictionary *)filters
-                source:(NSInteger)source
-            completion:(void (^)(NSArray *, NSError *))completion {
-  if (source == 2 && ![CurseForgeAPI isAPIKeyConfigured]) {
-    if (completion)
-      completion(@[], [NSError errorWithDomain:@"CofreAir"
-                                          code:401
-                                      userInfo:@{
-                                        NSLocalizedDescriptionKey :
-                                            @"CurseForge requires an API key"
-                                      }]);
-    return;
-  }
-  id api = source == 2 ? [CurseForgeAPI sharedInstance]
-                       : [ModrinthAPI sharedInstance];
-  [api searchModWithFilters:filters completion:completion];
-}
-- (void)projectVersions:(NSString *)projectID
-                 source:(NSInteger)source
-             completion:(void (^)(NSArray *, NSError *))completion {
-  if (source == 2 && ![CurseForgeAPI isAPIKeyConfigured]) {
-    completion(@[], CofreAirError(@"CurseForge requires an API key"));
-    return;
-  }
-  id api = source == 2 ? [CurseForgeAPI sharedInstance]
-                       : [ModrinthAPI sharedInstance];
-  [api getVersionsForModWithID:projectID
-                    completion:^(NSArray<ModVersion *> *versions,
-                                 NSError *error) {
-                      NSMutableArray *rows = [NSMutableArray array];
-                      for (ModVersion *version in versions) {
-                        NSDictionary *raw = version.rawDictionary ?: @{};
-                        NSDictionary *file = version.primaryFile ?: @{};
-                        // Air's model takes files[0]; Modrinth explicitly marks
-                        // the primary file.
-                        for (NSDictionary *candidate in raw[@"files"]) {
-                          if ([candidate[@"primary"] boolValue]) {
-                            file = candidate;
-                            break;
-                          }
-                        }
-                        NSString *versionID =
-                            [raw[@"id"] description] ?: version.fileId;
-                        if (!versionID.length)
-                          continue;
-                        [rows addObject:@{
-                          @"id" : versionID,
-                          @"projectID" : projectID,
-                          @"apiSource" : @(source),
-                          @"name" : version.name ?: @"",
-                          @"version" : version.versionNumber ?: @"",
-                          @"gameVersions" : version.gameVersions ?: @[],
-                          @"loaders" : version.loaders ?: @[],
-                          @"channel" : version.versionType ?: @"release",
-                          @"file" : file,
-                          @"size" : version.fileSize ?: @0,
-                          @"dependencies" : [raw[@"dependencies"]
-                              isKindOfClass:NSArray.class]
-                              ? raw[@"dependencies"]
-                              : @[]
-                        }];
-                      }
-                      completion(rows, error);
-                    }];
-}
-
 - (void)importPack:(NSURL *)url
           progress:(void (^)(double, NSString *))progress
         completion:(void (^)(NSError *))completion {
