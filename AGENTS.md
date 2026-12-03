@@ -6,7 +6,7 @@ Cofre is a Minecraft: Java Edition launcher for iPhone and iPad. It combines the
 - **The Swift layer ships as `CofreCore.framework`.** The signing project builds it, `scripts/run.sh` embeds it, and `app/Glue/AirBridge/CofreStartup.m` loads it with `dlopen`. Air keeps only the ObjC bridge, compiled through patch 0001. On the device, look for `[Cofre] UI root installed` or `[Cofre] owned UI fallback reason=…` in `Documents/latestlog.txt`.
 - **Cofre is replacing Air piece by piece.** Cofre owns catalogs, mods, JIT, Forge/NeoForge install, the launch and crash screens, logs, worlds, servers and touch input. Air keeps the JVM, renderers, game surface and sign-in.
 - **Work tracking:** being built = T3 threads and open PRs; history and decisions = PR descriptions and commits; waiting or later = GitHub Issues labelled `waiting` or `later`. Direction is in `ROADMAP.md`. Don't add status, plan or decision files.
-- This repo is public, so issues are public. Never put owner questions or business, legal, money or personal items in them; ask the owner in your thread (kiwi-ask once it's live).
+- This repo is public, so issues are public. Never put owner questions or business, legal, money or personal items in them. Owner questions go to `kiwi-ask`, asked by the thread that needs the answer.
 - **Decisions:** record your own calls as one line `Decision: …` in the PR description.
 
 ## Where things live
