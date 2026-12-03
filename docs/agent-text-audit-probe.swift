@@ -6,7 +6,8 @@ final class AgentTextProbeTests: XCTestCase {
     private func game() throws -> URL {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         addTeardownBlock { try FileManager.default.removeItem(at: root) }
-        try FileManager.default.createDirectory(at: root.appendingPathComponent("mods"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: root.appendingPathComponent("mods"), withIntermediateDirectories: true)
         return root
     }
 
@@ -20,7 +21,8 @@ final class AgentTextProbeTests: XCTestCase {
 
         // Use distinct directory timestamps even on filesystems with coarse precision.
         func check(_ index: Double, _ ids: Set<String>) throws {
-            try fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_800_000_000 + index)], ofItemAtPath: mods.path)
+            try fm.setAttributes(
+                [.modificationDate: Date(timeIntervalSince1970: 1_800_000_000 + index)], ofItemAtPath: mods.path)
             XCTAssertEqual(MetalMod.enabledIDs(in: root, loader: .fabric), ids)
         }
 
@@ -50,7 +52,8 @@ final class AgentTextProbeTests: XCTestCase {
             XCTAssertEqual(MetalMod.enabledIDs(in: one, loader: .neoforge, neoForgeOnly: true), [])
             XCTAssertEqual(MetalMod.enabledIDs(in: one, loader: .neoforge), ["fabric_one"])
             XCTAssertEqual(MetalMod.enabledIDs(in: two, loader: .neoforge, neoForgeOnly: true), ["forge_two"])
-            XCTAssertEqual(MetalMod.enabledIDs(in: two, loader: .fabric), [])
+            // Non-NeoForge loaders try the NeoForge TOML as a fallback.
+            XCTAssertEqual(MetalMod.enabledIDs(in: two, loader: .fabric), ["forge_two"])
         }
     }
 

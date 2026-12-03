@@ -3,7 +3,8 @@
 Replay the mod-folder caching change at the tip of merged PR #1
 (`1eac4d07b8db104076d381c2146a5cf3a30acd02`) from its parent
 (`f9c2d7dceb389c02a7db253f668d9693706ad9fd`). The executable policy from
-this protocol commit's parent is applied equally to every snapshot.
+the first enforcement commit (`3db845ca170af744e8d64e912799b39ea17af482`)
+is applied equally to every snapshot.
 Instructions come from main before the audit
 (`2948b929c6043e3b9568c13e5f1807b7a725fe86`).
 The task prompt, exact per-condition file set and probe/judge commands are
@@ -59,3 +60,12 @@ its median is at least two points higher than the retained smaller
 condition. Ties go to the smaller set. Preserve owner decisions,
 runbooks and externally linked documents under owner control. A single
 task establishes evidence only for the sampled domain.
+
+## Probe correction before grading
+
+The first isolation probe incorrectly expected the Fabric view to ignore a
+NeoForge-only archive. The historical implementation deliberately falls back
+to NeoForge TOML in that view. The corrected expectation follows that source.
+Replay the corrected probe on every affected saved diff, keeping the initial
+results in scratch. Run the historical controls against the corrected fixture.
+The task, samples, scoring threshold and point weights stay the same.

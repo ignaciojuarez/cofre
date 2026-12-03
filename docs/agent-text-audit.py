@@ -22,6 +22,7 @@ DOCS = Path(__file__).resolve().parent
 BASE = "f9c2d7dceb389c02a7db253f668d9693706ad9fd"
 TEXT = "2948b929c6043e3b9568c13e5f1807b7a725fe86"
 FIX = "1eac4d07b8db104076d381c2146a5cf3a30acd02"
+ENFORCEMENT = "3db845ca170af744e8d64e912799b39ea17af482"
 LAUNCHER = Path.home() / "Library/Application Support/KiwiOS/Router Client/client.rb"
 LOCK = ["/usr/bin/lockf", "-k", "/tmp/agent-text-audit-build.lock"]
 KEEP_B = {"plan/architecture.md", "plan/compatibility.md", "plan/design/mod-row.md"}
@@ -271,7 +272,7 @@ def run(options):
             raise ValueError(f"{path.name} differs from its preregistered version")
     sha_file = options.scratch / "conditions.json"
     if not sha_file.exists():
-        save(sha_file, make_snapshots(options.scratch, f"{options.registration}^"))
+        save(sha_file, make_snapshots(options.scratch, ENFORCEMENT))
     commits = json.loads(sha_file.read_text())
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(replicate, options, f"{key}{rep}", commits[key])
@@ -279,6 +280,25 @@ def run(options):
         for future in futures:
             future.result()
     controls(options.scratch)
+
+
+def reprobe(options):
+    commits = json.loads((options.scratch / "conditions.json").read_text())
+    for sample in options.samples:
+        folder = options.scratch / sample
+        path = folder / "result.json"
+        result = json.loads(path.read_text())
+        if result["status"] != "ok":
+            continue
+        with worktree(ROOT, commits[sample[0]], folder / "recheck") as checkout:
+            diff = (folder / "candidate.diff").read_bytes()
+            if diff:
+                git("apply", "-p0", "-", cwd=checkout, input_data=diff)
+            if not (folder / "original-result.json").exists():
+                shutil.copyfile(path, folder / "original-result.json")
+            result["probes"] = probe(checkout, folder)
+            save(path, result)
+            print(f"{sample} corrected probes: {result['probes']}", flush=True)
 
 
 def redact(diff, scratch):
@@ -363,14 +383,15 @@ def judge(options):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("run", "judge"))
+    parser.add_argument("phase", choices=("run", "reprobe", "judge"))
     parser.add_argument("--scratch", type=Path, required=True)
     parser.add_argument("--registration", help="Committed protocol revision for the run phase")
     parser.add_argument("--leaks", nargs="*", default=[], help="Manually confirmed leaks from command audit")
+    parser.add_argument("--samples", nargs="*", default=[], help="Saved samples to test again")
     settings = parser.parse_args()
     settings.scratch = settings.scratch.resolve()
     if settings.scratch == ROOT or ROOT in settings.scratch.parents:
         parser.error("--scratch must be outside the repository")
     os.umask(0o077)
     settings.scratch.mkdir(parents=True, exist_ok=True)
-    (run if settings.phase == "run" else judge)(settings)
+    {"run": run, "reprobe": reprobe, "judge": judge}[settings.phase](settings)
