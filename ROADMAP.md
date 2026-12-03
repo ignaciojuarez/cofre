@@ -13,6 +13,7 @@ A Minecraft: Java Edition launcher for iPhone and iPad that feels native: tap Pl
 - **Clean objects, no extra layers.** One small Swift type per domain, in CofreKit.
 - **Minecraft 26.2+ only, on Metal or Vulkan.** Older versions show as Unsupported (export/delete).
 - **No performance presets or heat banners.** The game's Video Settings own quality and frame rate.
+- **Microsoft sign-in only.** No offline accounts. An account that doesn't own Java shows as demo only, with a warning.
 - **Development-signed builds.** JIT needs `get-task-allow`, so each person signs Cofre for their own device.
 
 ## Milestones
