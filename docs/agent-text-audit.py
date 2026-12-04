@@ -368,17 +368,21 @@ def judge(options):
                              else run_info.get("verdict", {}).get("total"))
         if label in leaks:
             run_info["leak"] = True
-        totals.setdefault(label[0], []).append(run_info["score"])
+        if run_info["score"] is None:
+            run_info["gap"] = True  # infrastructure failure: excluded, reported as lower n
+        else:
+            totals.setdefault(label[0], []).append(run_info["score"])
     save(scratch / "scores.json", dict(sorted(runs.items())))
-    if all(None not in scores for scores in totals.values()):
+    # Deviation: fewer than 3 scored runs is allowed down to 2; fewer than 2 is inconclusive.
+    if all(len(totals.get(cond, [])) >= 2 for cond in "ABC"):
         medians = {cond: statistics.median(scores) for cond, scores in totals.items()}
         chosen = "C"
         for cond in ("B", "A"):
             if medians[cond] >= medians[chosen] + 2:
                 chosen = cond
-        print(f"Medians {medians}, selected {chosen}")
+        print(f"n {({c: len(s) for c, s in totals.items()})}, medians {medians}, selected {chosen}")
     else:
-        print("A replicate lacks a score. No empirical deletion decision.")
+        print("A condition has fewer than 2 scored runs. No empirical deletion decision.")
 
 
 if __name__ == "__main__":

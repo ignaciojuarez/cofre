@@ -18,6 +18,9 @@ large changing collections to preserve laziness and swipe actions. Air's
 installer and controls editor share the palette and type where the host allows
 it. They can keep the native cell shapes.
 
+Server Join uses a native sheet in compact width and a centered card in
+regular width, where the card can resize as the join state changes.
+
 The approved compact design shares the settings index with iPad and pushes
 instance details from the list. The changes to that design included larger mono
 labels, a more visible off switch and the chest app icon. See the
