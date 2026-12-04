@@ -116,8 +116,7 @@ public enum RendererPolicy {
     }
 
     /// Whether a version and loader have a validated Metal route for modded play.
-    /// Vanilla routes come from the shipped manifest; the modded routes are the
-    /// Cofre-supported kits documented in `plan/recommended-versions.md`.
+    /// Vanilla routes come from the shipped manifest and modded routes come from the bundled kits.
     public static func isRecommendedForMods(gameVersion: String, loader: Instance.Loader,
                                             metalVersions: Set<String>) -> Bool {
         switch loader {

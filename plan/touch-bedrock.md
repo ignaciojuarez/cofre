@@ -28,56 +28,13 @@ Not documented anywhere we found: the hold threshold, whether holding on a mob r
 [r2]: https://feedback.minecraft.net/hc/en-us/articles/30356048742413-Minecraft-Beta-Preview-1-21-40-22
 [r3]: https://feedback.minecraft.net/hc/en-us/articles/34034576387469-Minecraft-1-21-60-Bedrock
 
-## 2. Rules Cofre Touch applies (`TouchRules.java`, tested by `tests/touch`)
+## Game behavior
 
-**Tap** (finger lifts before `holdToBreak`, without dragging):
-
-| Under the crosshair | Result |
-|---|---|
-| Mob or other entity (villager, horse and boat too) | Attack click. Extra actions are long-press or the chip. |
-| Item frame (a block in Bedrock) | Use: put in or turn the item |
-| Block | Use: place, open, press, light, bone meal, bucket, spawn egg… Java's own order applies: block before item, and sneak skips the block. |
-| Air | Use: throw a snowball, egg, pearl or splash potion, cast a rod, launch a firework |
-| Spectator | Entity: attack (spectate). Anything else: nothing. |
-
-**Hold** (finger rests ≥ `holdToBreak`, 0.1–0.5 s, default 0.2 s). The first matching row wins and is fixed until the finger lifts:
-
-| # | Condition | Result |
-|---|---|---|
-| 1 | Spectator | nothing |
-| 2 | Entity with an extra action (see chip) | one use click: trade, ride, feed, leash… |
-| 3 | Main hand usable now | hold use: eat (only if hungry, or the food is always edible, or Creative), drink, bow/crossbow (with ammo, or charged, or Creative), trident, spear, main-hand shield, spyglass, goat horn (off cooldown), brush (on a block) |
-| 4 | Block, entity or item frame | hold attack: break the block (instant in Creative; Adventure can't, as in Bedrock); knock out a frame's item; hit a mob |
-| 5 | Air, off hand usable now | hold use (off-hand food or potion) |
-| 6 | Air | hold attack (swing) |
-
-While attack is held (by a hold or the Attack button) over a **living** mob, the mod clicks again whenever the attack cooldown is full. Java only hits once per click, so a held finger keeps fighting. Boats, frames and armor stands never repeat.
-
-**Sneak + shield (Bedrock):** after the first touch gesture this session, sneaking holds use when a shield is in the main hand, or in the off hand with an empty or weapon main hand. Riding and other held presses turn it off. Axes, blocks and food in the main hand turn it off too, since use would strip, place or eat instead. Keyboard players never trigger it.
-
-**Action buttons:** each button holds the player's **own** attack or use binding for exactly as long as the finger rests, so Java behaves as on a PC: break, hit, place, interact, eat, draw. A tap shorter than a tick still clicks once. Attack also gets the mob auto-repeat.
-
-**Interact chip** (Bedrock's contextual button, shown in both modes): a word above the hotbar while aiming at an entity with an extra action. It sends one Use button tap. The actions, first match wins:
-
-| Action | When |
-|---|---|
-| Unleash | the entity is leashed to you |
-| Leash | lead in hand, the entity can be leashed |
-| Name | named name tag, a mob |
-| Shear | shears, ready to shear |
-| Milk | bucket on a cow, mooshroom or goat; bowl on a mooshroom |
-| Ignite | flint and steel on a creeper |
-| Brush | brush on an armadillo |
-| Feed | the animal's food in hand |
-| Barter | gold ingot on an adult piglin |
-| Trade | adult villager or wandering trader |
-| Sit | your tamed pet |
-| Saddle | saddle on your tamed, unsaddled horse |
-| Ride | horse, camel or llama; saddled pig or strider |
-| Board | boat, raft or rideable minecart |
-| Equip | armor stand |
-
-**Screens:** with a screen open, gestures are dropped and held presses released. The overlay also stops sending them when the cursor is free.
+The mod chooses an action from the current target, held item and player state.
+Once a hold starts, keep its action until release. Keep item and block actions
+in Java's interaction order and drop held gestures when a screen opens. The
+implementations and fixture cases are in [Cofre Touch](../tools/cofre-touch)
+and [the touch tests](../tests/touch).
 
 ## 3. Gesture keys
 
@@ -124,12 +81,7 @@ Log markers: `[CofreTouch] state channel udp 127.0.0.1:47821 first=…` from the
 
 ## 5. Icons (`TouchIcons.swift`)
 
-Original 9×9 one-ink drawings in the overlay's pixel style, not game textures.
-
-| Button | Icon, first match wins |
-|---|---|
-| Attack | entity or air: **sword**. Block: the held tool (**pickaxe**, **axe**, **shovel**, **hoe**, **shears**), else **pickaxe**. |
-| Use | 1. entity action: trade → **trade**, ride/board/saddle → **ride**, feed → **feed**, leash → **lead**, name → **tag**, shear → **shears**, milk → **bucket**, ignite → **fire**, brush → **brush**, sit/equip → **hand**. 2. item frame → **hand**. 3. block use: **open** (has a screen), **sleep** (bed), **hand** (door, trapdoor, gate, button, lever, bell, note block, repeater, comparator, daylight sensor, lectern, respawn anchor, cake when hungry). 4. main item on a block: **place**, **bucket**, **fire**, **bonemeal**, **egg** (spawn egg), **lead**. 5. main item usable now: **eat**, **drink**, **bow**, **crossbow**, **trident**, **shield**, **spyglass**, **horn**, **brush**, **spear**. 6. click items: **throw**, **fish**. 7. the same for the off hand. 8. generic Use. |
+Context icon precedence lives in the mod and the icon art lives in CofreUI.
 
 Without state (vanilla, or the mod silent for 3 s), Attack shows a **sword** (Bedrock's own generic Attack button) and Use shows a **hand**. Bedrock's generic Interact is a crosshair, but the owner found a "+" unclear (2026-11-26 screenshot), so Cofre uses the hand. No chip appears. Context icons fill 70% of the button face, like Bedrock's bold action-button icons; the small control glyphs stay at half. VoiceOver reads the action (Break, Eat, Place…) as the button's value. In no-button mode, the chip is the only context hint, as in Bedrock.
 

@@ -104,31 +104,11 @@ Fallback: Prompt manual .mrpack / packwiz URL import
 
 ---
 
-## 3. Server Card Schema & Field Specifications
+## 3. Server Card Schema
 
-The server card is defined formally in `schema/server-card.schema.json`.
-
-| Field | Type | Description |
-|---|---|---|
-| `schema_version` | String | Exactly `"1.0.0"`. Required. |
-| `id` | String | Unique profile slug / reverse-DNS (e.g. `"play.cobblestone.gg"`). Used as internal instance ID. |
-| `name` | String | Human-readable title (e.g. `"Cobblestone SMP"`). |
-| `description` | String (Optional) | Server subtitle or description. |
-| `icon` | String (URI) | HTTPS image link or base64 PNG data URI. |
-| `addresses` | Array of Objects | Ordered connection targets with `host` and `port` (1–65535). |
-| `game` | Object | `version` and `java_version` (`8`, `17`, `21`, or `25`). |
-| `loader` | Object | `type` and `version`. |
-| `pack` | Object | `type`, HTTPS `url`, 128-hex `sha512`, `version`, and optional `size_bytes`. |
-| `content` | Object (Optional) | Sets of `optional_mods`, `resource_packs`, `shader_packs`. |
-| `recommended_ram_mb` | Integer | Suggested default RAM (e.g. 4096). |
-| `min_launcher_version` | String (Optional) | Gate older launcher releases. |
-| `platform_overrides` | Object (Optional) | iOS tuning: `exclude_mods`, `replace_mods`, `recommended_ram_mb`, `renderer`, `fsr_enabled`. |
-| `curseforge_fallbacks` | Array (Optional) | Instructions/links for mods restricted by CurseForge `allowModDistribution: false`. |
-| `changelog` | Object (Optional) | Inline markdown `text` or `url`. |
-| `update_policy` | String (Enum) | `"prompt"`, `"enforce"`, or `"silent_client_only"`. |
-| `signing` | Object (Required) | Ed25519 `algorithm`, `key_id`, 32-byte base64url `public_key`, and 64-byte base64url `signature`. |
-
----
+The [JSON Schema](schema/server-card.schema.json) defines the fields and
+constraints. The [examples](examples) cover valid and invalid cards.
+`validate_examples.py` runs in `scripts/test.sh`.
 
 ## 4. Synchronization & Update Engine
 

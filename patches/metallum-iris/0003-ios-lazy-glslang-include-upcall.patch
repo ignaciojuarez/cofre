@@ -1,3 +1,6 @@
+Reason: Creating an unused glslang include callback at startup can crash on iOS.
+Drop when: MetalUniversal-Iris creates the native include callback only when needed.
+
 diff --git a/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java b/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java
 index aa90e81..f2b6cff 100644
 --- a/src/main/java/com/metallum/client/metal/render/bridge/GlslangBridge.java

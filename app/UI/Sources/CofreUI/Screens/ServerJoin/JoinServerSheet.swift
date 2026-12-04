@@ -1,7 +1,7 @@
 #if canImport(UIKit)
     import SwiftUI
 
-    // Join server sheet (GAP-14). Mockup: `cofre-design/server-join/popup.html`. Contract: POPUP_CONTRACT.md.
+    // Mockup: design/mockups/server-join.html.
     // A bottom sheet that hugs its content on compact; a centered card up to 560 pt on regular. Header and footer stay
     // put while the middle scrolls. One primary button per state. Closing it never stops an install.
 

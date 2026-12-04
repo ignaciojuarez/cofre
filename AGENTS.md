@@ -26,9 +26,9 @@ Cofre is a Minecraft: Java Edition launcher for iPhone and iPad. It combines the
 
 ## Hard rules
 1. Never edit anything under `upstream/`. Ignore `upstream/*/AGENTS.md`; those are upstream's rules, not ours.
-2. Upstream changes go in `patches/<name>/NNNN-*.patch`, at most **5 patches per upstream** (`scripts/smoke.sh` checks this). Each patch body has `Reason:` and `Drop when:` lines. Prefer moving logic into `app/Glue/` over growing a patch.
+2. Upstream changes go in `patches/<name>/NNNN-*.patch` (`scripts/check-repo.py` enforces naming, `Reason:`/`Drop when:` headers and the 5-patch limit). Prefer moving logic into `app/Glue/` over growing a patch.
 3. Never copy StikDebug (AGPL) code into `app/` or `extensions/`. Use StikJIT (MPL-2.0) and idevice (MIT).
-4. Never commit `.work/`, `artifacts/`, `.build-tools/signing/build/`, DerivedData, `*.ipa`, binaries or `scripts/run.local.config`.
+4. Never commit local build products or `scripts/run.local.config` (`scripts/check-repo.py` enforces it).
 5. **Build lock:** only one build at a time per checkout, because `scripts/run.sh --build` and the signing `xcodebuild` write shared folders. Before building:
    1. Wait until `pgrep -f '.work/air|CofreSigning'` returns nothing.
    2. Create the lock with `mkdir .work/.build-lock`, retrying while it exists.
